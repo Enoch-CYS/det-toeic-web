@@ -157,19 +157,44 @@
           <button class="person add" data-act="add"><span class="av-lg">＋</span>사용자 추가</button>
         </div>
       </section>`, {
-      pick: (b) => choose(b.dataset.id),
+      pick: (b) => unlock(b.dataset.id),
       add: () => addProfile(profiles)
     });
+  }
+  // 사용자 고를 때마다 확인: 관리자 = PIN, 학생 = 학급코드(정해져 있을 때만, 관리자 PIN으로도 됨)
+  async function unlock(id) {
+    const p = S.profile(id);
+    if (!p) return profiles();
+    const admin = p.role === "admin";
+    const gate = DET.classGate.needed();
+    if (!admin && !gate) return choose(id);
+    const label = admin ? "관리자 PIN" : "학급코드";
+    const v = await modal({
+      title: `${p.avatar} ${p.nickname}`,
+      message: admin ? "관리자 PIN(숫자 4자리)을 넣어 주세요." : "선생님께 받은 학급코드를 넣어 주세요.",
+      fields: [{ label, type: "password", numeric: admin, maxlength: admin ? 4 : 40 }],
+      ok: "들어가기"
+    });
+    if (!v) return;
+    const ok = admin
+      ? await S.checkPin(v[0])
+      : (await DET.classGate.check(v[0])) || (S.hasAdmin() && (await S.checkPin(v[0])));
+    if (!ok) return toast(`${label}가 맞지 않아요.`);
+    if (!admin) S.setClassOk(DET.classCode.v);
+    choose(id);
   }
   function choose(id) { pid = id; S.setLastProfile(id); home(); }
   async function addProfile(back) {
     if (!(await verify("사용자를 더하려면 관리자 PIN 또는 학급코드가 필요해요.", { allowClass: true }))) return;
-    const v = await modal({ title: "사용자 추가", message: "실명 대신 닉네임을 써 주세요.", fields: [{ label: "닉네임", maxlength: 12 }], ok: "추가" });
+    const used = S.profiles().map((p) => p.avatar);
+    const first = C.avatars.find((a) => !used.includes(a)) || C.avatars[0];
+    const v = await modal({ title: "사용자 추가", message: "실명 대신 닉네임을 써 주세요.", ok: "추가", fields: [
+      { label: "닉네임", maxlength: 12 },
+      { label: "아바타", type: "choice", options: C.avatars, value: first }
+    ] });
     if (!v || !v[0]) return;
     if (S.nicknameTaken(v[0])) return toast("이미 있는 닉네임이에요.");
-    const used = S.profiles().map((p) => p.avatar);
-    const avatar = C.avatars.find((a) => !used.includes(a)) || C.avatars[0];
-    S.addProfile({ nickname: v[0], avatar });
+    S.addProfile({ nickname: v[0], avatar: v[1] || first });
     toast(`「${v[0]}」 님을 더했어요.`);
     back();
   }
@@ -639,12 +664,13 @@
     });
   }
 
-  // ── 시작: 학급코드(있으면) → 처음 설정 → 사용자 ──
+  // ── 시작: (처음 설정 전) 학급코드 → 처음 설정 → 사용자 고르기(열 때마다, 고를 때 학급코드·PIN 확인) ──
   function begin() {
-    if (DET.classGate.needed() && !S.classOk(DET.classCode.v)) return classGateScreen();
-    if (!S.isSetup()) return setup();
-    const last = S.lastProfile();
-    if (last && S.profile(last)) choose(last); else profiles();
+    if (!S.isSetup()) {
+      if (DET.classGate.needed() && !S.classOk(DET.classCode.v)) return classGateScreen();
+      return setup();
+    }
+    profiles();
   }
   begin();
 })();

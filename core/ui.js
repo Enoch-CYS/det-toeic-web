@@ -52,7 +52,10 @@
           ${message ? `<p>${esc(message)}</p>` : ""}
           ${fields
             .map(
-              (f, i) => `<label class="field"><span>${esc(f.label)}</span>
+              (f, i) => f.type === "choice"
+                // 고르기 칸(예: 아바타): 레이블 안에 레이블이 겹치지 않도록 fieldset으로
+                ? `<fieldset class="field"><legend>${esc(f.label)}</legend><div class="avatars">${f.options.map((o) => `<label class="av"><input type="radio" name="f${i}" value="${esc(o)}" ${o === f.value ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div></fieldset>`
+                : `<label class="field"><span>${esc(f.label)}</span>
                 ${f.type === "textarea"
                   ? `<textarea name="f${i}" rows="10" readonly>${esc(f.value || "")}</textarea>`
                   : `<input name="f${i}" type="${f.type || "text"}" ${f.numeric ? 'inputmode="numeric" pattern="[0-9]*"' : ""}
@@ -69,7 +72,10 @@
       d.querySelector("form").addEventListener("submit", (e) => {
         e.preventDefault();
         if (!fields.length) return done(true);
-        done(fields.map((_, i) => d.querySelector(`[name=f${i}]`).value.trim()));
+        done(fields.map((f, i) => {
+          const el = d.querySelector(f.type === "choice" ? `[name=f${i}]:checked` : `[name=f${i}]`);
+          return el ? el.value.trim() : "";
+        }));
       });
       const c = d.querySelector('[data-act="cancel"]');
       if (c) c.addEventListener("click", () => done(fields.length ? null : false));
