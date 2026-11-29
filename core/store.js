@@ -1,0 +1,154 @@
+// 브라우저 저장(localStorage) — 프로필, 관리자 PIN, 문제별 상태, 하루 통계, 회차 기록
+// 서버로 보내지 않고 이 기기에만 남습니다. 백업은 파일 내보내기로 합니다.
+// 타이핑 튜브 storage.js를 바탕으로, 앱마다 저장 이름표(prefix)를 따로 쓰도록 바꿨습니다.
+(function () {
+  const ET = (window.ET = window.ET || {});
+  const VERSION = 1;
+
+  function uid() {
+    return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  }
+  // PIN은 그대로 저장하지 않고, 소금(salt)을 섞은 SHA-256 해시로만 저장합니다.
+  async function hash(text) {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    let h = 2166136261; // 보조 방식(파일로 열어 crypto.subtle이 없을 때)
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return "w" + (h >>> 0).toString(16);
+  }
+
+  // prefix: "det." / "toeic." 처럼 앱마다 다르게. appName: 백업 파일 확인용
+  function createStore(prefix, appName) {
+    const read = (k, fallback) => {
+      try { const v = localStorage.getItem(prefix + k); return v ? JSON.parse(v) : fallback; }
+      catch (e) { return fallback; }
+    };
+    const write = (k, val) => {
+      try { localStorage.setItem(prefix + k, JSON.stringify(val)); return true; }
+      catch (e) { ET.ui && ET.ui.toast("저장하지 못했어요. 저장 공간이 부족하거나 막혀 있어요."); return false; }
+    };
+    const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking"];
+
+    return {
+      // ── 관리자 ──
+      isSetup() { return !!read("admin", null) && this.profiles().length > 0; },
+      async setupAdmin({ nickname, avatar, pin }) {
+        const salt = uid();
+        write("admin", { salt, hash: await hash(salt + ":" + pin) });
+        write("version", VERSION);
+        return this.addProfile({ nickname, avatar, role: "admin" });
+      },
+      async checkPin(pin) {
+        const a = read("admin", null);
+        return !!a && (await hash(a.salt + ":" + pin)) === a.hash;
+      },
+      async changePin(pin) {
+        const salt = uid();
+        return write("admin", { salt, hash: await hash(salt + ":" + pin) });
+      },
+
+      // ── 프로필(사용자) ──
+      profiles() { return read("profiles", []); },
+      profile(id) { return this.profiles().find((p) => p.id === id) || null; },
+      nicknameTaken(nickname) {
+        const n = nickname.trim().toLowerCase();
+        return this.profiles().some((p) => p.nickname.trim().toLowerCase() === n);
+      },
+      addProfile({ nickname, avatar, role = "learner" }) {
+        const list = this.profiles();
+        const p = { id: uid(), nickname: nickname.trim(), avatar, role, createdAt: ET.ui.today() };
+        list.push(p);
+        write("profiles", list);
+        return p;
+      },
+      removeProfile(id) {
+        write("profiles", this.profiles().filter((p) => p.id !== id));
+        PER_PROFILE.forEach((k) => remove(`${k}.${id}`));
+        if (this.lastProfile() === id) write("last", null);
+      },
+      lastProfile() { return read("last", null); },
+      setLastProfile(id) { write("last", id); },
+
+      // ── 설정 ──
+      settings() { return Object.assign({}, read("settings", {})); },
+      saveSettings(patch) { write("settings", Object.assign(this.settings(), patch)); },
+
+      // ── 문제별 상태: { "rs:w:harvest": {seen, right, wrong, last, stage, due, mastered} } ──
+      itemsOf(pid) { return read(`items.${pid}`, {}); },
+      saveItems(pid, map) { return write(`items.${pid}`, map); },
+
+      // ── 하루 통계: { "2026-11-28": { rs: {n, ok, msSum, rounds} } } ──
+      daysOf(pid) { return read(`days.${pid}`, {}); },
+      addDay(pid, date, type, { n, ok, msSum }) {
+        const all = this.daysOf(pid);
+        const day = (all[date] = all[date] || {});
+        const r = (day[type] = day[type] || { n: 0, ok: 0, msSum: 0, rounds: 0 });
+        r.n += n; r.ok += ok; r.msSum += msSum; r.rounds += 1;
+        return write(`days.${pid}`, all);
+      },
+
+      // ── 회차 기록(최근 300회): 완료 화면의 "지난번과 비교", 난이도별 정답률에 씁니다 ──
+      sessionsOf(pid) { return read(`sessions.${pid}`, []); },
+      addSession(pid, s) {
+        const list = this.sessionsOf(pid);
+        list.push(s);
+        return write(`sessions.${pid}`, list.slice(-300));
+      },
+
+      // ── 쓴 글 모음(쓰기 훈련): 세트마다 { id, date, at, essayId, photos[], answers[], self } (최근 200세트) ──
+      writingOf(pid) { return read(`writing.${pid}`, []); },
+      addWriting(pid, entry) {
+        const list = this.writingOf(pid);
+        list.push(entry);
+        return write(`writing.${pid}`, list.slice(-200));
+      },
+      updateWriting(pid, id, patch) {
+        const list = this.writingOf(pid).map((w) => (w.id === id ? Object.assign({}, w, patch) : w));
+        return write(`writing.${pid}`, list);
+      },
+
+      // ── 말하기 세트 기록(녹음 파일은 audiostore.js의 IndexedDB에, 여기는 숫자·글만) (최근 200세트) ──
+      speakingOf(pid) { return read(`speaking.${pid}`, []); },
+      addSpeaking(pid, entry) {
+        const list = this.speakingOf(pid);
+        list.push(entry);
+        return write(`speaking.${pid}`, list.slice(-200));
+      },
+      updateSpeaking(pid, id, patch) {
+        const list = this.speakingOf(pid).map((w) => (w.id === id ? Object.assign({}, w, patch) : w));
+        return write(`speaking.${pid}`, list);
+      },
+
+      // ── 백업 ──
+      exportAll() {
+        const data = {};
+        this.profiles().forEach((p) => {
+          data[p.id] = {};
+          PER_PROFILE.forEach((k) => { data[p.id][k] = read(`${k}.${p.id}`, null); });
+        });
+        return {
+          app: appName, kind: "backup", version: VERSION, exportedAt: new Date().toISOString(),
+          admin: read("admin", null), profiles: this.profiles(), settings: this.settings(), data
+        };
+      },
+      isBackup(obj) { return !!obj && obj.app === appName && obj.kind === "backup" && Array.isArray(obj.profiles); },
+      importAll(obj) {
+        if (!this.isBackup(obj)) return false;
+        this.profiles().forEach((p) => PER_PROFILE.forEach((k) => remove(`${k}.${p.id}`)));
+        if (obj.admin) write("admin", obj.admin);
+        write("profiles", obj.profiles);
+        write("settings", obj.settings || {});
+        Object.keys(obj.data || {}).forEach((pid) =>
+          PER_PROFILE.forEach((k) => { if (obj.data[pid][k] != null) write(`${k}.${pid}`, obj.data[pid][k]); })
+        );
+        write("version", VERSION);
+        return true;
+      }
+    };
+  }
+
+  ET.createStore = createStore;
+})();
