@@ -34,7 +34,12 @@
 
     return {
       // ── 관리자 ──
-      isSetup() { return !!read("admin", null) && this.profiles().length > 0; },
+      // 사용자가 한 명이라도 있으면 설정을 마친 것(학생 혼자 쓰는 기기는 관리자가 없을 수 있음, 2026-11-29)
+      isSetup() { return this.profiles().length > 0; },
+      hasAdmin() { return !!read("admin", null) && this.profiles().some((p) => p.role === "admin"); },
+      // 학급코드: 이 기기가 지금 학급코드(판 번호 v)를 통과했는지
+      classOk(v) { return read("classOk", null) === v; },
+      setClassOk(v) { write("classOk", v); },
       async setupAdmin({ nickname, avatar, pin }) {
         const salt = uid();
         write("admin", { salt, hash: await hash(salt + ":" + pin) });
@@ -63,6 +68,11 @@
         list.push(p);
         write("profiles", list);
         return p;
+      },
+      updateProfile(id, patch) {
+        const list = this.profiles().map((p) => (p.id === id ? Object.assign({}, p, patch) : p));
+        write("profiles", list);
+        return list.find((p) => p.id === id) || null;
       },
       removeProfile(id) {
         write("profiles", this.profiles().filter((p) => p.id !== id));
@@ -151,4 +161,5 @@
   }
 
   ET.createStore = createStore;
+  ET.hash = hash; // 학급코드 확인에도 같은 해시를 씁니다
 })();

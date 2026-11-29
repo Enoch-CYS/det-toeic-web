@@ -32,7 +32,7 @@
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
     return `<header class="topbar">
-      <button class="brand" data-act="home">DET 훈련 <small>목표 ${C.goal}</small></button>
+      <button class="brand" data-act="home">DET 훈련 <small>목표 ${DET.score.target(pid)}</small></button>
       <nav>${tab("home", "오늘")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
         <button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
     </header>`;
@@ -78,28 +78,71 @@
       <section class="panel narrow">
         <p class="eyebrow">처음 설정</p>
         <h1>DET 훈련을 시작합니다</h1>
-        <p class="muted">이 기기에서 쓸 관리자(선생님·부모님) 프로필을 만듭니다. 이름 대신 <b>닉네임</b>을 써 주세요.
-          기록은 이 기기에만 저장되고, 사용자 추가·삭제는 관리자 PIN으로 확인합니다.</p>
+        <p class="muted">이름 대신 <b>닉네임</b>을 써 주세요. 기록은 이 기기에만 저장됩니다.</p>
         <form id="setup" class="stack">
+          <fieldset class="field"><legend>누가 쓰나요?</legend><div class="row role-pick">
+            <label class="toggle"><input type="radio" name="role" value="learner" checked><span><b>학생으로 시작</b><br><small>내 닉네임만 정하면 돼요</small></span></label>
+            <label class="toggle"><input type="radio" name="role" value="admin"><span><b>선생님·부모님(관리자)으로 시작</b><br><small>관리자 PIN으로 사용자 관리·학급코드 설정</small></span></label>
+          </div></fieldset>
           <label class="field"><span>닉네임</span><input name="nick" maxlength="12" required autofocus autocomplete="off"></label>
           <fieldset class="field"><legend>아바타</legend><div class="avatars">
             ${C.avatars.map((a, i) => `<label class="av"><input type="radio" name="av" value="${a}" ${i === 0 ? "checked" : ""}><span>${a}</span></label>`).join("")}
           </div></fieldset>
-          <label class="field"><span>관리자 PIN (숫자 4자리)</span><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
-          <label class="field"><span>PIN 한 번 더</span><input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+          <div class="admin-only" hidden>
+            <label class="field"><span>관리자 PIN (숫자 4자리)</span><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+            <label class="field"><span>PIN 한 번 더</span><input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+          </div>
           <div class="row end"><button class="btn primary big" type="submit">시작하기</button></div>
         </form>
       </section>`);
-    app.querySelector("#setup").addEventListener("submit", async (e) => {
+    const form = app.querySelector("#setup");
+    form.addEventListener("change", () => { form.querySelector(".admin-only").hidden = form.role.value !== "admin"; });
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target;
       const nickname = f.nick.value.trim();
       if (!nickname) return toast("닉네임을 넣어 주세요.");
+      if (f.role.value === "learner") return choose(S.addProfile({ nickname, avatar: f.av.value, role: "learner" }).id);
       if (!/^\d{4}$/.test(f.pin.value)) return toast("PIN은 숫자 4자리예요.");
       if (f.pin.value !== f.pin2.value) return toast("두 PIN이 서로 달라요.");
       const p = await S.setupAdmin({ nickname, avatar: f.av.value, pin: f.pin.value });
       choose(p.id);
     });
+  }
+
+  // ── 학급코드 입구(기기마다 처음 한 번, 코드가 바뀌면 다시) ──
+  function classGateScreen() {
+    view(`
+      <section class="panel narrow">
+        <p class="eyebrow">DET 훈련</p>
+        <h1>학급코드를 넣어 주세요</h1>
+        <p class="muted">선생님께 받은 학급코드를 넣으면 이 기기에서 공부를 시작할 수 있어요. 한 번만 넣으면 기억해요.</p>
+        <form id="gate" class="stack">
+          <label class="field"><span>학급코드</span><input name="code" type="password" autocomplete="off" autofocus></label>
+          <div class="row end"><button class="btn primary big" type="submit">확인</button></div>
+        </form>
+      </section>`);
+    app.querySelector("#gate").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!(await DET.classGate.check(e.target.code.value))) { toast("학급코드가 맞지 않아요. 선생님께 다시 확인해 주세요."); e.target.code.select(); return; }
+      S.setClassOk(DET.classCode.v);
+      toast("확인했어요. 환영해요!");
+      begin();
+    });
+  }
+
+  // 관리 작업 확인: 관리자 PIN(관리자가 있는 기기) 또는 학급코드
+  //  allowClass: 학급코드로도 되는 일(학생 추가). 관리자가 없는 기기에서는 학급코드로 확인
+  async function verify(message, { allowClass = false } = {}) {
+    const admin = S.hasAdmin(), gate = DET.classGate.needed();
+    if (!admin && !gate) return true; // 관리자도 학급코드도 없는 기기: 확인할 것이 없음
+    const label = admin ? (allowClass && gate ? "관리자 PIN 또는 학급코드" : "관리자 PIN") : "학급코드";
+    const v = await modal({ title: "확인", message, fields: [{ label, type: "password" }] });
+    if (!v) return false;
+    if (admin && (await S.checkPin(v[0]))) return true;
+    if ((allowClass || !admin) && gate && (await DET.classGate.check(v[0]))) return true;
+    toast(`${label}가 맞지 않아요.`);
+    return false;
   }
 
   // ── 사용자 고르기 ──
@@ -120,9 +163,7 @@
   }
   function choose(id) { pid = id; S.setLastProfile(id); home(); }
   async function addProfile(back) {
-    const pin = await askPin("사용자를 더하려면 관리자 PIN이 필요해요.");
-    if (pin === null) return;
-    if (!(await S.checkPin(pin))) return toast("PIN이 맞지 않아요.");
+    if (!(await verify("사용자를 더하려면 관리자 PIN 또는 학급코드가 필요해요.", { allowClass: true }))) return;
     const v = await modal({ title: "사용자 추가", message: "실명 대신 닉네임을 써 주세요.", fields: [{ label: "닉네임", maxlength: 12 }], ok: "추가" });
     if (!v || !v[0]) return;
     if (S.nicknameTaken(v[0])) return toast("이미 있는 닉네임이에요.");
@@ -166,7 +207,7 @@
 
     view(`${topbar("home")}
       <main class="wrap">
-        <p class="greet">${esc(p.avatar)} <b>${esc(p.nickname)}</b> 님, 오늘도 한 걸음${st ? ` · <span class="accent">${st}일째 이어 가는 중</span>` : ""}</p>
+        <p class="greet">${esc(p.avatar)} <b>${esc(p.nickname)}</b> 님, 오늘도 한 걸음${st ? ` · <span class="accent">${st}일째 이어 가는 중</span>` : ""}${(() => { const sm = DET.score.summary(pid); return sm.overall !== null ? ` · 앱 추정 DET <b class="accent">약 ${sm.overall}</b> / 목표 ${sm.T} <button class="btn ghost small" data-act="stats">자세히</button>` : ` · 목표 DET ${sm.T}`; })()}</p>
         <section class="panel today">
           <div class="today-head">
             <div><p class="eyebrow">오늘의 훈련 · 약 ${minutes}분</p>
@@ -381,11 +422,12 @@
       }
       if (i % 2 === 0) bars += `<text x="${x + bw / 2}" y="${H - 8}" class="ax" text-anchor="middle">${d.slice(5).replace("-", "/")}</text>`;
     }
-    const ty = y(C.targetAcc);
+    const tAcc = DET.score.accFor(DET.score.target(pid));
+    const ty = y(tAcc);
     return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="최근 14일 정답률">
       <line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" class="base"/>
       <line x1="${P}" y1="${ty}" x2="${W - P}" y2="${ty}" class="target"/>
-      <text x="${W - P}" y="${ty - 6}" class="tl" text-anchor="end">목표선 ${C.targetAcc}%</text>
+      <text x="${W - P}" y="${ty - 6}" class="tl" text-anchor="end">목표 ${DET.score.target(pid)} 기준 ${tAcc}%</text>
       ${bars}</svg>`;
   }
   function stats() {
@@ -420,7 +462,7 @@
         <p class="mini">난이도별(최근 30회): ${[1, 2, 3].map((l) => `${C.levels[l]} ${lv[l][0] ? pct(lv[l][1], lv[l][0]) + "%" : "-"}`).join(" · ")}
           &nbsp;|&nbsp; 복습: 오늘 <b class="accent">${rc.due}</b> · 기다리는 중 ${rc.waiting} · 익힘 ${rc.mastered}</p>
         ${chart(type)}
-        <p class="mini muted">목표선 ${C.targetAcc}%는 임시 기준이에요. 목표 DET ${C.goal}(C1)에 맞춰 교재 분석 뒤 다시 정합니다.</p>
+        <p class="mini muted">목표선 = 목표 ${DET.score.target(pid)}점에 필요한 전체 정답률 어림(60 + 90×정답률). 어려운 문제일수록 점수에 크게 반영돼요.</p>
         <details ${notes.length ? "open" : ""}><summary>오답 노트 ${notes.length}개 <small>(1·3·7일 뒤 다시 나와요)</small></summary>
           ${notes.length ? `<ul class="review">${notes.map((it) => {
             const s = items[R.KEY(it)];
@@ -433,6 +475,7 @@
 
     view(`${topbar("stats")}
       <main class="wrap">
+        ${DET.score.panelHtml(pid)}
         <div class="score-row top">
           <div class="score"><b>${st}<small>일</small></b><span>연속 훈련</span></div>
           <div class="score"><b>${totalDays}<small>일</small></b><span>훈련한 날</span></div>
@@ -442,6 +485,12 @@
         ${writingStats()}
         ${speakingStats()}
       </main>`, nav);
+    const sel = app.querySelector('[data-role="target"]');
+    if (sel) sel.addEventListener("change", () => {
+      S.updateProfile(pid, { target: +sel.value });
+      toast(`목표를 ${sel.value}점으로 바꿨어요. 문제 난이도와 목표선이 이에 맞춰져요.`);
+      stats();
+    });
   }
   function speakingStats() {
     const list = S.speakingOf(pid);
@@ -496,7 +545,15 @@
           <h2>사용자</h2>
           <ul class="plist">${list.map((p) => `<li><span>${esc(p.avatar)} ${esc(p.nickname)} ${p.role === "admin" ? "<small>관리자</small>" : ""}</span>
             ${p.role === "admin" ? "" : `<button class="btn ghost small" data-act="del" data-id="${p.id}">삭제</button>`}</li>`).join("")}</ul>
-          <div class="row"><button class="btn" data-act="add">＋ 사용자 추가</button><button class="btn ghost" data-act="pin">관리자 PIN 바꾸기</button></div>
+          <div class="row"><button class="btn" data-act="add">＋ 사용자 추가</button>${S.hasAdmin() ? `<button class="btn ghost" data-act="pin">관리자 PIN 바꾸기</button>` : ""}</div>
+        </section>
+        <section class="panel">
+          <h2>학급코드 <small>${DET.classGate.needed() ? `켜짐 · ${esc(DET.classCode.setAt || "")} 설정` : "꺼짐 — 누구나 시작"}</small></h2>
+          <p class="muted">학급코드를 정하면 학생은 기기마다 처음 한 번 코드를 넣어야 공부를 시작할 수 있어요. 같이 쓰는 기기에서 학생을 더할 때도 학급코드로 돼요.</p>
+          ${S.hasAdmin()
+            ? `<div class="row"><button class="btn" data-act="setclass">학급코드 정하기·바꾸기</button>${DET.classGate.needed() ? `<button class="btn ghost" data-act="offclass">학급코드 끄기</button>` : ""}</div>
+               <p class="mini muted">정하면 <b>classcode.js</b> 파일이 다운로드 폴더에 저장돼요 → <b>배포하기.bat</b>을 더블클릭하면 자동으로 적용되고 웹에 올라가요(1~2분 뒤 학생 기기에 적용).</p>`
+            : `<p class="mini muted">학급코드는 관리자(선생님·부모님)로 시작한 기기에서 정할 수 있어요.</p>`}
         </section>
         <section class="panel">
           <h2>말하기 설정</h2>
@@ -525,9 +582,7 @@
       add: () => addProfile(settings),
       del: async (b) => {
         const p = S.profile(b.dataset.id);
-        const pin = await askPin(`「${p.nickname}」 님과 그 기록을 모두 지웁니다.`);
-        if (pin === null) return;
-        if (!(await S.checkPin(pin))) return toast("PIN이 맞지 않아요.");
+        if (!(await verify(`「${p.nickname}」 님과 그 기록을 모두 지웁니다.`))) return;
         if (!(await confirmBox("정말 지울까요?", `「${p.nickname}」 님의 기록은 되돌릴 수 없어요. 먼저 내보내기를 해 두면 안전해요.`, "지우기"))) return;
         S.removeProfile(p.id);
         try { await ET.audioStore.removeOwner("det", p.id); } catch (err) { /* 녹음 보관함이 없으면 무시 */ }
@@ -542,6 +597,22 @@
         if (!v) return;
         if (!/^\d{4}$/.test(v[0])) return toast("PIN은 숫자 4자리예요.");
         await S.changePin(v[0]); toast("PIN을 바꿨어요.");
+      },
+      setclass: async () => {
+        if (!(await verify("학급코드를 정하려면 관리자 PIN이 필요해요."))) return;
+        const v = await modal({ title: "새 학급코드", message: "학생들에게 알려 줄 코드예요(4글자 이상, 대소문자는 구분하지 않아요). 이전 코드는 쓸 수 없게 돼요.",
+          fields: [{ label: "학급코드", type: "password" }, { label: "한 번 더", type: "password" }], ok: "만들기" });
+        if (!v) return;
+        if (DET.classGate.norm(v[0]).length < 4) return toast("학급코드는 4글자 이상으로 정해 주세요.");
+        if (DET.classGate.norm(v[0]) !== DET.classGate.norm(v[1])) return toast("두 코드가 서로 달라요.");
+        await DET.classGate.makeFile(v[0]);
+        modal({ title: "학급코드 파일을 만들었어요", message: "다운로드 폴더에 classcode.js가 저장됐어요. 이제 DET TOEIC 폴더의 「배포하기.bat」을 더블클릭하면 자동으로 적용되고 웹에 올라가요. 학생들에게는 코드만 알려 주세요(코드 원문은 어디에도 저장되지 않아요).", ok: "알겠어요", cancel: "" });
+      },
+      offclass: async () => {
+        if (!(await verify("학급코드를 끄려면 관리자 PIN이 필요해요."))) return;
+        if (!(await confirmBox("학급코드를 끌까요?", "끄면 웹 주소를 아는 누구나 공부를 시작할 수 있어요. 파일을 받은 뒤 배포하기.bat을 실행하면 적용돼요.", "끄기"))) return;
+        DET.classGate.offFile();
+        toast("classcode.js를 내려받았어요. 배포하기.bat을 실행해 주세요.");
       },
       export: () => {
         const blob = new Blob([JSON.stringify(S.exportAll(), null, 1)], { type: "application/json" });
@@ -560,19 +631,20 @@
       let obj;
       try { obj = JSON.parse(await file.text()); } catch (err) { return toast("읽을 수 없는 파일이에요."); }
       if (!S.isBackup(obj)) return toast("DET 훈련 기록 파일이 아니에요.");
-      const pin = await askPin("가져오면 이 기기의 기록이 파일 내용으로 바뀌어요.");
-      if (pin === null) return;
-      if (!(await S.checkPin(pin))) return toast("PIN이 맞지 않아요.");
+      const okToImport = await verify("가져오면 이 기기의 기록이 파일 내용으로 바뀌어요.");
+      if (!okToImport) return;
       S.importAll(obj);
       pid = S.profiles()[0] ? S.profiles()[0].id : null;
       toast("기록을 가져왔어요."); profiles();
     });
   }
 
-  // ── 시작 ──
-  if (!S.isSetup()) setup();
-  else {
+  // ── 시작: 학급코드(있으면) → 처음 설정 → 사용자 ──
+  function begin() {
+    if (DET.classGate.needed() && !S.classOk(DET.classCode.v)) return classGateScreen();
+    if (!S.isSetup()) return setup();
     const last = S.lastProfile();
     if (last && S.profile(last)) choose(last); else profiles();
   }
+  begin();
 })();

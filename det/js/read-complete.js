@@ -60,7 +60,7 @@
     const acc = ET.picker.recentAcc(DET.store.sessionsOf(pid), "rc");
     return ET.picker.pick({
       all: items(), state: DET.store.itemsOf(pid), key: KEY, n, dueMax: 1, today: today(),
-      mix: (m) => ET.picker.levelMix(acc, m, MIX)
+      mix: (m) => ET.picker.levelMix(acc, m, MIX, (w, low) => DET.score.shiftMix(w, DET.score.target(pid), low))
     });
   }
 

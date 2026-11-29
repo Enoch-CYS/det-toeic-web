@@ -20,7 +20,7 @@
   }
   function pick(pid, n = T().count) {
     const acc = ET.picker.recentAcc(DET.store.sessionsOf(pid), "lt");
-    return ET.picker.pick({ all: items(), state: DET.store.itemsOf(pid), key: KEY, n, dueMax: 2, today: today(), mix: (m) => ET.picker.levelMix(acc, m, MIX) });
+    return ET.picker.pick({ all: items(), state: DET.store.itemsOf(pid), key: KEY, n, dueMax: 2, today: today(), mix: (m) => ET.picker.levelMix(acc, m, MIX, (w, low) => DET.score.shiftMix(w, DET.score.target(pid), low)) });
   }
 
   // 단어 비교 결과를 정답 문장 모양으로 그리기

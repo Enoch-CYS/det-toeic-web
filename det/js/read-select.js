@@ -24,7 +24,7 @@
     const acc = ET.picker.recentAcc(DET.store.sessionsOf(pid), "rs");
     return ET.picker.pick({
       all: items(), state: DET.store.itemsOf(pid), key: KEY, n, dueMax: 10, today: today(),
-      mix: (m) => ET.picker.levelMix(acc, m, MIX),
+      mix: (m) => ET.picker.levelMix(acc, m, MIX, (w, low) => DET.score.shiftMix(w, DET.score.target(pid), low)),
       half: (it) => it.real // 진짜·가짜 반반쯤
     });
   }

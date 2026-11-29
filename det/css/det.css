@@ -278,6 +278,30 @@ input:focus { outline: none; border-color: var(--accent); }
 .toggle input { width: 22px; height: 22px; margin-top: .2rem; accent-color: var(--accent); }
 @media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } }
 
+/* 학급코드·처음 설정 */
+.role-pick { flex-direction: column; align-items: stretch; margin-top: .3rem; }
+.role-pick .toggle { border: 1px solid var(--line-strong); border-radius: 10px; padding: .7rem .9rem; }
+.role-pick .toggle:has(input:checked) { border-color: var(--accent); }
+
+/* 목표 점수(앱 추정) */
+.score130 { border: 2px solid var(--accent); }
+.score130 h1 small { font-size: .55em; }
+.goalbar { height: 12px; margin: .6rem 0 .3rem; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.goalbar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.target-pick select { min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: .3rem .7rem; font: inherit; }
+.areas { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; margin: 1rem 0; }
+.readiness { list-style: none; padding: 0; margin: .4rem 0 1rem; display: grid; gap: .4rem; }
+.readiness li { display: grid; grid-template-columns: minmax(150px, 190px) 50px 110px 1fr; align-items: center; gap: .3rem .9rem; padding: .5rem .9rem; border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 10px; }
+.readiness li.ok { border-left-color: var(--ok); }
+.readiness li.fix { border-left-color: var(--fix); }
+.readiness li.na { opacity: .7; }
+.readiness .nm { font-family: var(--font-en); font-weight: 600; }
+.readiness b { font-family: var(--font-en); font-size: 1.25rem; }
+.readiness .mk { font-size: .85rem; color: var(--muted); }
+.readiness li.ok .mk { color: var(--ok); }
+.readiness small { color: var(--muted); }
+@media (max-width: 760px) { .areas { grid-template-columns: repeat(2, 1fr); } .readiness li { grid-template-columns: 1fr auto; } .readiness small, .readiness .mk { grid-column: 1 / -1; } }
+
 /* 결과·기록 */
 .score-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .9rem; margin: 1rem 0; }
 .score-row.top { margin-top: .4rem; }

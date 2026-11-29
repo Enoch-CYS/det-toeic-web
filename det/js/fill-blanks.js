@@ -28,7 +28,7 @@
     const acc = ET.picker.recentAcc(DET.store.sessionsOf(pid), "fb");
     return ET.picker.pick({
       all: items(), state: DET.store.itemsOf(pid), key: KEY, n, dueMax: 4, today: today(),
-      mix: (m) => ET.picker.levelMix(acc, m, MIX)
+      mix: (m) => ET.picker.levelMix(acc, m, MIX, (w, low) => DET.score.shiftMix(w, DET.score.target(pid), low))
     });
   }
 

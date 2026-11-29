@@ -11,8 +11,10 @@
   }
 
   // w: { start, low, mid, high: [쉬움, 보통, 어려움 비율], lowBelow, highFrom }
-  function levelMix(acc, n, w) {
-    const x = acc === null ? w.start : acc < w.lowBelow ? w.low : acc >= w.highFrom ? w.high : w.mid;
+  // adjust(선택): (비율, 힘들어하는지) → 새 비율. 앱이 목표 점수에 맞춰 어려운 문제 비율을 옮길 때 씀
+  function levelMix(acc, n, w, adjust) {
+    let x = acc === null ? w.start : acc < w.lowBelow ? w.low : acc >= w.highFrom ? w.high : w.mid;
+    if (adjust) x = adjust(x.slice(), acc !== null && acc < w.lowBelow);
     const total = x[0] + x[1] + x[2];
     const c = x.map((v) => Math.floor((v * n) / total));
     let left = n - c[0] - c[1] - c[2];
