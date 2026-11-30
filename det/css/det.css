@@ -526,3 +526,5 @@ dialog.modal:has(textarea) { width: min(680px, 94vw); }
 .spk.me { color: var(--ok); }
 @media (max-width: 860px) { .sum-grid { grid-template-columns: 1fr; } }
 .sum-col .rc-tr { margin-left: 0; }
+.set-review .rc-sents li { display: block; padding: .3rem .6rem; border: 1px solid transparent; border-radius: 10px; }
+.set-review .rc-sents li.reading { border-color: var(--accent); }

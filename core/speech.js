@@ -46,7 +46,11 @@
     if (pv) u.pitch = pv.pitch;
     let done = false;
     const end = () => { if (done) return; done = true; clearTimeout(fallback); if (onend) onend(); };
-    const fallback = setTimeout(end, 2000 + (text.length * 70) / rate);
+    // 끝 신호를 안 주는 기기 대비 시간: 실제 빠르기(u.rate)로 어림하고, 소리가 시작되면(onstart) 그때부터 다시 잼
+    //  → 온라인 목소리가 늦게 시작해도 다음 문장으로 먼저 넘어가 표시와 소리가 어긋나지 않게(2026-11-30)
+    const est = (text.length * 85) / u.rate;
+    let fallback = setTimeout(end, 6000 + est);
+    u.onstart = () => { clearTimeout(fallback); fallback = setTimeout(end, 2500 + est); };
     u.onend = end; u.onerror = end;
     speechSynthesis.speak(u);
     return true;

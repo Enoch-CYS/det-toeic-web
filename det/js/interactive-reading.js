@@ -116,7 +116,7 @@
           <li><b>문항별 시간이 없어요.</b> 위의 세트 시계(${it.min}:00) 하나가 줄어들어요. 0초가 되면 남은 문항은 빈 답으로 제출돼요.</li>
           <li>순서: 빈칸 단어 고르기 → 빈 문장 고르기 → 답 표시하기 2번 → 글의 생각 고르기 → 제목 고르기</li>
           <li><b>앞 문항으로 돌아갈 수 없어요.</b> 모든 빈칸을 골라야 다음으로 넘어가요.</li>
-          <li>답 표시하기는 지문에서 답이 되는 부분을 <b>눌러 끌어서</b> 표시해요(한 문장 안에서, 확실하지 않으면 그 문장 전체).</li>
+          <li>답 표시하기는 실제 시험처럼 답이 되는 <b>이어진 구절을 끌어서</b> 표시해요(첫 낱말 → 끝 낱말을 차례로 눌러도 돼요). 한 문장 안에서, 확실하지 않으면 그 문장 전체.</li>
           <li>마지막 제목 문제에 <b>1분은 남기기</b>. 다 풀면 틀린 문항만 근거 힌트를 보고 한 번 더 풀어요(기록은 처음 답으로).</li>
         </ul>
         <div class="keys"><span><kbd>1</kbd>~<kbd>5</kbd> 선택지</span><span><kbd>Enter</kbd> 제출</span></div>
@@ -174,7 +174,8 @@
         const selText = cur.sel ? it.toks.slice(Math.min(...cur.sel), Math.max(...cur.sel) + 1).map((t) => t.w).join(" ") : "";
         body = `<h2 class="en">Highlight text in the passage to answer the question below</h2>
           <p class="ir-question en">${esc(h.q)}</p>${retry ? `<p class="hintko">💡 ${esc(h.qko || "")} · ${it.sents[h.si].para ? "둘째" : "첫째"} 문단에 있어요</p>` : ""}
-          <div class="ir-selbox ${cur.sel ? "has" : ""}">${cur.sel ? esc(selText) : "지문에서 답이 되는 부분을 눌러 끌어 표시하세요 (Click and drag to highlight text)"}</div>
+          <div class="ir-selbox ${cur.sel ? "has" : ""}">${cur.sel ? esc(selText) : "답이 되는 구절을 끌어서 표시하세요 (Click and drag to highlight text)"}</div>
+          <p class="mini muted">${cur.sel && cur.sel[0] === cur.sel[1] ? "👉 이제 구절의 <b>끝 낱말</b>을 누르면 그 사이가 모두 표시돼요." : "끌기 어렵다면 <b>첫 낱말 → 끝 낱말</b>을 차례로 눌러도 돼요. 한 문장 안에서, 질문의 답이 되는 이어진 구절(낱말 하나가 아님)을 표시해요."}</p>
           ${cur.sel && !lock ? `<button type="button" class="btn ghost small" data-act="clearsel">표시 지우기</button>` : ""}
           ${lock ? `<p class="good-t en">정답: ${esc(h.a)}</p>` : ""}`;
       } else if (k === "idea") {
@@ -295,6 +296,7 @@
       if (clockT) clockT.stop();
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerup", dragEnd);
+      document.removeEventListener("pointercancel", dragEnd);
       if (quit) return onQuit(null); // 세트를 다 풀지 않았으면 기록하지 않음
       const n = unitsOf(it);
       const nOk = res.reduce((a, r, i) => a + (QS[i].kind === "cts" ? r.nOk : r.ok ? 1 : 0), 0);
@@ -345,7 +347,7 @@
       if (act === "start" && phase === "intro") start();
       else if (act === "submit") submit();
       else if (act === "next") nextRetry();
-      else if (act === "clearsel") { cur.sel = null; screen(); }
+      else if (act === "clearsel") { cur.sel = null; anchor = null; screen(); }
       else if (act === "quit") finish(true);
     });
 
@@ -357,14 +359,22 @@
       const s = Math.min(...cur.sel), e = Math.max(...cur.sel);
       root.querySelectorAll(".hl-on .tk").forEach((t) => { const i = +t.dataset.t; t.classList.toggle("on", i >= s && i <= e); });
     }
+    // 실제 시험 = 답이 되는 「이어진 구절」을 끌어서 표시(Click and drag). 이 앱은 태블릿·마우스를 위해
+    // 「첫 낱말 누르기 → 끝 낱말 누르기」(두 번 누르기)로도 같은 구절을 표시할 수 있게 함(2026-11-30 사용자 피드백)
+    let anchor = null; // 한 낱말만 눌러 둔 상태의 시작 낱말
     root.addEventListener("pointerdown", (e) => {
       const t = e.target.closest && e.target.closest(".hl-on .tk");
       if (!t || q().kind !== "hl") return;
       e.preventDefault();
       const i = +t.dataset.t;
-      // 한 문장 안에서만: 다른 문장으로 끌면 그 문장 끝에서 멈춤
-      drag = { si: it.toks[i].si };
-      cur.sel = [i, i]; paintSel();
+      if (anchor !== null && anchor !== i && it.toks[anchor].si === it.toks[i].si && cur.sel && cur.sel[0] === cur.sel[1]) {
+        cur.sel = [anchor, i]; anchor = null;           // 두 번째로 누른 낱말까지 이어서 표시
+        drag = { si: it.toks[i].si, from: i };
+      } else {
+        cur.sel = [i, i]; anchor = i;                   // 새로 시작(끌면 그대로 넓어짐)
+        drag = { si: it.toks[i].si, from: i };
+      }
+      paintSel();
     });
     root.addEventListener("pointermove", (e) => {
       if (!drag) return;
@@ -375,10 +385,11 @@
         const same = it.toks.map((x, k) => (x.si === drag.si ? k : -1)).filter((k) => k >= 0);
         i = i > cur.sel[0] ? same[same.length - 1] : same[0];
       }
-      if (i !== cur.sel[1]) { cur.sel[1] = i; paintSel(); }
+      if (i !== cur.sel[1]) { cur.sel[1] = i; anchor = null; paintSel(); } // 끌었으면 두 번 누르기 상태는 끝
     });
     function dragEnd() { if (!drag) return; drag = null; screen(); }
     document.addEventListener("pointerup", dragEnd);
+    document.addEventListener("pointercancel", dragEnd);
   }
 
   // ── 결과 화면(2026-11-30): 문항별 내 답·정답·근거 문장 + 지문 전체(문장마다 🔊·⭐·번역), 결과가 나오면 지문을 한 번 읽어 줌 ──

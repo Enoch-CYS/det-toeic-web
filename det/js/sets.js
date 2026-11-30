@@ -72,7 +72,7 @@
   }
 
   // 결과 화면 도구: [data-rd] 줄을 차례로 읽고(읽는 줄 테두리), 번역 숨기기. 줄: data-rd="번호" data-t="글" data-who="f|m"
-  function reviewTools(root, { auto = true, hideKey = "setHideTr" } = {}) {
+  function reviewTools(root, { auto = false, hideKey = "setHideTr" } = {}) { // 자동 읽기 끔(2026-11-30 사용자 피드백): 🔊·「처음부터 읽기」로만
     const box = root.querySelector(".set-review");
     if (!box) return;
     const lines = Array.from(box.querySelectorAll("[data-rd]"));
@@ -88,7 +88,7 @@
         if (i >= lines.length) return idle();
         const el = lines[i];
         mark(el);
-        el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        el.scrollIntoView({ block: "center", behavior: "smooth" }); // 읽는 문장을 화면 가운데로
         ET.speech.say(el.dataset.t, { who: el.dataset.who || undefined, onend: () => setTimeout(() => step(i + 1), 350) });
       };
       step(from);
@@ -109,7 +109,7 @@
     else idle();
   }
   const toolsHtml = (hideKey = "setHideTr") => `<div class="row rc-tools">
-      <button type="button" class="btn" data-set-act="read">⏹ 읽기 멈추기</button>
+      <button type="button" class="btn" data-set-act="read">▶ 처음부터 읽기</button>
       <button type="button" class="btn ghost" data-set-act="tr">${DET.store.settings()[hideKey] ? "번역 보이기" : "번역 숨기기"}</button></div>`;
   const hideTr = (hideKey = "setHideTr") => !!DET.store.settings()[hideKey];
 
