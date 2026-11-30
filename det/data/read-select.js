@@ -104,16 +104,16 @@ DET.packs.readSelect = {
     ["liason", 3, "liaison"], ["mischievious", 3, "mischievous"], ["perseverence", 3, "perseverance"], ["resistence", 3, "resistance"],
     ["sieze", 3, "seize"], ["unforseen", 3, "unforeseen"],
     // ── 2판: 문법상 불가능한 꼴(잘못된 과거형·복수형) — 교재 분석 반영. [단어, 난이도, 바른 꼴, "form"] ──
-    ["goed", 1, "went", "form"], ["buyed", 1, "bought", "form"], ["childs", 1, "children", "form"], ["mans", 1, "men", "form"],
-    ["runned", 1, "ran", "form"], ["teached", 1, "taught", "form"], ["foots", 1, "feet", "form"], ["thinked", 1, "thought", "form"],
+    ["goed", 1, "went", "form"], ["buyed", 1, "bought", "form"], ["childs", 1, "children", "form"],
+    ["runned", 1, "ran", "form"], ["teached", 1, "taught", "form"], ["thinked", 1, "thought", "form"],
     ["catched", 1, "caught", "form"], ["swimmed", 1, "swam", "form"],
     ["gaved", 2, "gave", "form"], ["writed", 2, "wrote", "form"], ["choosed", 2, "chose", "form"], ["breaked", 2, "broke", "form"],
-    ["speaked", 2, "spoke", "form"], ["tooths", 2, "teeth", "form"], ["mouses", 2, "mice", "form"], ["sheeps", 2, "sheep", "form"],
+    ["speaked", 2, "spoke", "form"], ["tooths", 2, "teeth", "form"], ["sheeps", 2, "sheep", "form"],
     ["feeled", 2, "felt", "form"], ["drinked", 2, "drank", "form"],
-    ["informations", 3, "information (셀 수 없음)", "form"], ["advices", 3, "advice (셀 수 없음)", "form"],
+    ["informations", 3, "information (셀 수 없음)", "form"],
     ["furnitures", 3, "furniture (셀 수 없음)", "form"], ["equipments", 3, "equipment (셀 수 없음)", "form"],
     ["knowledges", 3, "knowledge (셀 수 없음)", "form"], ["homeworks", 3, "homework (셀 수 없음)", "form"],
-    ["criterias", 3, "criteria (이미 복수)", "form"], ["phenomenons", 3, "phenomena", "form"], ["moneys", 3, "money (셀 수 없음)", "form"],
+    ["criterias", 3, "criteria (이미 복수)", "form"],
     ["forbidded", 3, "forbade", "form"]
   ]
 };
