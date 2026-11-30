@@ -33,25 +33,30 @@
     cache = DET.packs.readComplete.items.map(([title, lv, ko, sents]) => {
       const gloss = Object.assign({}, DET.packs.readComplete.glossary || {});
       const plain = sents.map((s) => s.replace(/\{([^|}]+)\|([^}]*)\}/g, (m, w, k) => { gloss[w.toLowerCase()] = k; return w; }));
-      const parts = [];   // 글 조각과 빈칸 번호가 번갈아
       const gaps = [];
-      let buf = "", n = 0;
+      const sparts = [];  // 문장마다 [글 조각, 빈칸 번호, 글 조각, …] — 결과 화면에서 문장별로 보여 줄 때 씀(2026-11-30)
+      let n = 0;
       plain.forEach((s, si) => {
         const middle = si > 0 && si < plain.length - 1;
+        const sp = [];
+        let buf = "";
         s.split(/(\s+)/).forEach((tok) => {
           const m = /^([a-z]{2,})([^a-zA-Z]*)$/.exec(tok); // 소문자로만 된 단어(+끝 문장부호)
           if (middle && m && gaps.length < MAX_GAPS && n++ % 2 === 1) {
             const word = m[1], show = Math.floor(word.length / 2);
-            parts.push(buf); buf = "";
-            gaps.push({ word, ko: gloss[word] || FUNC[word] || "", prefix: word.slice(0, show), missing: word.slice(show) });
-            parts.push(gaps.length - 1);
+            sp.push(buf); buf = "";
+            gaps.push({ word, si, ko: gloss[word] || FUNC[word] || "", func: !!FUNC[word] && !gloss[word], prefix: word.slice(0, show), missing: word.slice(show) });
+            sp.push(gaps.length - 1);
             buf = m[2];
           } else buf += tok;
         });
-        buf += si < plain.length - 1 ? " " : "";
+        sp.push(buf);
+        sparts.push(sp);
       });
-      parts.push(buf);
-      return { id: "p:" + title, title, lv, ko, parts, gaps };
+      const parts = [];   // 글 조각과 빈칸 번호가 번갈아(문단 전체)
+      sparts.forEach((sp, i) => { if (i) parts.push(" "); parts.push(...sp); });
+      const tr = ((DET.packs.readComplete.trans || {})[title]) || [];
+      return { id: "p:" + title, title, lv, ko, parts, gaps, sparts, sents: plain, tr };
     });
     return cache;
   }
@@ -303,33 +308,78 @@
     });
   }
 
-  // 결과 화면: 문단마다 칸별 정답 표시 + 틀린 단어 뜻
+  // 결과 화면(2026-11-30): 문장마다 칸별 정답 표시 + 바로 아래 한글 번역 + 🔊·⭐, 결과가 나오면 문단 전체를 한 번 읽어 줌
+  const hideTr = () => !!DET.store.settings().rcHideTr;
   function reviewHtml(result) {
-    const block = (a) => {
+    const WB = DET.wordbook;
+    const block = (a, ai) => {
       const it = a.item;
-      const text = it.parts.map((p) => {
+      const piece = (p) => {
         if (typeof p === "string") return esc(p);
         const g = it.gaps[p];
         if (a.res[p]) return `<b class="good">${esc(g.word)}</b>`;
         const said = a.typed[p] ? `<s>${esc(g.prefix + a.typed[p])}</s> ` : "";
         return `${said}<b class="bad">${esc(g.word)}</b>`;
-      }).join("");
+      };
+      const rows = it.sparts.map((sp, si) => `<li class="rc-s" data-rc="${ai}:${si}">
+          <div class="rc-en">${ET.speech.btn(it.sents[si])}<span class="en">${sp.map(piece).join("")}</span>${WB ? WB.starBtn(WB.entry.rcSent(it, si)) : ""}</div>
+          ${it.tr[si] ? `<p class="rc-tr">${esc(it.tr[si])}</p>` : ""}</li>`).join("");
       const wrong = it.gaps.filter((g, i) => !a.res[i]);
       return `<li class="${a.ok ? "ok" : "fix"} para">
         <div class="phead"><b>${esc(it.title)}</b><span class="meta">${a.nOk}/${it.gaps.length}칸${a.retry && a.retry.some(Boolean) ? ` · 다시 써서 ${a.retry.filter(Boolean).length}칸 더` : ""} · ${sec(a.ms)}초${a.timeout ? "(시간 끝)" : ""} · ${DET.config.levels[it.lv]}</span></div>
-        <p class="ptext">${text}</p>
+        <ol class="rc-sents">${rows}</ol>
         <p class="ko">📖 ${esc(it.ko)}</p>
-        ${wrong.length ? `<p class="words">${wrong.map((g) => `<span><b>${esc(g.word)}</b> ${esc(g.ko)}</span>`).join("")}</p>` : ""}
+        ${wrong.length ? `<p class="words">${wrong.map((g) => `<span><b>${esc(g.word)}</b> ${esc(g.ko)}${WB && !g.func ? WB.starBtn(WB.entry.rcWord(it, g)) : ""}</span>`).join("")}</p>` : ""}
       </li>`;
     };
     const wrongCount = result.answers.filter((a) => !a.ok).length;
-    return `<h3>${wrongCount ? `다시 볼 문단 ${wrongCount}개 <small>— 틀린 칸이 있는 문단은 내일 다시 나와요</small>` : "모든 칸을 맞혔어요 👏"}</h3>
-      <ul class="review">${result.answers.map(block).join("")}</ul>`;
+    return `<div class="rc-review ${hideTr() ? "hide-tr" : ""}">
+      <h3>${wrongCount ? `다시 볼 문단 ${wrongCount}개 <small>— 틀린 칸이 있는 문단은 내일 다시 나와요</small>` : "모든 칸을 맞혔어요 👏"}</h3>
+      <div class="row rc-tools"><button type="button" class="btn" data-rc-act="read">⏹ 읽기 멈추기</button>
+        <button type="button" class="btn ghost" data-rc-act="tr">${hideTr() ? "번역 보이기" : "번역 숨기기"}</button></div>
+      <ul class="review">${result.answers.map(block).join("")}</ul></div>`;
+  }
+
+  // 결과 화면이 그려진 뒤(app.js가 부름): 문단 전체를 한 번 자동으로 읽고, 읽는 문장을 표시합니다.
+  function afterReview(root, result) {
+    const box = root.querySelector(".rc-review");
+    if (!box) return;
+    const queue = [];
+    result.answers.forEach((a, ai) => a.item.sents.forEach((t, si) => queue.push({ key: `${ai}:${si}`, t })));
+    let token = 0, reading = false;
+    const readBtn = box.querySelector('[data-rc-act="read"]');
+    const mark = (key) => box.querySelectorAll(".rc-s").forEach((el) => el.classList.toggle("reading", el.dataset.rc === key));
+    function stop() { token++; reading = false; ET.speech.stop(); mark(null); readBtn.textContent = "▶ 문단 전체 읽기"; }
+    function play(from = 0) {
+      const my = ++token;
+      reading = true; readBtn.textContent = "⏹ 읽기 멈추기";
+      const step = (i) => {
+        if (my !== token || !box.isConnected) return;
+        if (i >= queue.length) { reading = false; mark(null); readBtn.textContent = "▶ 문단 전체 읽기"; return; }
+        mark(queue[i].key);
+        ET.speech.say(queue[i].t, { onend: () => setTimeout(() => step(i + 1), 300) });
+      };
+      step(from);
+    }
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("[data-say]")) { if (reading) { token++; reading = false; mark(null); readBtn.textContent = "▶ 문단 전체 읽기"; } return; }
+      const b = e.target.closest("[data-rc-act]");
+      if (!b) return;
+      if (b.dataset.rcAct === "read") { if (reading) stop(); else play(0); }
+      else {
+        const hide = !box.classList.contains("hide-tr");
+        box.classList.toggle("hide-tr", hide);
+        DET.store.saveSettings({ rcHideTr: hide });
+        b.textContent = hide ? "번역 보이기" : "번역 숨기기";
+      }
+    });
+    if (ET.speech.ok && !ET.speech.missingEnglish()) setTimeout(() => { if (box.isConnected) play(0); }, 500);
+    else stop();
   }
 
   function noteHtml(it) {
     return `<span class="w">${esc(it.title)}</span><span class="ex"><span class="ko">${esc(it.ko)}</span></span>`;
   }
 
-  DET.readComplete = { items, pick, run, reviewHtml, noteHtml, KEY, speedLabel: "칸당 걸린 시간(7일)" };
+  DET.readComplete = { items, pick, run, reviewHtml, afterReview, noteHtml, KEY, FUNC, speedLabel: "칸당 걸린 시간(7일)" };
 })();

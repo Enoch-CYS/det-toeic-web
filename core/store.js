@@ -30,7 +30,7 @@
       catch (e) { ET.ui && ET.ui.toast("저장하지 못했어요. 저장 공간이 부족하거나 막혀 있어요."); return false; }
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook"];
 
     return {
       // ── 관리자 ──
@@ -131,6 +131,10 @@
         const list = this.speakingOf(pid).map((w) => (w.id === id ? Object.assign({}, w, patch) : w));
         return write(`speaking.${pid}`, list);
       },
+
+      // ── 단어장(2026-11-30): { items: { "w:harvest": {en, ko, kind, src, …, streak, due, mastered} }, days: { 날짜: 연습한 개수 } } ──
+      wordbookOf(pid) { const w = read(`wordbook.${pid}`, null) || {}; return { items: w.items || {}, days: w.days || {} }; },
+      saveWordbook(pid, wb) { return write(`wordbook.${pid}`, wb); },
 
       // ── 백업 ──
       exportAll() {

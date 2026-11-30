@@ -68,6 +68,18 @@
 
     const it = () => list[idx];
     const trLine = (item) => (item.tr ? `<p class="tr">📖 ${esc(item.tr)}</p>` : "");
+    // 정답 화면에서 읽어 주기(2026-11-30): 정답 단어 → 이어서 문장 전체. 다음 문제로 넘어가면 멈춥니다.
+    const full = (item) => item.before + item.word + item.after;
+    let sayToken = 0;
+    function speakAnswer() {
+      const my = ++sayToken, item = it();
+      ET.speech.say(item.word, { rate: 0.85, onend: () => {
+        if (my !== sayToken || ended) return;
+        setTimeout(() => { if (my === sayToken && !ended) ET.speech.say(full(item)); }, 250);
+      } });
+    }
+    function hush() { sayToken++; ET.speech.stop(); }
+    const sayBtns = (item) => `<div class="row center say-row">${ET.speech.btn(item.word, "🔊 단어", "정답 단어 읽기", "btn")}${ET.speech.btn(full(item), "🔊 문장", "문장 전체 읽기", "btn")}</div>`;
     const stopTimer = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
 
     function screen() {
@@ -81,7 +93,7 @@
           ${hintUsed ? "" : `<button class="btn ghost" data-act="hint">💡 힌트 <kbd>Tab</kbd></button>`}</div>`;
       } else if (phase === "okshow") {
         below = `<div class="fb-msg ${a.ok ? "ok" : "fix"}"><p>${a.ok ? "정답" : "정답이에요 · 힌트를 써서 복습 문제로 넣었어요"} · <b>${esc(item.word)}</b> <span class="ko">${esc(item.ko)}</span></p>
-          ${trLine(item)}</div>
+          ${trLine(item)}</div>${sayBtns(item)}
           <div class="row center"><button class="btn primary" data-act="next">${idx + 1 < list.length ? "다음 문제" : "결과 보기"} <kbd>Enter</kbd></button></div>`;
       } else if (phase === "retry") {
         below = `<div class="fb-msg fix"><p>${a.blank ? "빈칸으로 두었어요." : `「${esc(item.prefix + a.typed)}」 — 아쉬워요.`} 힌트를 보고 한 번 더 써 보세요.</p>
@@ -89,7 +101,7 @@
           <div class="row center"><button class="btn ghost" data-act="reveal">정답 보기</button><button class="btn primary" data-act="submit">다시 제출 <kbd>Enter</kbd></button></div>`;
       } else if (phase === "reveal") {
         below = `<div class="fb-msg ${a.retryOk ? "ok" : "fix"}"><p>${a.retryOk ? "다시 써서 맞혔어요! " : ""}정답: <b>${esc(item.word)}</b> <span class="ko">${esc(item.ko)}</span></p>
-          <p class="clue">💡 ${esc(item.hint)}</p>${trLine(item)}</div>
+          <p class="clue">💡 ${esc(item.hint)}</p>${trLine(item)}</div>${sayBtns(item)}
           <div class="row center"><button class="btn primary" data-act="next">${idx + 1 < list.length ? "다음 문제" : "결과 보기"} <kbd>Enter</kbd></button></div>`;
       }
       const shown = phase === "reveal" || phase === "okshow" ? item.missing : typed;
@@ -114,6 +126,7 @@
       if (ended) return;
       idx++;
       if (idx >= list.length) return finish(false);
+      hush();
       phase = "input"; typed = ""; hintUsed = false;
       startAt = performance.now();
       screen();
@@ -141,13 +154,13 @@
         const correct = typed === item.missing;
         const ok = correct && !hintUsed; // 힌트를 쓰면 맞혀도 복습 문제로(2026-11-29 결정)
         answers.push({ item, typed, ok, correct, hint: hintUsed, ms, timeout: !!timeout, blank: !typed.length, retryOk: false });
-        if (correct) { phase = "okshow"; screen(); }
+        if (correct) { phase = "okshow"; screen(); speakAnswer(); }
         else { phase = "retry"; typed = ""; screen(); }
       } else if (phase === "retry") {
         if (!typed.length) return;
         answers[idx].retryOk = typed === item.missing;
         answers[idx].retryTyped = typed;
-        phase = "reveal"; screen();
+        phase = "reveal"; screen(); speakAnswer();
       }
     }
 
@@ -176,7 +189,7 @@
     function finish(quit) {
       if (ended) return;
       ended = true;
-      stopTimer();
+      stopTimer(); hush();
       document.removeEventListener("keydown", onKey);
       catcher.remove();
       const lv = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
@@ -216,12 +229,13 @@
     });
 
     root.addEventListener("click", (e) => {
+      if (e.target.closest("[data-say]")) { sayToken++; return; } // 🔊 단추를 누르면 자동 읽기 이어 가기를 멈춤
       const b = e.target.closest("[data-act]");
       if (!b) { if (phase === "input" || phase === "retry") catcher.focus({ preventScroll: true }); return; }
       const act = b.dataset.act;
       if (act === "start" && phase === "intro") show();
       else if (act === "submit") submit(false);
-      else if (act === "reveal" && phase === "retry") { answers[idx].retryOk = false; phase = "reveal"; screen(); }
+      else if (act === "reveal" && phase === "retry") { answers[idx].retryOk = false; phase = "reveal"; screen(); speakAnswer(); }
       else if (act === "next" && (phase === "reveal" || phase === "okshow")) show();
       else if (act === "hint") useHint();
       else if (act === "quit") finish(true);
@@ -233,9 +247,11 @@
       const it = a.item;
       const full = `${esc(it.before)}<b class="${a.ok ? "good" : "bad"}">${esc(it.word)}</b>${esc(it.after)}`;
       const said = a.ok ? "맞음" : a.correct && a.hint ? "맞음(힌트 사용)" : a.blank ? (a.timeout ? "빈칸(시간 초과)" : "빈칸") : `내 답: ${esc(it.prefix + a.typed)}`;
-      return `<li class="${a.ok ? "ok" : "fix"} sent"><span class="s">${full}</span>
+      const sayAll = ET.speech.btn(it.before + it.word + it.after);
+      const star = DET.wordbook ? DET.wordbook.starBtn(DET.wordbook.entry.fb(it)) : "";
+      return `<li class="${a.ok ? "ok" : "fix"} sent"><span class="s">${sayAll} ${full}</span>
         <span class="ex"><span class="ko">${esc(it.word)} — ${esc(it.ko)}</span>${it.tr ? `<br><small class="tr">📖 ${esc(it.tr)}</small>` : ""}${a.ok ? "" : `<br><small>💡 ${esc(it.hint)}</small>`}</span>
-        <span class="meta">${said}${!a.ok && a.retryOk ? " → 다시 써서 맞힘" : ""} · ${sec(a.ms)}초 · ${DET.config.levels[it.lv]}</span></li>`;
+        <span class="meta">${said}${!a.ok && a.retryOk ? " → 다시 써서 맞힘" : ""} · ${sec(a.ms)}초 · ${DET.config.levels[it.lv]} ${star}</span></li>`;
     };
     const wrong = result.answers.filter((a) => !a.ok);
     const right = result.answers.filter((a) => a.ok);

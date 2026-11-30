@@ -11,6 +11,7 @@
 
   // ── 공통 ──
   function view(html, acts = {}, ks = {}) {
+    if (ET.speech) ET.speech.stop(); // 화면을 바꾸면 읽던 것을 멈춤
     app.innerHTML = html;
     actions = acts; keys = ks;
     window.scrollTo(0, 0);
@@ -27,13 +28,13 @@
     const fn = keys[e.key];
     if (fn) { e.preventDefault(); fn(); }
   });
-  const nav = { home: () => home(), stats: () => stats(), settings: () => settings(), switch: () => profiles(), writings: () => writings() };
+  const nav = { home: () => home(), stats: () => stats(), settings: () => settings(), switch: () => profiles(), writings: () => writings(), words: () => words() };
   function topbar(active = "") {
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
     return `<header class="topbar">
       <button class="brand" data-act="home">DET 훈련 <small>목표 ${DET.score.target(pid)}</small></button>
-      <nav>${tab("home", "오늘")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
+      <nav>${tab("home", "오늘")}${tab("words", "단어장")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
         <button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
     </header>`;
   }
@@ -183,7 +184,7 @@
     if (!admin) S.setClassOk(DET.classCode.v);
     choose(id);
   }
-  function choose(id) { pid = id; S.setLastProfile(id); home(); }
+  function choose(id) { pid = id; S.setLastProfile(id); DET.wordbook.setPid(id); home(); }
   async function addProfile(back) {
     if (!(await verify("사용자를 더하려면 관리자 PIN 또는 학급코드가 필요해요.", { allowClass: true }))) return;
     const used = S.profiles().map((p) => p.avatar);
@@ -372,6 +373,7 @@
     const items = S.itemsOf(pid);
     r.answers.forEach((a) => { const k = runner.KEY(a.item); items[k] = ET.srs.answer(items[k], a.ok, t); });
     S.saveItems(pid, items);
+    DET.wordbook.collect(pid, r); // 틀리거나 힌트 쓴 단어·문장을 단어장에 모음(2026-11-30)
     S.addDay(pid, t, r.type, { n: r.n, ok: r.ok, msSum: r.msSum });
     const prev = sessions().filter((s) => s.type === r.type && s.mode !== "quit").pop() || null;
     S.addSession(pid, Object.assign({ date: t, at: new Date().toISOString(), type: r.type, mode, n: r.n, ok: r.ok, ms: Math.round(r.ms), lv: r.lv }, r.wpm ? { wpm: r.wpm } : {}));
@@ -407,6 +409,13 @@
           <button class="btn primary big" data-act="go" autofocus>${mode === "today" ? (nextType ? `다음: ${esc(C.types[nextType].name)}` : "오늘의 훈련 마치기") : "한 번 더"} <kbd>Enter</kbd></button>
         </div>
       </main>`, { ...nav, go: goOn }, { Enter: goOn });
+    if (runners[r.type].afterReview) runners[r.type].afterReview(app, r);
+  }
+
+  // ── 단어장(2026-11-30) ──
+  function words() {
+    view(`${topbar("words")}<main class="wrap"><div id="stage"></div></main>`, nav);
+    DET.wordbook.mount(app.querySelector("#stage"), { pid, onHome: home });
   }
 
   // ── 오늘은 여기까지 ──
@@ -426,7 +435,8 @@
           <p class="verse">“지극히 작은 것에 충성된 자는 큰 것에도 충성되고” — 누가복음 16:10</p>
           <ul class="today-list">${rows}</ul>
           <p class="muted">내일 복습할 문제 <b class="accent">${dueTomorrow}개</b>${soon.length ? ` · ${soon.join(", ")}은(는) 곧 열려요` : ""}</p>
-          <div class="row center"><button class="btn" data-act="stats">기록 보기</button><button class="btn primary" data-act="home" autofocus>처음으로</button></div>
+          ${(() => { const w = DET.wordbook.summary(pid); return w.live ? `<p class="muted">단어장에 연습할 단어·문장 <b class="accent">${w.live}개</b>가 모였어요. 짧게 한 번 익혀 볼까요?</p>` : ""; })()}
+          <div class="row center"><button class="btn" data-act="words">📒 단어장</button><button class="btn" data-act="stats">기록 보기</button><button class="btn primary" data-act="home" autofocus>처음으로</button></div>
         </section>
       </main>`, nav, { Enter: home });
   }

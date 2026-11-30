@@ -42,5 +42,18 @@
   const missingEnglish = () => !ok || (loaded && !voices.length);
   const voiceName = () => (voices[0] ? `${voices[0].name} (${voices[0].lang})` : !ok ? "이 브라우저는 음성 읽기를 지원하지 않아요" : loaded ? NO_EN : "영어 목소리를 찾는 중");
 
-  ET.speech = { ok, say, stop, voiceName, hasEnglish, missingEnglish, NO_EN };
+  // 🔊 단추: 화면 어디서든 data-say="읽을 글"인 단추를 누르면 읽습니다(결과 화면·단어장, 2026-11-30).
+  const escAttr = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function btn(text, label = "🔊", title = "읽어 주기", cls = "ib") {
+    return `<button type="button" class="${cls} say" data-say="${escAttr(text)}" title="${escAttr(title)}" aria-label="${escAttr(title)}">${label}</button>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-say]");
+    if (!b) return;
+    e.preventDefault();
+    if (missingEnglish() && ET.ui) ET.ui.toast(NO_EN);
+    say(b.dataset.say);
+  });
+
+  ET.speech = { ok, say, stop, voiceName, hasEnglish, missingEnglish, NO_EN, btn };
 })();

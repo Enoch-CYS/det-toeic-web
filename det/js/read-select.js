@@ -10,9 +10,16 @@
   function items() {
     if (cache) return cache;
     const p = DET.packs.readSelect;
+    const N = DET.packs.readSelectNotes || { real: {}, fake: {} }; // 해설(2026-11-30): 품사·예문 / 바른 철자 뜻·이유
     cache = [
-      ...p.real.map(([w, lv, ko]) => ({ id: "w:" + w, w, lv, real: true, ko })),
-      ...p.fake.map(([w, lv, like, kind]) => ({ id: "w:" + w, w, lv, real: false, like: like || "", kind: kind || "" }))
+      ...p.real.map(([w, lv, ko]) => {
+        const [pos, ex, exKo] = N.real[w] || [];
+        return { id: "w:" + w, w, lv, real: true, ko, pos: pos || "", ex: ex || "", exKo: exKo || "" };
+      }),
+      ...p.fake.map(([w, lv, like, kind]) => {
+        const [likeKo, why] = N.fake[w] || [];
+        return { id: "w:" + w, w, lv, real: false, like: like || "", kind: kind || "", likeKo: likeKo || "", why: why || "" };
+      })
     ];
     return cache;
   }
@@ -138,12 +145,22 @@
     });
   }
 
-  // 가짜 단어 설명: 문법상 불가능한 꼴 → 바른 꼴 / 어려움(철자 오류) → 바른 철자 / 보통 → 비슷한 진짜 단어
-  function fakeNote(it) {
-    if (!it.like) return "영어에 없는 단어";
-    if (it.kind === "form") return `문법상 없는 꼴 · 바른 꼴: <b>${esc(it.like)}</b>`;
-    if (it.lv === 3) return `바른 철자: <b>${esc(it.like)}</b>`;
-    return `비슷한 진짜 단어: ${esc(it.like)}`;
+  const POS = { "명": "명사", "동": "동사", "형": "형용사", "부": "부사", "형·명": "형용사·명사", "변": "변화형" };
+  const say = (t) => ET.speech.btn(t);
+  const star = (it) => (DET.wordbook ? DET.wordbook.starBtn(DET.wordbook.entry.rs(it)) : "");
+  // 바른 철자 칸에서 실제 단어만(예: "information (셀 수 없음)" → information)
+  const likeWord = (it) => (it.like || "").split(" (")[0];
+
+  // 진짜 단어: 품사·뜻 + 예문·해석·🔊 / 가짜 단어: 바른 철자와 뜻 + 왜 가짜인지
+  function explainHtml(it) {
+    if (it.real) {
+      return `<span class="tag real">진짜</span> ${it.pos ? `<span class="pos">${esc(POS[it.pos] || it.pos)}</span> ` : ""}<span class="ko">${esc(it.ko)}</span>
+        ${it.ex ? `<span class="exline">${say(it.ex)}<span class="en">${esc(it.ex)}</span><small class="tr">${esc(it.exKo)}</small></span>` : ""}`;
+    }
+    const lw = likeWord(it);
+    const head = !it.like ? `<span class="ko">영어에 없는 단어</span>`
+      : `<span class="ko">${it.kind === "form" ? "바른 꼴" : "바른 철자"}: <b class="good">${esc(it.like)}</b>${it.likeKo ? ` (${esc(it.likeKo)})` : ""}</span> ${say(lw)}`;
+    return `<span class="tag fake">가짜</span> ${head}${it.why ? `<span class="exline"><small class="why">왜 가짜? ${esc(it.why)}</small></span>` : ""}`;
   }
 
   // 결과 화면의 복습 목록(틀린 것 먼저)
@@ -151,25 +168,20 @@
     const line = (a) => {
       const it = a.item;
       const said = a.timeout ? "시간 초과" : a.said ? "진짜라고 고름" : "가짜라고 고름";
-      const explain = it.real
-        ? `<span class="tag real">진짜</span> <span class="ko">${esc(it.ko)}</span>`
-        : `<span class="tag fake">가짜</span> <span class="ko">${fakeNote(it)}</span>`;
-      return `<li class="${a.ok ? "ok" : "fix"}"><span class="w">${esc(it.w)}</span><span class="ex">${explain}</span>
-        <span class="meta">${a.ok ? "맞음" : said} · ${sec(a.ms)}초 · ${DET.config.levels[it.lv]}</span></li>`;
+      return `<li class="${a.ok ? "ok" : "fix"} rs-line"><span class="w">${esc(it.w)} ${it.real ? say(it.w) : ""}</span><span class="ex">${explainHtml(it)}</span>
+        <span class="meta">${a.ok ? "맞음" : said} · ${sec(a.ms)}초 · ${DET.config.levels[it.lv]} ${star(it)}</span></li>`;
     };
     const wrong = result.answers.filter((a) => !a.ok);
     const right = result.answers.filter((a) => a.ok);
     return `
-      ${wrong.length ? `<h3>다시 볼 단어 ${wrong.length}개 <small>— 내일 다시 나와요</small></h3><ul class="review">${wrong.map(line).join("")}</ul>` : `<h3>모두 맞혔어요 👏</h3>`}
-      ${right.length ? `<details><summary>맞힌 단어 ${right.length}개 보기</summary><ul class="review">${right.map(line).join("")}</ul></details>` : ""}`;
+      ${wrong.length ? `<h3>다시 볼 단어 ${wrong.length}개 <small>— 내일 다시 나와요 · 단어장에도 모였어요</small></h3><ul class="review">${wrong.map(line).join("")}</ul>` : `<h3>모두 맞혔어요 👏</h3>`}
+      ${right.length ? `<details><summary>맞힌 단어 ${right.length}개 보기 <small>— ⭐를 누르면 단어장에 넣어요</small></summary><ul class="review">${right.map(line).join("")}</ul></details>` : ""}`;
   }
 
   // 기록 화면 오답 노트 한 줄
   function noteHtml(it) {
-    return `<span class="w">${esc(it.w)}</span><span class="ex">${it.real
-      ? `<span class="tag real">진짜</span> <span class="ko">${esc(it.ko)}</span>`
-      : `<span class="tag fake">가짜</span> <span class="ko">${fakeNote(it)}</span>`}</span>`;
+    return `<span class="w">${esc(it.w)}</span><span class="ex">${explainHtml(it)}</span>`;
   }
 
-  DET.readSelect = { items, pick, run, reviewHtml, noteHtml, KEY };
+  DET.readSelect = { items, pick, run, reviewHtml, noteHtml, KEY, likeWord };
 })();
