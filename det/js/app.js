@@ -1,4 +1,4 @@
-// DET 훈련 앱 — 화면 흐름: (처음 설정) → 사용자 고르기 → 첫 화면 → 오늘의 훈련 / 유형별 연습 → 결과 → 오늘은 여기까지
+// Ascend DET 앱 — 화면 흐름: (처음 설정) → 사용자 고르기 → 첫 화면 → 오늘의 훈련 / 유형별 연습 → 결과 → 오늘은 여기까지
 (function () {
   const { esc, today, addDays, pct, sec, toast, modal, confirmBox, askPin } = ET.ui;
   const S = DET.store;
@@ -33,7 +33,7 @@
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
     return `<header class="topbar">
-      <button class="brand" data-act="home">DET 훈련 <small>목표 ${DET.score.target(pid)}</small></button>
+      <button class="brand" data-act="home">Ascend DET <small>목표 ${DET.score.target(pid)}</small></button>
       <nav>${tab("home", "오늘")}${tab("words", "단어장")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
         <button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
     </header>`;
@@ -78,7 +78,7 @@
     view(`
       <section class="panel narrow">
         <p class="eyebrow">처음 설정</p>
-        <h1>DET 훈련을 시작합니다</h1>
+        <h1>Ascend DET를 시작합니다</h1>
         <p class="muted">이름 대신 <b>닉네임</b>을 써 주세요. 기록은 이 기기에만 저장됩니다.</p>
         <form id="setup" class="stack">
           <fieldset class="field"><legend>누가 쓰나요?</legend><div class="row role-pick">
@@ -115,7 +115,7 @@
   function classGateScreen() {
     view(`
       <section class="panel narrow">
-        <p class="eyebrow">DET 훈련</p>
+        <p class="eyebrow">Ascend DET</p>
         <h1>학급코드를 넣어 주세요</h1>
         <p class="muted">선생님께 받은 학급코드를 넣으면 이 기기에서 공부를 시작할 수 있어요. 한 번만 넣으면 기억해요.</p>
         <form id="gate" class="stack">
@@ -151,7 +151,7 @@
     const list = S.profiles();
     view(`
       <section class="panel narrow">
-        <p class="eyebrow">DET 훈련 · 목표 ${C.goal}</p>
+        <p class="eyebrow">Ascend DET · 목표 ${C.goal}</p>
         <h1>누가 훈련하나요?</h1>
         <div class="people">
           ${list.map((p) => `<button class="person" data-act="pick" data-id="${p.id}"><span class="av-lg">${esc(p.avatar)}</span>${esc(p.nickname)}${p.role === "admin" ? "<small>관리자</small>" : ""}</button>`).join("")}
@@ -665,7 +665,7 @@
       if (!file) return;
       let obj;
       try { obj = JSON.parse(await file.text()); } catch (err) { return toast("읽을 수 없는 파일이에요."); }
-      if (!S.isBackup(obj)) return toast("DET 훈련 기록 파일이 아니에요.");
+      if (!S.isBackup(obj)) return toast("Ascend DET 기록 파일이 아니에요.");
       const okToImport = await verify("가져오면 이 기기의 기록이 파일 내용으로 바뀌어요.");
       if (!okToImport) return;
       S.importAll(obj);
