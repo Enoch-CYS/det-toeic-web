@@ -15,8 +15,14 @@ DET.config = {
     rc: { name: "Read and Complete", ko: "문단 빈칸 채우기", sec: 180, count: 2, range: "3~6", ready: true,
           minutes: 6, tip: "문단을 먼저 읽고 쉬운 빈칸부터." },
     lt: { name: "Listen and Type", ko: "듣고 그대로 쓰기", sec: 60, count: 6, range: "6~9", ready: true,
-          minutes: 8, tip: "최대 3번 듣기. 20초·40초에 다시 듣고, 마지막 10초는 대문자·마침표 점검." }
+          minutes: 8, tip: "최대 3번 듣기. 20초·40초에 다시 듣고, 마지막 10초는 대문자·마침표 점검." },
+    // 세트 문제(2026-11-30): 「오늘의 세트」(하루 IR 1 + IL 1)와 유형별 연습. sec = 세트 전체 시계(IR은 세트마다 7·8분)
+    ir: { name: "Interactive Reading", ko: "지문 하나로 6문항", sec: 420, count: 1, range: "2~3세트", ready: true, set: true, secLabel: "세트 7·8분",
+          minutes: 8, tip: "문항별 시간이 없어요. 남은 시간을 보며 나누고, 마지막 제목 문제에 1분은 남기기." },
+    il: { name: "Interactive Listening", ko: "듣고 채우기·대답·요약", sec: 390, count: 1, range: "2~3세트", ready: true, set: true, secLabel: "6분 30초 + 요약 75초",
+          minutes: 8, tip: "상황은 몇 번이든 다시 듣기, 대화 한 줄은 한 번만. 요약은 상황·요지·결말 3문장." }
   },
+  setOrder: ["ir", "il"],
   avatars: ["🦉", "🦊", "🐻", "🐼", "🐯", "🦁", "🐨", "🐰", "🐢", "🐳", "🦅", "🐝"]
 };
 DET.store = ET.createStore("det.", "det-trainer");

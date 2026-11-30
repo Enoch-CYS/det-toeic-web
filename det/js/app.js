@@ -4,7 +4,7 @@
   const S = DET.store;
   const C = DET.config;
   const app = document.getElementById("app");
-  const runners = { rs: DET.readSelect, fb: DET.fillBlanks, rc: DET.readComplete, lt: DET.listenType };
+  const runners = { rs: DET.readSelect, fb: DET.fillBlanks, rc: DET.readComplete, lt: DET.listenType, ir: DET.interactiveReading, il: DET.interactiveListening };
   let pid = null;
   let actions = {};   // 지금 화면의 단추 동작(data-act)
   let keys = {};      // 지금 화면의 단축키
@@ -43,6 +43,10 @@
   const sessions = () => S.sessionsOf(pid);
   const doneToday = (type) => sessions().some((s) => s.date === today() && s.mode === "today" && s.type === type);
   const readyTypes = () => C.order.filter((t) => C.types[t].ready);
+  // 오늘의 세트(2026-11-30): 오늘의 훈련과 따로 ✓ — mode "set"으로 마친 세트
+  const setDoneToday = (type) => sessions().some((s) => s.date === today() && s.mode === "set" && s.type === type);
+  const nextSet = () => C.setOrder.find((t) => C.types[t].ready && runners[t] && !setDoneToday(t));
+  const allTypes = () => C.order.concat(C.setOrder);
   function streak() {
     const days = S.daysOf(pid);
     let d = days[today()] ? today() : addDays(today(), -1);
@@ -224,7 +228,7 @@
       const T = C.types[t];
       const s = typeStats(t);
       return `<article class="tcard ${T.ready ? "" : "soon"}">
-        <h3>${esc(T.name)}</h3><p class="muted">${esc(T.ko)} · ${T.sec >= 60 ? T.sec / 60 + "분" : T.sec + "초"} · 시험 ${T.range}문항</p>
+        <h3>${esc(T.name)}</h3><p class="muted">${esc(T.ko)} · ${T.secLabel || (T.sec >= 60 ? T.sec / 60 + "분" : T.sec + "초")} · 시험 ${T.range}${T.set ? "" : "문항"}</p>
         <p class="tip">${esc(T.tip)}</p>
         ${T.ready ? `<p class="mini">${s.n ? `최근 7일 정답률 <b>${s.acc}%</b> · 평균 ${sec(s.ms)}초` : "아직 기록이 없어요"}</p>
           <button class="btn" data-act="free" data-type="${t}">연습하기</button>` : `<p class="mini">다음 단계에서 열려요</p>`}
@@ -245,17 +249,52 @@
           </div>
           <ol class="steps">${C.order.map(step).join("")}</ol>
         </section>
+        ${setCard()}
         <div class="ws-grid">${writingCard()}${speakingCard()}</div>
         <h2 class="section-title">유형별 연습</h2>
-        <div class="tgrid">${C.order.map(card).join("")}</div>
+        <div class="tgrid">${allTypes().map(card).join("")}</div>
       </main>`, {
       ...nav,
       today: () => runType(nextType, "today"),
       done: () => todayDone(),
       free: (b) => runType(b.dataset.type, "free"),
       write: () => runWriting(),
-      speak: () => runSpeaking()
+      speak: () => runSpeaking(),
+      sets: () => { const t = nextSet(); if (t) runType(t, "set"); else runType(C.setOrder[0], "set"); }
     }, allDone ? {} : { Enter: () => runType(nextType, "today") });
+  }
+
+  // ── 오늘의 세트(2026-11-30): 하루 IR 1 + IL 1, 오늘의 훈련과 따로 ✓ ──
+  function setCard() {
+    const next = nextSet();
+    const done = !next;
+    const n = sessions().filter((s) => s.mode === "set").length;
+    const li = (t, i) => {
+      const T = C.types[t];
+      const ok = setDoneToday(t);
+      const cls = ok ? "done" : t === next ? "next" : "wait";
+      return `<li class="step ${cls}"><span class="no">${i + 1}</span><span class="nm">${esc(T.name)}<small>${esc(T.ko)} · ${esc(T.secLabel)}</small></span><span class="mk">${ok ? "✓ 마침" : t === next ? "▶ 다음" : "대기"}</span></li>`;
+    };
+    return `<section class="panel wcard setcard ${done ? "done" : ""}">
+      <div class="today-head">
+        <div><p class="eyebrow">오늘의 세트 · 약 15분 · 지금까지 ${n}세트</p>
+          <h2>${done ? "✓ 오늘의 세트를 마쳤어요" : "Interactive Reading + Interactive Listening"}</h2>
+          <p class="muted">실제 시험처럼 세트 시계 하나로 풀고, 끝나면 틀린 문항만 근거를 보고 한 번 더. 결과에서 번역·🔊·모범 요약을 확인해요.</p></div>
+        <div class="row"><button class="btn ${done ? "" : "primary"} big" data-act="sets">📚 ${done ? "한 세트 더" : `오늘의 세트 시작${next === "il" ? " (IL)" : ""}`}</button></div>
+      </div>
+      <ol class="steps two">${C.setOrder.map(li).join("")}</ol>
+    </section>`;
+  }
+  function setsDone() {
+    const d = S.daysOf(pid)[today()] || {};
+    const rows = C.setOrder.filter((t) => d[t]).map((t) => `<li><span>${esc(C.types[t].name)}</span><span>${d[t].ok}/${d[t].n}점 · ${pct(d[t].ok, d[t].n)}%</span></li>`).join("");
+    view(`${topbar()}
+      <main class="wrap"><section class="panel center-text finish">
+        <p class="eyebrow">오늘의 세트</p><h1>오늘의 세트를 마쳤어요</h1>
+        <p class="muted">긴 지문과 대화를 끝까지 붙든 집중력이 실력입니다. 틀린 세트는 내일 다시 만나요.</p>
+        <ul class="today-list">${rows}</ul>
+        <div class="row center"><button class="btn" data-act="words">📒 단어장</button><button class="btn" data-act="stats">기록 보기</button><button class="btn primary" data-act="home" autofocus>처음으로</button></div>
+      </section></main>`, nav, { Enter: home });
   }
 
   // ── 오늘의 쓰기 ──
@@ -385,10 +424,11 @@
     const T = C.types[r.type];
     const acc = pct(r.ok, r.n);
     const pr = ET.praise.pick({ acc, ms: r.ms }, prev && { acc: pct(prev.ok, prev.n), ms: prev.ms }, T.name);
-    const nextType = mode === "today" ? readyTypes().find((t) => !doneToday(t)) : null;
+    const nextType = mode === "today" ? readyTypes().find((t) => !doneToday(t)) : mode === "set" ? nextSet() : null;
     const lvRow = [1, 2, 3].filter((l) => r.lv[l][0]).map((l) => `${C.levels[l]} ${r.lv[l][1]}/${r.lv[l][0]}`).join(" · ");
     const goOn = mode === "today"
       ? (nextType ? () => runType(nextType, "today") : () => todayDone())
+      : mode === "set" ? (nextType ? () => runType(nextType, "set") : () => setsDone())
       : () => runType(r.type, "free");
 
     view(`${topbar()}
@@ -406,7 +446,7 @@
         <section class="panel">${runners[r.type].reviewHtml(r)}</section>
         <div class="row end sticky-actions">
           <button class="btn ghost" data-act="home">처음으로</button>
-          <button class="btn primary big" data-act="go" autofocus>${mode === "today" ? (nextType ? `다음: ${esc(C.types[nextType].name)}` : "오늘의 훈련 마치기") : "한 번 더"} <kbd>Enter</kbd></button>
+          <button class="btn primary big" data-act="go" autofocus>${mode === "today" || mode === "set" ? (nextType ? `다음: ${esc(C.types[nextType].name)}` : mode === "set" ? "오늘의 세트 마치기" : "오늘의 훈련 마치기") : "한 번 더"} <kbd>Enter</kbd></button>
         </div>
       </main>`, { ...nav, go: goOn }, { Enter: goOn });
     if (runners[r.type].afterReview) runners[r.type].afterReview(app, r);
@@ -494,6 +534,7 @@
             return `<div class="score"><b>${avg !== null ? avg : "-"}<small> WPM</small></b><span>타자 속도(7일) · 목표 ${C.targetWpm}</span></div>`;
           })() : ""}
         </div>
+        ${R.statsHtml ? R.statsHtml(pid) : ""}
         <p class="mini">난이도별(최근 30회): ${[1, 2, 3].map((l) => `${C.levels[l]} ${lv[l][0] ? pct(lv[l][1], lv[l][0]) + "%" : "-"}`).join(" · ")}
           &nbsp;|&nbsp; 복습: 오늘 <b class="accent">${rc.due}</b> · 기다리는 중 ${rc.waiting} · 익힘 ${rc.mastered}</p>
         ${chart(type)}
@@ -516,7 +557,7 @@
           <div class="score"><b>${totalDays}<small>일</small></b><span>훈련한 날</span></div>
           <div class="score"><b>${C.goal}</b><span>목표 점수</span></div>
         </div>
-        ${C.order.map(block).join("")}
+        ${allTypes().map(block).join("")}
         ${writingStats()}
         ${speakingStats()}
       </main>`, nav);
@@ -609,6 +650,8 @@
             Read and Select ${pack.version}판 (진짜 ${pack.real.length} · 가짜 ${pack.fake.length}) · Fill in the Blanks ${DET.packs.fillBlanks.version}판 (${DET.packs.fillBlanks.items.length}문장)
             · Read and Complete ${DET.packs.readComplete.version}판 (${DET.packs.readComplete.items.length}문단)
             · Listen and Type ${DET.packs.listenType.version}판 (${DET.packs.listenType.items.length}문장)<br>
+            Interactive Reading ${DET.packs.interactiveReading.version}판 (${DET.packs.interactiveReading.items.length}세트) · Interactive Listening ${DET.packs.interactiveListening ? `${DET.packs.interactiveListening.version}판 (${DET.packs.interactiveListening.items.length}세트)` : "-"}<br>
+            🗣 대화 두 목소리: ${esc(ET.speech.pairName())}<br>
             🔊 듣기 목소리: ${esc(ET.speech.voiceName())}<br>
             문제는 교재를 옮기지 않고 형식만 참고해 새로 지었습니다.</p>
         </section>

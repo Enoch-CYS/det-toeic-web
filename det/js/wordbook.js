@@ -5,8 +5,8 @@
 (function () {
   const { esc, today, shuffle, toast } = ET.ui;
   const DAILY = 10, MORE = 5, MASTER = 3;
-  const SRC = { rs: "RS", fb: "FB", rc: "RC", lt: "LT" };
-  const SRC_KO = { rs: "진짜 단어 고르기", fb: "단어 뒷부분 채우기", rc: "문단 빈칸 채우기", lt: "듣고 그대로 쓰기" };
+  const SRC = { rs: "RS", fb: "FB", rc: "RC", lt: "LT", ir: "IR", il: "IL" };
+  const SRC_KO = { rs: "진짜 단어 고르기", fb: "단어 뒷부분 채우기", rc: "문단 빈칸 채우기", lt: "듣고 그대로 쓰기", ir: "Interactive Reading", il: "Interactive Listening" };
   let curPid = null;
   const reg = {}; // 결과 화면의 ☆ 단추가 가리키는 항목(id → 항목)
 
@@ -28,7 +28,11 @@
       return { id: wordId(g.word), en: g.word, ko: g.ko, kind: "word", ex: it.sents[g.si], exKo: it.tr[g.si] || "", src: "rc" };
     },
     rcSent(it, si) { return { id: sentId(it.sents[si]), en: it.sents[si], ko: it.tr[si] || "", kind: "sent", src: "rc" }; },
-    lt(it) { return { id: sentId(it.text), en: it.text, ko: it.ko, kind: "sent", src: "lt" }; }
+    lt(it) { return { id: sentId(it.text), en: it.text, ko: it.ko, kind: "sent", src: "lt" }; },
+    // 세트 문제(2026-11-30): IR 빈칸 단어·지문 문장, IL 대화 한 줄·빈칸 문장
+    irWord(it, g) { return { id: wordId(g.word), en: g.word, ko: g.ko, kind: "word", ex: it.sents[g.si].en, exKo: it.sents[g.si].ko, src: "ir" }; },
+    irSent(it, si) { return { id: sentId(it.sents[si].en), en: it.sents[si].en, ko: it.sents[si].ko, kind: "sent", src: "ir" }; },
+    ilLine(en, ko) { return en ? { id: sentId(en), en, ko: ko || "", kind: "sent", src: "il" } : null; }
   };
 
   // ── 저장 ──
@@ -64,6 +68,8 @@
     else if (r.type === "fb") wrong.forEach((a) => list.push(entry.fb(a.item)));
     else if (r.type === "lt") wrong.forEach((a) => list.push(entry.lt(a.item)));
     else if (r.type === "rc") r.answers.forEach((a) => a.item.gaps.forEach((g, i) => { if (!a.res[i]) list.push(entry.rcWord(a.item, g)); }));
+    else if (r.type === "ir") r.answers.forEach((a) => { const c = a.res.find((x) => x.kind === "cts"); if (c) a.item.gaps.forEach((g, i) => { if (!c.gaps[i]) list.push(entry.irWord(a.item, g)); }); });
+    else if (r.type === "il") r.answers.forEach((a) => (a.wordbook || []).forEach((w) => list.push(entry.ilLine(w.en, w.ko))));
     const items = list.filter(Boolean);
     if (!items.length) return 0;
     const wb = load(pid);

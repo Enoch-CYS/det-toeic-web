@@ -3,18 +3,18 @@
 //   공식 연습 시험(englishtest.duolingo.com)의 점수와 견주어 보며 쓰세요.
 //
 // 계산법(화면에도 그대로 밝힘)
-//  · 객관식 4유형(RS·FB·RC·LT): 최근 30일·최근 10회의 난이도별 정답률로
+//  · 객관식 유형(RS·FB·RC·LT + 세트 IR·IL): 최근 30일·최근 10회의 난이도별 정답률로
 //      추정 = 60 + 25×쉬움 정답률 + 25×보통 정답률 + 40×어려움 정답률   (모두 100%면 150, 어려움을 못 풀면 100점대)
 //      난이도 1 쉬움 ≈ B1, 2 보통 ≈ B2, 3 어려움 ≈ C1(130) — 어려운 문제일수록 무게가 큼
 //      RS는 평균 반응이 3.5초를 넘으면 −5, LT는 타자 속도가 30 WPM 아래면 −5
 //  · 쓰기: 최근 5세트의 분량(5분 120·사진 35·3분 60단어 기준)과 자기평가(1~5)로  50 + 60×분량 + 40×(자기평가−1)/4
 //  · 말하기: 최근 5세트의 말한 시간(90초 과제 75%·35초 과제 70% 기준)·가장 긴 침묵(3초)과 자기평가로  50 + 60×유창성 + 40×(자기평가−1)/4
 //      (자기평가가 없으면 그 부분은 20점으로 봄)
-//  · 영역: Reading = RS·FB·RC 평균, Listening = LT, Writing, Speaking → 종합 = 영역 평균을 DET처럼 5점 단위로 올림
+//  · 영역: Reading = RS·FB·RC·IR 평균, Listening = LT·IL 평균(세트 문제 2026-11-30), Writing, Speaking → 종합 = 영역 평균을 DET처럼 5점 단위로 올림
 (function () {
   const { today, addDays } = ET.ui;
   const S = () => DET.store;
-  const TYPES = ["rs", "fb", "rc", "lt"];
+  const TYPES = ["rs", "fb", "rc", "lt", "ir", "il"]; // ir·il = 세트 문제(2026-11-30)
   const MIN_UNITS = 20; // 이만큼은 풀어야 추정(단어·칸·문장 수)
 
   const target = (pid) => ((S().profile(pid) || {}).target) || DET.config.goal;
@@ -84,8 +84,8 @@
     const T = target(pid);
     const obj = {};
     TYPES.forEach((t) => { obj[t] = objective(pid, t); });
-    const reading = mean(["rs", "fb", "rc"].map((t) => obj[t].est).filter((x) => x !== null));
-    const listening = obj.lt.est;
+    const reading = mean(["rs", "fb", "rc", "ir"].map((t) => obj[t].est).filter((x) => x !== null));
+    const listening = mean(["lt", "il"].map((t) => obj[t].est).filter((x) => x !== null));
     const w = writing(pid), sp = speaking(pid);
     const areas = { Reading: reading, Listening: listening, Writing: w.est, Speaking: sp.est };
     const have = Object.values(areas).filter((x) => x !== null && x !== undefined);
@@ -95,7 +95,7 @@
 
   // 유형별 「다음에 할 일」
   function tip(type, o, T) {
-    if (o.est === null) return `${o.need}${type === "rs" ? "단어" : type === "fb" ? "문장" : type === "rc" ? "칸" : "단어"} 더 풀면 추정해요`;
+    if (o.est === null) return `${o.need}${type === "rs" ? "단어" : type === "fb" ? "문장" : type === "rc" ? "칸" : type === "ir" || type === "il" ? "점(문항)" : "단어"} 더 풀면 추정해요`;
     if (o.est >= T) return "목표 수준이에요. 어려움 문제로 유지해요";
     const a = o.acc;
     const need3 = Math.min(1, Math.max(0, (T - 60 - 25 * a[1] - 25 * a[2]) / 40));
@@ -106,7 +106,7 @@
     return parts.concat(o.notes).join(" · ") || "어려움 문제 정답률을 조금 더 올려요";
   }
 
-  const NAMES = { rs: "Read and Select", fb: "Fill in the Blanks", rc: "Read and Complete", lt: "Listen and Type" };
+  const NAMES = { rs: "Read and Select", fb: "Fill in the Blanks", rc: "Read and Complete", lt: "Listen and Type", ir: "Interactive Reading", il: "Interactive Listening" };
   function panelHtml(pid) {
     const esc = ET.ui.esc;
     const s = summary(pid);
