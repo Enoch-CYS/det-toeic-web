@@ -40,7 +40,7 @@
   // 대화 전체(요약 베끼기 확인·결과 화면 읽기용): [{ who: "them"|"me"|"scen", en, ko }]
   function transcript(it) {
     const out = it.scen.map((en, i) => ({ who: "scen", en, ko: it.scenKo[i] || "" }));
-    it.talk.forEach((t) => { out.push({ who: "them", en: t.t, ko: t.ko }); out.push({ who: "me", en: t.opts[0], ko: t.oko || "" }); });
+    it.talk.forEach((t) => { if (!t.open) out.push({ who: "them", en: t.t, ko: t.ko }); out.push({ who: "me", en: t.opts[0], ko: t.oko || "" }); });
     out.push({ who: "them", en: it.end.t, ko: it.end.ko });
     return out;
   }
@@ -104,7 +104,7 @@
         <ul class="rules">
           <li><b>① 상황 듣기</b> — 시작하면 상황 설명이 한 번 자동으로 나와요. 누가 누구와 무엇 때문에 이야기하는지 잡으세요.</li>
           <li><b>② 듣고 빈칸 채우기</b> — 상황은 <b>몇 번이든 다시 들을 수 있어요.</b> 빈칸은 두세 낱말일 때가 많아요. 철자는 조금 틀려도 괜찮아요.</li>
-          <li><b>③ 듣고 대답하기</b> — ${themName}의 말은 <b>한 번만 재생돼요.</b> 이어질 내 대답을 고르면 바로 ✓가 표시되고 대화가 이어져요.</li>
+          <li><b>③ 듣고 대답하기</b> — 먼저 <b>내가 대화를 여는 말</b>을 고르고, 그다음 ${themName}의 말(<b>한 번만 재생</b>)에 이어질 내 대답을 고르세요(보기 5개). 고르면 바로 ✓가 표시되고 대화가 이어져요.</li>
           <li>②+③은 <b>6분 30초</b>를 함께 써요(0초가 되면 남은 문항은 빈 답). <b>④ 요약 쓰기</b>는 따로 <b>75초</b>.</li>
           <li>요약은 완전한 문장 <b>3개</b>(상황 → 요지 → 결말), 대화를 그대로 베끼거나 내 의견을 넣지 않기.</li>
           <li>다 풀면 틀린 문항만 힌트를 보고 한 번 더 풀어요(기록은 처음 답으로). 결과에서 대화 전체를 두 목소리로 다시 들어요.</li>
@@ -141,10 +141,17 @@
       } else if (phase === "lr") {
         const opts = order[turn];
         const done = lrShown;
-        body = `<p class="en center-text il-warn">Listen closely! Audio clips only play once.</p>
+        const opening = !!it.talk[turn].open; // 첫 문항 = 내가 대화를 여는 말(소리 없음, 2026-12-01 실전 3회분 화면)
+        body = opening
+          ? `<p class="en center-text il-warn">Participate in a conversation about this scenario</p>
+          ${player("상황 다시 듣기")}
+          <h2 class="en">Pick the best option to start the conversation</h2>
+          <p class="mini muted">${themName}에게 내가 먼저 건넬 첫마디를 고르세요.</p>`
+          : `<p class="en center-text il-warn">Listen closely! Audio clips only play once.</p>
           <div class="il-chat">${log.map((l) => `<div class="bub ${l.who}">${who(l.who)}<span class="en">${l.html || esc(l.en)}</span></div>`).join("")}
             <div class="bub them now">${who("them")}${wave(playing)}${noVoice || done ? `<span class="en">${esc(it.talk[turn].t)}</span>` : ""}</div></div>
-          <h2 class="en">Select the best response</h2>
+          <h2 class="en">Select the best response</h2>`;
+        body += `
           <div class="ir-opts">${opts.map((o, i) => {
             const mark = done ? (o.ok ? " good" : i === choice ? " bad" : "") : "";
             return `<button type="button" class="opt${choice === i ? " on" : ""}${mark}" data-o="${i}" ${done ? "disabled" : ""}><kbd>${i + 1}</kbd><span>${esc(o.t)}</span></button>`;
@@ -206,7 +213,7 @@
       screen(); playTurn();
     }
     function playTurn() {
-      if (phase !== "lr") return;
+      if (phase !== "lr" || it.talk[turn].open) return; // 대화를 여는 말은 소리 없이 고름
       speak(it.talk[turn].t, it.themWho);
     }
     function submitLr() {
@@ -217,7 +224,7 @@
       stopSpeak();
       screen();
       const correct = it.talk[turn].opts[0];
-      log.push({ who: "them", en: it.talk[turn].t });
+      if (!it.talk[turn].open) log.push({ who: "them", en: it.talk[turn].t });
       log.push({ who: "me", en: correct, html: o.ok ? `✓ ${esc(correct)}` : `<s>${esc(o.t)}</s><br>✓ ${esc(correct)}` });
       setTimeout(() => {
         if (ended || phase !== "lr") return;
@@ -279,8 +286,9 @@
       const t = it.talk[r.i];
       const opts = order[r.i];
       return `<p class="qname"><b>Listen and Respond</b> <small>다시 고르기 — 이번에는 글자와 뜻을 보며</small></p>
-        <div class="bub them">${who("them")}<span class="en">${esc(t.t)}</span> ${ET.speech.btn(t.t, "🔊", "다시 듣기", "ib", it.themWho)}</div>
-        <p class="hintko">💡 ${esc(t.ko)}</p>
+        ${t.open ? `<p class="en"><b>Pick the best option to start the conversation</b></p><p class="hintko">💡 상황: ${esc(it.scenKo.join(" "))}</p>`
+          : `<div class="bub them">${who("them")}<span class="en">${esc(t.t)}</span> ${ET.speech.btn(t.t, "🔊", "다시 듣기", "ib", it.themWho)}</div>
+        <p class="hintko">💡 ${esc(t.ko)}</p>`}
         <div class="ir-opts">${opts.map((o, i) => {
           const mark = rShown ? (o.ok ? " good" : i === rChoice ? " bad" : "") : "";
           return `<button type="button" class="opt${rChoice === i ? " on" : ""}${mark}" data-o="${i}" ${rShown ? "disabled" : ""}><kbd>${i + 1}</kbd><span>${esc(o.t)}</span></button>`;
@@ -395,7 +403,7 @@
     }).join("");
     const lr = it.talk.map((t, i) => {
       const r = a.lr[i];
-      return `<li class="${r.ok ? "ok" : "fix"} para"><div class="phead"><span class="en">${themLabel}: ${esc(t.t)}</span>${mark(r)}</div>
+      return `<li class="${r.ok ? "ok" : "fix"} para"><div class="phead"><span class="en">${t.open ? "🙋 대화 시작 (Pick the best option to start the conversation)" : `${themLabel}: ${esc(t.t)}`}</span>${mark(r)}</div>
         ${r.ok ? "" : `<p class="mine">내 답: ${r.pick ? `<s>${esc(r.pick)}</s>` : "(빈 답)"}</p>`}
         <p class="en">정답: <b class="good">${esc(t.opts[0])}</b> ${ET.speech.btn(t.opts[0], "🔊", "읽어 주기", "ib", it.meWho)} <small>${esc(t.oko || "")}</small></p>
         ${t.why ? `<p class="why">💡 ${esc(t.why)}</p>` : ""}</li>`;

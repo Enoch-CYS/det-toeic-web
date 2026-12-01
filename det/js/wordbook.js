@@ -5,8 +5,8 @@
 (function () {
   const { esc, today, shuffle, toast } = ET.ui;
   const DAILY = 10, MORE = 5, MASTER = 3;
-  const SRC = { rs: "RS", fb: "FB", rc: "RC", lt: "LT", ir: "IR", il: "IL" };
-  const SRC_KO = { rs: "진짜 단어 고르기", fb: "단어 뒷부분 채우기", rc: "문단 빈칸 채우기", lt: "듣고 그대로 쓰기", ir: "Interactive Reading", il: "Interactive Listening" };
+  const SRC = { rs: "RS", fb: "FB", rc: "RC", lt: "LT", ir: "IR", il: "IL", ew: "기출" };
+  const SRC_KO = { rs: "진짜 단어 고르기", fb: "단어 뒷부분 채우기", rc: "문단 빈칸 채우기", lt: "듣고 그대로 쓰기", ir: "Interactive Reading", il: "Interactive Listening", ew: "기출 단어" };
   let curPid = null;
   const reg = {}; // 결과 화면의 ☆ 단추가 가리키는 항목(id → 항목)
 
@@ -203,6 +203,7 @@
         </div>
         <div class="row">${startBtn}</div>
       </section>
+      ${DET.examWords ? DET.examWords.panelHtml(pid) : ""}
       <section class="panel">
         ${all.length ? `<h3>연습 중인 단어·문장 ${live.length}개</h3>
           ${live.length ? `<ul class="review wb-list">${live.map(line).join("")}</ul>` : `<p class="muted">모두 익혔어요. 훈련하다 틀린 것이 생기면 여기에 모여요.</p>`}
@@ -213,12 +214,18 @@
     const onKey = (e) => {
       if (!root.isConnected) return document.removeEventListener("keydown", onKey);
       if (e.key === "Enter" && !e.repeat && !(e.target.closest && e.target.closest("input, textarea, dialog"))) {
-        const b = root.querySelector('[data-wb="start"], [data-wb="more"]');
+        const b = root.querySelector('[data-wb="start"], [data-wb="more"], [data-ew="start"], [data-ew="more"]');
         if (b) { e.preventDefault(); b.click(); }
       }
     };
     document.addEventListener("keydown", onKey);
     root.onclick = async (e) => {
+      const ew = e.target.closest("[data-ew]"); // 기출 단어(2026-12-01)
+      if (ew && (ew.dataset.ew === "start" || ew.dataset.ew === "more")) {
+        document.removeEventListener("keydown", onKey);
+        DET.examWords.run(root, { pid, n: ew.dataset.ew === "more" ? DET.examWords.MORE : undefined, onBack: () => mount(root, { pid, onHome }), onHome });
+        return;
+      }
       const b = e.target.closest("[data-wb]");
       if (!b) return;
       const act = b.dataset.wb;

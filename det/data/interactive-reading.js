@@ -1,5 +1,5 @@
 // Interactive Reading 문제은행 1판(2026-11-30) — 교재·공식 자료의 형식·수준만 참고해 새로 지은 지문입니다.
-//  세트 = 첫 문단 p1(빈칸 [[정답|오답|오답|오답]]) + 둘째 문단 p2(ctp.at 번째 문장이 Complete the Passage의 정답)
+//  세트 = 첫 문단 p1(빈칸 [[정답|오답|오답|오답|오답]], 보기 5개) + 둘째 문단 p2(ctp.at 번째 문장이 Complete the Passage의 정답)
 //  문장 번호(ev·근거)는 p1부터 이어 셈(p1이 6문장이면 p2 첫 문장 = 6). hl.a는 지문에 그대로 있는 낱말 묶음.
 //  ko1·ko2 = 문장별 번역, gl = 빈칸 정답의 뜻, why = 정답 이유(결과 화면)
 window.DET = window.DET || {};
@@ -11,11 +11,11 @@ DET.packs.interactiveReading = {
       key: "community-fridge", lv: 1, genre: "info", min: 7,
       p1: [
         "In many towns, people have started to share food through community fridges.",
-        "A community fridge is a [[public|private|silent|hungry]] refrigerator that anyone can use.",
-        "Every day, local shops and families [[place|places|placing|to place]] extra food inside, and people who need it can take it for free.",
-        "This simple idea [[helps|help|helping|helpful]] in two ways.",
-        "It gives people a free meal, and it also [[reduces|reduce|reduction|reducing]] the amount of food that is thrown away.",
-        "Most fridges stand outside a [[building|buildings|build|builder]] such as a library or a café, so they are easy to find."
+        "A community fridge is a [[public|private|silent|hungry|publicly]] refrigerator that anyone can use.",
+        "Every day, local shops and families [[place|places|placing|to place|placement]] extra food inside, and people who need it can take it for free.",
+        "This simple idea [[helps|help|helping|helpful|helper]] in two ways.",
+        "It gives people a free meal, and it also [[reduces|reduce|reduction|reducing|reducible]] the amount of food that is thrown away.",
+        "Most fridges stand outside a [[building|buildings|build|builder|built]] such as a library or a café, so they are easy to find."
       ],
       p2: [
         "Volunteers keep the fridges clean and safe.",
@@ -64,11 +64,11 @@ DET.packs.interactiveReading = {
       key: "lost-dog-poster", lv: 1, genre: "story", min: 8,
       p1: [
         "On a rainy Saturday morning, Lena found a small brown dog sitting outside her apartment building.",
-        "The dog was wet and [[shaking|shook|shakes|to shake]], and it wore a red collar with no name tag.",
-        "Lena gave it some water and a towel, and the dog [[quickly|quick|quicker|quickness]] fell asleep on her sofa.",
-        "She knew that somebody must be [[worried|worry|worries|to worry]] about the little dog.",
-        "So she took a photo of it and [[made|make|making|makes]] ten posters with her phone number.",
-        "She put them up at the bus stop, the park, and the [[corner|cornered|corners|cornering]] store."
+        "The dog was wet and [[shaking|shook|shakes|to shake|shakily]], and it wore a red collar with no name tag.",
+        "Lena gave it some water and a towel, and the dog [[quickly|quick|quicker|quickness|quickest]] fell asleep on her sofa.",
+        "She knew that somebody must be [[worried|worry|worries|to worry|worrisome]] about the little dog.",
+        "So she took a photo of it and [[made|make|making|makes|maker]] ten posters with her phone number.",
+        "She put them up at the bus stop, the park, and the [[corner|cornered|corners|cornering|cornerstone]] store."
       ],
       p2: [
         "That evening, her phone rang while she was eating dinner.",
@@ -117,11 +117,11 @@ DET.packs.interactiveReading = {
       key: "rooftop-garden", lv: 1, genre: "info", min: 7,
       p1: [
         "Some schools in large cities have very little space for a garden.",
-        "To solve this problem, many of them are now [[growing|grow|grown|grows]] vegetables on their rooftops.",
-        "A rooftop garden needs strong walls, good soil, and a [[safe|safely|safety|save]] way for students to reach it.",
-        "Students plant tomatoes, lettuce, and herbs in the spring and [[water|waters|watered|watering]] them every morning.",
-        "In science class, they [[learn|learns|learning|to learn]] how sunlight and rain help plants grow.",
-        "The plants also block the hot sun, so the classrooms below [[stay|stays|staying|to stay]] cooler in summer."
+        "To solve this problem, many of them are now [[growing|grow|grown|grows|growth]] vegetables on their rooftops.",
+        "A rooftop garden needs strong walls, good soil, and a [[safe|safely|safety|save|saved]] way for students to reach it.",
+        "Students plant tomatoes, lettuce, and herbs in the spring and [[water|waters|watered|watering|to water]] them every morning.",
+        "In science class, they [[learn|learns|learning|to learn|learner]] how sunlight and rain help plants grow.",
+        "The plants also block the hot sun, so the classrooms below [[stay|stays|staying|to stay|steady]] cooler in summer."
       ],
       p2: [
         "At the end of the season, the students harvest what they have grown.",
@@ -170,11 +170,11 @@ DET.packs.interactiveReading = {
       key: "first-solo-bus", lv: 1, genre: "story", min: 8,
       p1: [
         "When Minho turned twelve, his parents finally let him take the bus to his grandmother's house by himself.",
-        "The trip [[took|takes|taking|take]] about forty minutes, and he had to change buses once.",
-        "The night before, he [[studied|study|studies|studying]] the bus map carefully and wrote the stop names in a notebook.",
-        "On the first bus, he sat near the driver and [[counted|count|counts|counting]] every stop.",
-        "However, at the transfer station, the crowd was so [[large|largely|larger|largest]] that he missed his second bus.",
-        "For a moment, he felt [[nervous|nervously|nerve|nerves]] and wanted to call his mother."
+        "The trip [[took|takes|taking|take|taken]] about forty minutes, and he had to change buses once.",
+        "The night before, he [[studied|study|studies|studying|student]] the bus map carefully and wrote the stop names in a notebook.",
+        "On the first bus, he sat near the driver and [[counted|count|counts|counting|counter]] every stop.",
+        "However, at the transfer station, the crowd was so [[large|largely|larger|largest|enlarge]] that he missed his second bus.",
+        "For a moment, he felt [[nervous|nervously|nerve|nerves|nervousness]] and wanted to call his mother."
       ],
       p2: [
         "Then he remembered what his grandmother always told him: stay calm and look for help.",
@@ -223,12 +223,12 @@ DET.packs.interactiveReading = {
       key: "teen-sleep", lv: 2, genre: "info", min: 7,
       p1: [
         "Many teenagers find it hard to fall asleep before eleven o'clock at night.",
-        "This is not simply a bad habit; it is [[partly|partial|parted|parting]] caused by changes in the body during adolescence.",
-        "During these years, the brain [[releases|release|released|releasing]] the sleep hormone melatonin later in the evening than it does in childhood.",
-        "As a result, teenagers naturally feel [[alert|alarm|alerting|alertness]] late at night and sleepy early in the morning.",
-        "Because most schools start early, many students get far less sleep than the eight to ten hours that experts [[recommend|recommends|recommendation|recommending]].",
-        "A lack of sleep can affect memory, mood, and even the [[ability|able|ably|enable]] to concentrate in class.",
-        "Some researchers [[argue|argues|arguing|argument]] that changing school schedules could help."
+        "This is not simply a bad habit; it is [[partly|partial|parted|parting|party]] caused by changes in the body during adolescence.",
+        "During these years, the brain [[releases|release|released|releasing|to release]] the sleep hormone melatonin later in the evening than it does in childhood.",
+        "As a result, teenagers naturally feel [[alert|alarm|alerting|alertness|alerts]] late at night and sleepy early in the morning.",
+        "Because most schools start early, many students get far less sleep than the eight to ten hours that experts [[recommend|recommends|recommendation|recommending|recommender]].",
+        "A lack of sleep can affect memory, mood, and even the [[ability|able|ably|enable|disable]] to concentrate in class.",
+        "Some researchers [[argue|argues|arguing|argument|arguable]] that changing school schedules could help."
       ],
       p2: [
         "In several school districts, the first class now begins at half past eight instead of half past seven.",
@@ -278,12 +278,12 @@ DET.packs.interactiveReading = {
       key: "bakery-mistake", lv: 2, genre: "story", min: 8,
       p1: [
         "Ana had worked at her aunt's bakery for only two weeks when she made her first serious mistake.",
-        "While preparing the morning bread, she [[accidentally|accident|accidental|accidents]] added sugar instead of salt to a large batch of dough.",
-        "She did not [[notice|noticed|notices|noticing]] the error until the loaves came out of the oven, sweet and golden.",
-        "Ana was [[afraid|fears|frightening|afraidly]] that her aunt would be angry about the wasted flour.",
-        "Instead of throwing the bread away, her aunt cut a slice, tasted it, and [[suggested|suggest|suggestion|suggesting]] adding cinnamon and raisins.",
-        "They [[offered|offer|offers|offering]] the new bread as a special that afternoon at a lower price.",
-        "To their surprise, every loaf was sold [[within|without|between|among]] an hour."
+        "While preparing the morning bread, she [[accidentally|accident|accidental|accidents|accidented]] added sugar instead of salt to a large batch of dough.",
+        "She did not [[notice|noticed|notices|noticing|notion]] the error until the loaves came out of the oven, sweet and golden.",
+        "Ana was [[afraid|fears|frightening|afraidly|afraider]] that her aunt would be angry about the wasted flour.",
+        "Instead of throwing the bread away, her aunt cut a slice, tasted it, and [[suggested|suggest|suggestion|suggesting|suggestive]] adding cinnamon and raisins.",
+        "They [[offered|offer|offers|offering|offerer]] the new bread as a special that afternoon at a lower price.",
+        "To their surprise, every loaf was sold [[within|without|between|among|beside]] an hour."
       ],
       p2: [
         "Customers began asking for the sweet bread every day, so Ana and her aunt added it to the regular menu.",
@@ -333,12 +333,12 @@ DET.packs.interactiveReading = {
       key: "city-trees-heat", lv: 2, genre: "info", min: 7,
       p1: [
         "On hot summer days, the center of a city can be several degrees warmer than the surrounding countryside.",
-        "This effect, known as the urban heat island, happens because roads and buildings [[absorb|absorbs|absorbed|absorption]] heat during the day and release it at night.",
-        "Dark surfaces such as asphalt are [[especially|special|specially|especial]] good at storing heat.",
-        "Trees offer a [[natural|nature|naturally|naturalist]] solution to this problem.",
-        "Their leaves provide shade, and they also cool the air by [[releasing|release|released|releases]] water vapor.",
-        "Studies have shown that streets with many trees can be up to five degrees [[cooler|cool|coolest|coolness]] than streets without them.",
-        "For this reason, a growing [[number|amount|deal|plenty]] of cities are planting trees along their busiest roads."
+        "This effect, known as the urban heat island, happens because roads and buildings [[absorb|absorbs|absorbed|absorption|absorbent]] heat during the day and release it at night.",
+        "Dark surfaces such as asphalt are [[especially|special|specially|especial|specialty]] good at storing heat.",
+        "Trees offer a [[natural|nature|naturally|naturalist|naturalize]] solution to this problem.",
+        "Their leaves provide shade, and they also cool the air by [[releasing|release|released|releases|relief]] water vapor.",
+        "Studies have shown that streets with many trees can be up to five degrees [[cooler|cool|coolest|coolness|coolly]] than streets without them.",
+        "For this reason, a growing [[number|amount|deal|plenty|much]] of cities are planting trees along their busiest roads."
       ],
       p2: [
         "However, planting a tree is only the first step.",
@@ -388,12 +388,12 @@ DET.packs.interactiveReading = {
       key: "orchestra-substitute", lv: 2, genre: "story", min: 8,
       p1: [
         "Two hours before the school's spring concert, the orchestra's first violinist called to say she had a high fever.",
-        "The conductor, Mr. Kim, looked around the room and [[asked|ask|asks|asking]] Daniel, a second violinist, to play her solo.",
-        "Daniel had [[practiced|practice|practicing|practices]] the solo at home just for fun, but he had never performed it for anyone.",
-        "His hands began to [[tremble|trembles|trembled|trembling]] as he took his new seat at the front of the stage.",
-        "During the short rehearsal, he played several wrong notes and felt [[embarrassed|embarrassing|embarrass|embarrassment]].",
-        "Mr. Kim told him to [[focus|focuses|focused|focusing]] on the music rather than on the audience.",
-        "He also reminded Daniel that the other musicians would [[support|supports|supported|supporting]] him."
+        "The conductor, Mr. Kim, looked around the room and [[asked|ask|asks|asking|question]] Daniel, a second violinist, to play her solo.",
+        "Daniel had [[practiced|practice|practicing|practices|practical]] the solo at home just for fun, but he had never performed it for anyone.",
+        "His hands began to [[tremble|trembles|trembled|trembling|tremor]] as he took his new seat at the front of the stage.",
+        "During the short rehearsal, he played several wrong notes and felt [[embarrassed|embarrassing|embarrass|embarrassment|embarrasses]].",
+        "Mr. Kim told him to [[focus|focuses|focused|focusing|focal]] on the music rather than on the audience.",
+        "He also reminded Daniel that the other musicians would [[support|supports|supported|supporting|supportive]] him."
       ],
       p2: [
         "When the concert began, Daniel closed his eyes for a moment and took a deep breath.",
@@ -443,13 +443,13 @@ DET.packs.interactiveReading = {
       key: "microplastics", lv: 3, genre: "info", min: 7,
       p1: [
         "Plastic does not simply disappear when it is thrown away.",
-        "Over time, sunlight and waves break larger objects into [[countless|count|counter|countlessly]] tiny pieces known as microplastics.",
-        "These fragments, some smaller than a grain of sand, have been [[detected|detect|detecting|detection]] in oceans, rivers, soil, and even the air we breathe.",
-        "Because they are so small, they are [[extremely|extreme|extremes|extremity]] difficult to remove from the environment.",
-        "Marine animals often [[mistake|mistakes|mistaken|mistaking]] these particles for food.",
-        "Once swallowed, the plastic can [[accumulate|accumulates|accumulated|accumulation]] in their bodies and move up the food chain.",
-        "Scientists are still investigating the [[potential|potentially|potently|potentials]] effects on human health.",
-        "However, most agree that reducing plastic waste at its [[source|sauce|sourcing|sourced]] is the most effective approach."
+        "Over time, sunlight and waves break larger objects into [[countless|count|counter|countlessly|counted]] tiny pieces known as microplastics.",
+        "These fragments, some smaller than a grain of sand, have been [[detected|detect|detecting|detection|detective]] in oceans, rivers, soil, and even the air we breathe.",
+        "Because they are so small, they are [[extremely|extreme|extremes|extremity|extremist]] difficult to remove from the environment.",
+        "Marine animals often [[mistake|mistakes|mistaken|mistaking|mistakenly]] these particles for food.",
+        "Once swallowed, the plastic can [[accumulate|accumulates|accumulated|accumulation|accumulative]] in their bodies and move up the food chain.",
+        "Scientists are still investigating the [[potential|potentially|potently|potentials|potency]] effects on human health.",
+        "However, most agree that reducing plastic waste at its [[source|sauce|sourcing|sourced|resource]] is the most effective approach."
       ],
       p2: [
         "Some solutions focus on individual behavior, such as carrying reusable bottles and bags.",
@@ -498,13 +498,13 @@ DET.packs.interactiveReading = {
       key: "translation-apps", lv: 3, genre: "info", min: 8,
       p1: [
         "Translation apps have improved dramatically in the past decade.",
-        "Modern systems can [[instantly|instant|instance|instants]] convert speech from one language into another, allowing travelers to communicate with people they would otherwise not understand.",
-        "Given this progress, some students wonder whether learning a foreign language is still [[worthwhile|worth|worthless|worthy]].",
-        "Language experts, however, point out that translation is not the [[same|similar|identical|alike]] as understanding.",
-        "An app may produce a [[grammatically|grammatical|grammar|grammarian]] correct sentence while missing the humor, emotion, or cultural meaning behind it.",
-        "Moreover, conversations [[rely|relies|relied|reliance]] on quick reactions, eye contact, and shared references that technology cannot easily capture.",
-        "Learning a language also [[shapes|shape|shaped|shaping]] the way people think, helping them notice ideas that do not exist in their first language.",
-        "For these reasons, many teachers [[encourage|encourages|encouraging|encouragement]] students to see apps as tools rather than replacements."
+        "Modern systems can [[instantly|instant|instance|instants|instantaneous]] convert speech from one language into another, allowing travelers to communicate with people they would otherwise not understand.",
+        "Given this progress, some students wonder whether learning a foreign language is still [[worthwhile|worth|worthless|worthy|worthiness]].",
+        "Language experts, however, point out that translation is not the [[same|similar|identical|alike|equal]] as understanding.",
+        "An app may produce a [[grammatically|grammatical|grammar|grammarian|grammars]] correct sentence while missing the humor, emotion, or cultural meaning behind it.",
+        "Moreover, conversations [[rely|relies|relied|reliance|reliable]] on quick reactions, eye contact, and shared references that technology cannot easily capture.",
+        "Learning a language also [[shapes|shape|shaped|shaping|shapely]] the way people think, helping them notice ideas that do not exist in their first language.",
+        "For these reasons, many teachers [[encourage|encourages|encouraging|encouragement|courage]] students to see apps as tools rather than replacements."
       ],
       p2: [
         "Used wisely, translation apps can actually support language learning.",
@@ -555,13 +555,13 @@ DET.packs.interactiveReading = {
       key: "lighthouse-keeper", lv: 3, genre: "story", min: 8,
       p1: [
         "For thirty years, Margaret Lowe tended the lighthouse on a rocky island off the northern coast.",
-        "Every evening she climbed the [[narrow|narrowly|narrowness|narrows]] spiral staircase to light the lamp that guided ships past the dangerous reef.",
-        "Her life was [[solitary|solid|solitude|solitarily]] but never empty; she filled her notebooks with observations of birds, storms, and passing vessels.",
-        "When the government announced that the lighthouse would become [[automated|automation|automate|automates]], Margaret felt as though her purpose had been taken away.",
-        "A machine would now [[perform|performs|performed|performance]] her duties without rest or error.",
-        "On her final night, a [[fierce|fiercely|fierceness|ferry]] storm knocked out the island's power.",
-        "The new system failed, and the beam went dark just as a fishing boat was [[approaching|approach|approached|approaches]] the reef.",
-        "Without [[hesitation|hesitate|hesitant|hesitantly]], Margaret lit the old oil lamp she had kept for emergencies."
+        "Every evening she climbed the [[narrow|narrowly|narrowness|narrows|narrate]] spiral staircase to light the lamp that guided ships past the dangerous reef.",
+        "Her life was [[solitary|solid|solitude|solitarily|soloist]] but never empty; she filled her notebooks with observations of birds, storms, and passing vessels.",
+        "When the government announced that the lighthouse would become [[automated|automation|automate|automates|autograph]], Margaret felt as though her purpose had been taken away.",
+        "A machine would now [[perform|performs|performed|performance|performer]] her duties without rest or error.",
+        "On her final night, a [[fierce|fiercely|fierceness|ferry|pierce]] storm knocked out the island's power.",
+        "The new system failed, and the beam went dark just as a fishing boat was [[approaching|approach|approached|approaches|approachable]] the reef.",
+        "Without [[hesitation|hesitate|hesitant|hesitantly|hesitates]], Margaret lit the old oil lamp she had kept for emergencies."
       ],
       p2: [
         "The fishermen saw the faint glow and turned away from the rocks just in time.",
@@ -612,13 +612,13 @@ DET.packs.interactiveReading = {
       key: "citizen-science-birds", lv: 3, genre: "info", min: 7,
       p1: [
         "Every winter, thousands of ordinary people spend a weekend counting the birds that visit their gardens and parks.",
-        "Their observations are [[collected|collect|collection|collecting]] online and shared with researchers who study changes in bird populations.",
-        "This kind of project, called citizen science, allows scientists to gather data on a scale that would be [[impossible|impossibly|possibility|impossibility]] for a small team.",
-        "Volunteers need no special training; they simply [[follow|follows|followed|following]] clear instructions and record what they see.",
-        "Critics once worried that such data would be too [[unreliable|unreliably|reliance|reliable]] to use.",
-        "However, when thousands of records are [[combined|combine|combining|combination]], individual mistakes tend to cancel each other out.",
-        "Bird counts have already [[revealed|reveal|revealing|revelation]] that several common species are declining.",
-        "Such findings have [[prompted|prompt|prompting|promptly]] governments to protect key habitats."
+        "Their observations are [[collected|collect|collection|collecting|collective]] online and shared with researchers who study changes in bird populations.",
+        "This kind of project, called citizen science, allows scientists to gather data on a scale that would be [[impossible|impossibly|possibility|impossibility|possibly]] for a small team.",
+        "Volunteers need no special training; they simply [[follow|follows|followed|following|follower]] clear instructions and record what they see.",
+        "Critics once worried that such data would be too [[unreliable|unreliably|reliance|reliable|unrelated]] to use.",
+        "However, when thousands of records are [[combined|combine|combining|combination|combines]], individual mistakes tend to cancel each other out.",
+        "Bird counts have already [[revealed|reveal|revealing|revelation|revealer]] that several common species are declining.",
+        "Such findings have [[prompted|prompt|prompting|promptly|prompter]] governments to protect key habitats."
       ],
       p2: [
         "Participants benefit as well.",

@@ -1,0 +1,7 @@
+/* 기출 단어(2026-12-01) — 예문 빈칸 채우기. 기본 모양은 det.css의 Fill in the Blanks(.sentence-box·.gap·.box)를 그대로 씁니다. */
+.ew .sentence { line-height: 2; }
+.ew .gap + .gap { margin-left: 0; }
+.ew-given { font-weight: 700; color: var(--text); font-family: var(--font-en); text-decoration: underline dotted var(--line-strong); text-underline-offset: .25em; } /* 구에서 핵심 낱말만 비울 때 보여 주는 나머지 낱말 */
+.ew-fixed { font-family: Consolas, "Courier New", monospace; font-weight: 600; margin: 0 1px; } /* 낱말 속 - ' 은 칸 없이 그대로 */
+.ew .hint.warn { color: var(--fix); }
+.ew-head h2 { margin: .2rem 0 .4rem; }

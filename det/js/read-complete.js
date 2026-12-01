@@ -83,7 +83,9 @@
       }).join("");
       const mark = v.marks[p] ? ` ${v.marks[p]}` : "";
       const on = v.editable[p] && p === v.cur ? " on" : "";
-      return `<span class="gap rc-gap${mark}${on}" data-g="${p}"><span class="pre">${esc(g.prefix)}</span>${boxes}</span>`;
+      // 실제 화면처럼 미리 보여 주는 앞 글자도 한 글자씩 칸 안에(2026-12-01, 실전모의고사 3회분 RC 화면)
+      const given = Array.from(g.prefix).map((ch) => `<span class="box given">${esc(ch)}</span>`).join("");
+      return `<span class="gap rc-gap${mark}${on}" data-g="${p}">${given}${boxes}</span>`;
     }).join("");
   }
 

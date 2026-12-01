@@ -30,7 +30,7 @@
       catch (e) { ET.ui && ET.ui.toast("저장하지 못했어요. 저장 공간이 부족하거나 막혀 있어요."); return false; }
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords"];
 
     return {
       // ── 관리자 ──
@@ -147,6 +147,10 @@
       // ── 단어장(2026-11-30): { items: { "w:harvest": {en, ko, kind, src, …, streak, due, mastered} }, days: { 날짜: 연습한 개수 } } ──
       wordbookOf(pid) { const w = read(`wordbook.${pid}`, null) || {}; return { items: w.items || {}, days: w.days || {} }; },
       saveWordbook(pid, wb) { return write(`wordbook.${pid}`, wb); },
+
+      // ── 기출 단어(2026-12-01): { items: { "w:tenant": {seen, right, wrong, last, stage, due, mastered} }, days: { 날짜: {n, ok} }, recent: [{date, n, ok}] } ──
+      examWordsOf(pid) { const w = read(`examwords.${pid}`, null) || {}; return { items: w.items || {}, days: w.days || {}, recent: w.recent || [] }; },
+      saveExamWords(pid, ew) { return write(`examwords.${pid}`, ew); },
 
       // ── 백업 ──
       exportAll() {
