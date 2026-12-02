@@ -13,7 +13,8 @@
     rc: ["data/read-complete.js", "data/read-complete-trans.js"],
     lt: ["data/listen-type.js"],
     speaking: ["data/speaking.js"],
-    mock: ["data/mock.js"]
+    mock: ["data/mock.js"],
+    spell: ["data/spelling.js"] // 단어장 「철자 연습」(2026-12-02)
   };
   // 화면·유형마다 필요한 묶음
   const NEEDS = {
@@ -22,7 +23,7 @@
     writing: ["writing"], speaking: ["speaking", "writing"],
     all: Object.keys(GROUPS)
   };
-  const ORDER = ["writing", "rsNotes", "ew", "sets", "rc", "lt", "speaking", "mock"]; // 미리 읽는 순서
+  const ORDER = ["writing", "rsNotes", "ew", "sets", "rc", "lt", "speaking", "mock", "spell"]; // 미리 읽는 순서
   g.DET_LAZY = { GROUPS, NEEDS, ORDER };
   if (typeof document === "undefined") return; // 서비스 워커 안
 

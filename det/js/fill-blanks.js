@@ -13,23 +13,50 @@
   let cache = null;
   function items() {
     if (cache) return cache;
-    cache = DET.packs.fillBlanks.items.map(([text, lv, ko, hint]) => {
+    cache = DET.packs.fillBlanks.items.map(([text, lv, ko, hint, clue]) => {
       const m = text.match(/^(.*)\{([^}]+)\}(.*)$/);
       const word = m[2];
-      // 실제 시험처럼 첫 글자 몇 개만(약 1/3, 1~3글자) 보여 줌 — 교재 분석 2026-11-28 (예: disagree → dis)
-      const show = Math.min(3, Math.max(1, Math.round(word.length / 3)));
+      // 공식 Questions Guide 2026: "단어의 뒷부분 절반이 비어 있음"(예: early → ea + 3칸) → 앞 절반(내림)만 보여 줌
+      // (2026-12-02 공식 화면 확인으로 바꿈. 그전 2판은 약 1/3·1~3글자였음)
+      const show = Math.max(1, Math.floor(word.length / 2));
       const tr = (DET.packs.fillBlanks.trans || {})[word.toLowerCase()] || "";
-      return { id: "b:" + word.toLowerCase(), lv, ko, hint, tr, word, before: m[1], after: m[3], prefix: word.slice(0, show), missing: word.slice(show) };
+      return { id: "b:" + word.toLowerCase(), lv, ko, hint, clue: clue || "ctx", tr, word, before: m[1], after: m[3], prefix: word.slice(0, show), missing: word.slice(show) };
     });
     return cache;
   }
 
   function pick(pid, n = T().count) {
     const acc = ET.picker.recentAcc(DET.store.sessionsOf(pid), "fb");
-    return ET.picker.pick({
-      all: items(), state: DET.store.itemsOf(pid), key: KEY, n, dueMax: 4, today: today(),
+    const state = DET.store.itemsOf(pid);
+    const list = ET.picker.pick({
+      all: items(), state, key: KEY, n, dueMax: 4, today: today(),
       mix: (m) => ET.picker.levelMix(acc, m, MIX, (w, low) => DET.score.shiftMix(w, DET.score.target(pid), low))
     });
+    return ensureClues(list, state);
+  }
+
+  // 공식 규칙(2026-12-02): 한 회에 유의어·반의어 단서 1개 이상 + 연어 단서 1개 이상.
+  // 빠졌으면 뒤에서부터 한 문제를 그 단서 문제로 바꿉니다(난이도가 가장 가깝고 안 풀어 본 것 먼저, 복습 문제는 바꾸지 않음).
+  const NEED = [["syn", "ant"], ["col"]];
+  function ensureClues(list, state) {
+    if (list.length < 2) return list;
+    const out = list.slice();
+    NEED.forEach((kinds) => {
+      if (out.some((x) => kinds.includes(x.clue))) return;
+      const ids = new Set(out.map((x) => x.id));
+      for (let i = out.length - 1; i >= 0; i--) {
+        const x = out[i];
+        const st = state[KEY(x)];
+        if (st && ET.srs.isDue(st, today())) continue; // 복습 날이 된 문제는 그대로
+        const rest = out.filter((_, j) => j !== i);
+        if (NEED.some((k) => k !== kinds && k.includes(x.clue) && !rest.some((o) => k.includes(o.clue)))) continue; // 다른 필수 단서를 지키는 문제
+        const cand = ET.ui.shuffle(items().filter((y) => kinds.includes(y.clue) && !ids.has(y.id)))
+          .sort((a, b) => Math.abs(a.lv - x.lv) - Math.abs(b.lv - x.lv) || (state[KEY(a)] ? 1 : 0) - (state[KEY(b)] ? 1 : 0))[0];
+        if (cand) out[i] = cand;
+        break;
+      }
+    });
+    return out;
   }
 
   // 문장 그리기: 앞부분 + [보이는 글자 + 칸들] + 뒷부분

@@ -1,13 +1,13 @@
 // Read and Select 문제은행 (1판, 2026-11-28) — Claude가 새로 정리한 단어 목록입니다(교재 문제 아님).
-// 진짜 단어: [단어, 난이도, 한글 뜻]   난이도 1 쉬움(B1~B2) · 2 보통(B2~C1) · 3 어려움(C1~C2, 목표 130 이상)
+// 진짜 단어: [단어, 난이도, 한글 뜻]   난이도 1 쉬움(B1~B2) · 2 보통(B2~C1) · 3 어려움(C1 중심 + C2 15% 이하, 목표 130 이상)
 // 가짜 단어: [단어, 난이도, 헷갈리는 진짜 단어(있으면)]
-//   쉬움 = 영어처럼 소리 나지만 없는 단어 / 보통 = 진짜 접두사·접미사 + 없는 뿌리 / 어려움 = 자주 틀리는 철자
+//   쉬움 = 영어처럼 소리 나지만 없는 단어 / 보통 = 진짜 접두사·접미사 + 없는 뿌리 / 어려움 = 어려움 진짜 단어의 어근 + 붙지 않는 어미(3판)
 // 나중에 교재 분석 단어를 같은 모양으로 더합니다. 문제 번호는 단어로 정하므로 순서를 바꿔도 기록이 유지됩니다.
 window.DET = window.DET || {};
 DET.packs = DET.packs || {};
 DET.packs.readSelect = {
   id: "rs",
-  version: 2, // 2판(2026-11-28): 진짜 변화형 30 + 문법상 불가능한 꼴 30 추가(교재 분석)
+  version: 3, // 3판(2026-12-02): 어려움 진짜 80(C1 학술 48·C1 일반 20·C2 12) + 가짜 80(같은 단계 어근). 2판(2026-11-28): 진짜 변화형 30 + 문법상 불가능한 꼴 30 추가(교재 분석)
   real: [
     // ── 쉬움 ──
     ["harvest", 1, "수확"], ["ancient", 1, "고대의"], ["borrow", 1, "빌리다"], ["decade", 1, "10년"],
@@ -37,20 +37,30 @@ DET.packs.readSelect = {
     ["resemble", 2, "닮다"], ["sustain", 2, "지속하다"], ["thrive", 2, "번창하다"], ["undermine", 2, "약화시키다"],
     ["versatile", 2, "다재다능한"], ["withdraw", 2, "물러나다; 인출하다"], ["ambiguous", 2, "모호한"], ["compel", 2, "강요하다"],
     ["dense", 2, "빽빽한"], ["ethical", 2, "윤리적인"],
-    // ── 어려움 ──
-    ["meticulous", 3, "꼼꼼한"], ["ubiquitous", 3, "어디에나 있는"], ["ephemeral", 3, "덧없는, 잠깐의"], ["candid", 3, "솔직한"],
-    ["alleviate", 3, "완화하다"], ["benevolent", 3, "자비로운"], ["cumbersome", 3, "거추장스러운"], ["discern", 3, "분별하다"],
-    ["eloquent", 3, "유창한"], ["frugal", 3, "검소한"], ["gregarious", 3, "사교적인"], ["impetuous", 3, "성급한"],
-    ["lucid", 3, "명쾌한"], ["pragmatic", 3, "실용적인"], ["nonchalant", 3, "태연한"], ["obsolete", 3, "구식의"],
-    ["pervasive", 3, "널리 퍼진"], ["quell", 3, "진압하다"], ["rescind", 3, "철회하다"], ["scrutinize", 3, "면밀히 살피다"],
-    ["tenacious", 3, "끈질긴"], ["unprecedented", 3, "전례 없는"], ["venerable", 3, "존경할 만한"], ["wary", 3, "경계하는"],
-    ["zealous", 3, "열성적인"], ["acquiesce", 3, "마지못해 따르다"], ["belligerent", 3, "호전적인"], ["conundrum", 3, "난제"],
-    ["dexterous", 3, "손재주 좋은"], ["exacerbate", 3, "악화시키다"], ["fastidious", 3, "까다로운"], ["garrulous", 3, "수다스러운"],
-    ["idiosyncrasy", 3, "특이한 성향"], ["innocuous", 3, "무해한"], ["jeopardize", 3, "위태롭게 하다"], ["laconic", 3, "말수가 적은"],
-    ["magnanimous", 3, "관대한"], ["nuance", 3, "미묘한 차이"], ["ostensible", 3, "표면상의"], ["paradigm", 3, "사고의 틀"],
-    ["quintessential", 3, "전형적인"], ["reticent", 3, "말을 아끼는"], ["sporadic", 3, "산발적인"], ["tangible", 3, "실체가 있는"],
-    ["unequivocal", 3, "명백한"], ["vindicate", 3, "정당성을 입증하다"], ["wane", 3, "약해지다"], ["conspicuous", 3, "눈에 띄는"],
-    ["ameliorate", 3, "개선하다"], ["pernicious", 3, "해로운"],
+    // ── 어려움(3판, 2026-12-02 단어 보강: 영단어 기준 3-8) ──
+    //    C1 학술(Oxford 5000 C1 + AWL·NAWL)
+    ["accumulation", 3, "축적, 쌓임"], ["allocate", 3, "할당하다, 배분하다"], ["autonomy", 3, "자율성, 자치"], ["cognitive", 3, "인지의, 인식의"],
+    ["coincide", 3, "동시에 일어나다, 일치하다"], ["comparable", 3, "비슷한, 비교할 만한"], ["consensus", 3, "합의, 일치된 의견"], ["constraint", 3, "제약, 제한"],
+    ["credibility", 3, "신뢰성"], ["depict", 3, "묘사하다, 그리다"], ["diagnose", 3, "진단하다"], ["distinction", 3, "구별, 차이; 뛰어남"],
+    ["facilitate", 3, "쉽게 하다, 촉진하다"], ["hierarchy", 3, "계층, 위계"], ["ideology", 3, "이념, 사상"], ["inherent", 3, "타고난, 내재하는"],
+    ["induce", 3, "유도하다, 일으키다"], ["legislation", 3, "법률, 법 제정"], ["magnitude", 3, "크기, 규모, 중요도"], ["precedent", 3, "선례, 전례"],
+    ["prejudice", 3, "편견"], ["retrieve", 3, "되찾다, (정보를) 불러오다"], ["stereotype", 3, "고정관념"], ["threshold", 3, "문턱, 기준점"],
+    ["accelerate", 3, "가속하다, 빨라지다"], ["adjacent", 3, "인접한, 바로 옆의"], ["advocate", 3, "옹호하다; 옹호자"], ["aesthetic", 3, "미적인, 심미적인"],
+    ["analogy", 3, "비유, 유사점"], ["articulate", 3, "분명히 표현하다; 말을 잘하는"], ["attain", 3, "이루다, 달성하다"], ["attribute", 3, "~의 탓(덕)으로 보다; 특성"],
+    ["chronic", 3, "만성적인"], ["clarity", 3, "명료함, 명확성"], ["commodity", 3, "상품, 원자재"], ["constitute", 3, "구성하다, ~이 되다"],
+    ["correlate", 3, "상관관계가 있다"], ["deficiency", 3, "결핍, 부족"], ["differentiate", 3, "구별하다, 차별화하다"], ["explicit", 3, "명시적인, 분명한"],
+    ["implementation", 3, "실행, 시행"], ["indigenous", 3, "토착의, 원주민의"], ["inhibit", 3, "억제하다, 방해하다"], ["integrity", 3, "정직, 진실성; 온전함"],
+    ["methodology", 3, "연구 방법론"], ["prevalence", 3, "널리 퍼짐, 유병률"], ["rhetoric", 3, "수사법, 미사여구"], ["viable", 3, "실행 가능한, 성공할 수 있는"],
+    //    C1 일반(Oxford 5000 C1)
+    ["abundance", 3, "풍부함"], ["aftermath", 3, "(사건의) 여파, 후유증"], ["boundary", 3, "경계"], ["compassion", 3, "연민, 동정심"],
+    ["dignity", 3, "존엄, 품위"], ["flourish", 3, "번성하다, 잘 자라다"], ["heritage", 3, "유산, 전통"], ["humble", 3, "겸손한; 소박한"],
+    ["resilience", 3, "회복력, 끈기"], ["renowned", 3, "유명한, 명성 있는"], ["compelling", 3, "설득력 있는, 강렬한"], ["fierce", 3, "사나운, 치열한"],
+    ["vibrant", 3, "활기찬, (색이) 선명한"], ["striking", 3, "눈에 띄는, 두드러진"], ["scrutiny", 3, "정밀 조사, 면밀한 검토"], ["substantial", 3, "상당한, 많은"],
+    ["robust", 3, "튼튼한, 탄탄한"], ["imminent", 3, "곧 일어날, 임박한"], ["intriguing", 3, "아주 흥미로운"], ["worthwhile", 3, "할 가치가 있는, 보람 있는"],
+    //    C2 도전(Oxford 5000 밖, 15% 이하)
+    ["meticulous", 3, "꼼꼼한"], ["ubiquitous", 3, "어디에나 있는"], ["pragmatic", 3, "실용적인"], ["paradigm", 3, "사고의 틀"],
+    ["nuance", 3, "미묘한 차이"], ["tangible", 3, "실체가 있는"], ["exacerbate", 3, "악화시키다"], ["alleviate", 3, "완화하다"],
+    ["pervasive", 3, "널리 퍼진"], ["discern", 3, "분별하다"], ["obsolete", 3, "구식의"], ["jeopardize", 3, "위태롭게 하다"],
     // ── 2판: 변화형도 진짜 단어(과거형·과거분사·복수형·-ing) — 교재 분석 반영 ──
     ["children", 1, "아이들 (child의 복수)"], ["women", 1, "여자들 (woman의 복수)"], ["taught", 1, "가르쳤다 (teach의 과거)"],
     ["caught", 1, "잡았다 (catch의 과거)"], ["bought", 1, "샀다 (buy의 과거)"], ["thought", 1, "생각했다 (think의 과거)"],
@@ -80,29 +90,37 @@ DET.packs.readSelect = {
     ["misplendid", 2, "splendid"], ["overbrastic", 2], ["unflenching", 2, "unflinching"], ["imprevity", 2, "brevity"],
     ["delumberate", 2, "deliberate"], ["transtorm", 2, "transform"], ["subvistant", 2], ["enthrastic", 2, "enthusiastic"],
     ["forbishment", 2, "furnishment"], ["hesitory", 2, "hesitate"], ["reclumate", 2], ["voracle", 2, "oracle"],
-    ["lamentory", 2, "lament"], ["mendacle", 2, "mendacity"], ["gradiment", 2, "gradient"], ["consolute", 2, "console"],
-    ["tremulate", 2, "tremulous"], ["serenify", 2, "serene"], ["fortilous", 2], ["brevitude", 2, "brevity"],
+    ["lamentish", 2, "lament"], ["mendacle", 2, "mendacity"], ["gradiment", 2, "gradient"], ["consolitude", 2, "console"],
+    ["tremulify", 2, "tremulous"], ["serenitous", 2, "serene"], ["fortilous", 2], ["brevitude", 2, "brevity"],
     ["inclemize", 2, "inclement"], ["obsculent", 2, "obscure"], ["pervitude", 2], ["reclarate", 2, "declare"],
     ["sublumate", 2, "sublimate"], ["vigilous", 2, "vigilant"], ["amplitate", 2, "amplify"], ["decrestive", 2],
     ["elusionary", 2, "elusive"], ["fluctate", 2, "fluctuate"], ["harmonify", 2, "harmonize"], ["indolate", 2, "indolent"],
-    ["juvenate", 2, "rejuvenate"], ["lucrify", 2, "lucrative"], ["magnitive", 2, "magnitude"], ["nebulish", 2, "nebulous"],
+    ["juvenify", 2, "rejuvenate"], ["lucritous", 2, "lucrative"], ["magnitive", 2, "magnitude"], ["nebulish", 2, "nebulous"],
     ["opulate", 2, "opulent"], ["placidate", 2, "placid"], ["radiaster", 2], ["sanctitive", 2, "sanctity"],
     ["tenaciate", 2, "tenacious"], ["umbrative", 2], ["verbosify", 2, "verbose"], ["wistfulty", 2, "wistful"],
     ["ardentry", 2, "ardent"], ["candorous", 2, "candor"],
-    // ── 어려움: 자주 틀리는 철자 ──
-    ["acknowlage", 3, "acknowledge"], ["recieve", 3, "receive"], ["occurence", 3, "occurrence"], ["seperate", 3, "separate"],
-    ["definately", 3, "definitely"], ["accomodate", 3, "accommodate"], ["embarass", 3, "embarrass"], ["neccessary", 3, "necessary"],
-    ["persistance", 3, "persistence"], ["independant", 3, "independent"], ["recomend", 3, "recommend"], ["begining", 3, "beginning"],
-    ["untill", 3, "until"], ["wierd", 3, "weird"], ["tommorow", 3, "tomorrow"], ["beleive", 3, "believe"],
-    ["enviroment", 3, "environment"], ["goverment", 3, "government"], ["calender", 3, "calendar"], ["existance", 3, "existence"],
-    ["relevent", 3, "relevant"], ["maintainance", 3, "maintenance"], ["privelege", 3, "privilege"], ["arguement", 3, "argument"],
-    ["rythm", 3, "rhythm"], ["tendancy", 3, "tendency"], ["concious", 3, "conscious"], ["fourty", 3, "forty"],
-    ["grammer", 3, "grammar"], ["harrass", 3, "harass"], ["millenium", 3, "millennium"], ["noticable", 3, "noticeable"],
-    ["occassion", 3, "occasion"], ["posession", 3, "possession"], ["succesful", 3, "successful"], ["suprise", 3, "surprise"],
-    ["threshhold", 3, "threshold"], ["vaccum", 3, "vacuum"], ["visable", 3, "visible"], ["adress", 3, "address"],
-    ["apparantly", 3, "apparently"], ["commited", 3, "committed"], ["dilemna", 3, "dilemma"], ["hygeine", 3, "hygiene"],
-    ["liason", 3, "liaison"], ["mischievious", 3, "mischievous"], ["perseverence", 3, "perseverance"], ["resistence", 3, "resistance"],
-    ["sieze", 3, "seize"], ["unforseen", 3, "unforeseen"],
+    // ── 어려움(3판, 2026-12-02): 같은 어려움 진짜 단어를 어근으로 — ② 진짜 어근 + 붙지 않는 어미, ③ 끝을 잘라 다른 어미 ──
+    //    맞춤법 실수형 50개는 단어장 「철자 연습」(data/spelling.js)으로 옮김. 점검: 큰 영어 단어 목록에 없음·한 글자 차이 없음·평균 길이 차이 1글자 이하
+    ["allocish", 3, "allocate"], ["accumulancy", 3, "accumulation"], ["autonomate", 3, "autonomy"], ["cognitary", 3, "cognitive"],
+    ["coincidal", 3, "coincide"], ["comparitous", 3, "comparable"], ["consensitude", 3, "consensus"], ["constraintal", 3, "constraint"],
+    ["credibilate", 3, "credibility"], ["depictal", 3, "depict"], ["diagnosal", 3, "diagnose"], ["distinctate", 3, "distinction"],
+    ["facilitous", 3, "facilitate"], ["hierarchous", 3, "hierarchy"], ["ideolate", 3, "ideology"], ["inherious", 3, "inherent"],
+    ["inducitous", 3, "induce"], ["legislancy", 3, "legislation"], ["magnitual", 3, "magnitude"], ["precedal", 3, "precedent"],
+    ["prejudify", 3, "prejudice"], ["retrievous", 3, "retrieve"], ["stereotypal", 3, "stereotype"], ["threshify", 3, "threshold"],
+    ["accelerous", 3, "accelerate"], ["adjacify", 3, "adjacent"], ["advocish", 3, "advocate"], ["aesthetify", 3, "aesthetic"],
+    ["analogify", 3, "analogy"], ["articulish", 3, "articulate"], ["attainal", 3, "attain"], ["attributous", 3, "attribute"],
+    ["chronify", 3, "chronic"], ["clarital", 3, "clarity"], ["commodital", 3, "commodity"], ["constitous", 3, "constitute"],
+    ["correlous", 3, "correlate"], ["deficitous", 3, "deficiency"], ["differentify", 3, "differentiate"], ["explicify", 3, "explicit"],
+    ["implementure", 3, "implementation"], ["indigenary", 3, "indigenous"], ["inhibical", 3, "inhibit"], ["integritate", 3, "integrity"],
+    ["methodolous", 3, "methodology"], ["prevality", 3, "prevalence"], ["rhetorous", 3, "rhetoric"], ["viablish", 3, "viable"],
+    ["abundify", 3, "abundance"], ["aftermatic", 3, "aftermath"], ["boundous", 3, "boundary"], ["compassify", 3, "compassion"],
+    ["dignitous", 3, "dignity"], ["flourity", 3, "flourish"], ["heritive", 3, "heritage"], ["humblant", 3, "humble"],
+    ["resilitude", 3, "resilience"], ["renownish", 3, "renowned"], ["compellive", 3, "compelling"], ["fiercify", 3, "fierce"],
+    ["vibrantic", 3, "vibrant"], ["strikitude", 3, "striking"], ["scrutinal", 3, "scrutiny"], ["substantary", 3, "substantial"],
+    ["robustal", 3, "robust"], ["imminous", 3, "imminent"], ["intriguous", 3, "intriguing"], ["worthwise", 3, "worthwhile"],
+    ["meticulize", 3, "meticulous"], ["ubiquitize", 3, "ubiquitous"], ["pragmatous", 3, "pragmatic"], ["paradigmal", 3, "paradigm"],
+    ["nuancify", 3, "nuance"], ["tangiful", 3, "tangible"], ["exacerbous", 3, "exacerbate"], ["alleviary", 3, "alleviate"],
+    ["pervasity", 3, "pervasive"], ["discernal", 3, "discern"], ["obsolous", 3, "obsolete"], ["jeopardify", 3, "jeopardize"],
     // ── 2판: 문법상 불가능한 꼴(잘못된 과거형·복수형) — 교재 분석 반영. [단어, 난이도, 바른 꼴, "form"] ──
     ["goed", 1, "went", "form"], ["buyed", 1, "bought", "form"], ["childs", 1, "children", "form"],
     ["runned", 1, "ran", "form"], ["teached", 1, "taught", "form"], ["thinked", 1, "thought", "form"],

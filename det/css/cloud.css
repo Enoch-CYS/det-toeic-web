@@ -1,0 +1,23 @@
+/* 온라인 기록(2026-12-02): 위 막대의 ☁ 표시, 선생님 진도 표 — 색 채운 상자 없이 테두리·글자색만 */
+.cloud-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; margin-right: .3rem;
+  border: 1px solid var(--line); border-radius: 999px; font-size: 1rem; color: var(--muted); cursor: default; }
+.cloud-badge.s-ok, .cloud-badge.s-idle { color: var(--accent); border-color: var(--accent); }
+.cloud-badge.s-busy { color: var(--accent); animation: cloud-spin 1.2s linear infinite; }
+.cloud-badge.s-offline { color: var(--muted); border-style: dashed; }
+.cloud-badge.s-error, .cloud-badge.s-relink { color: var(--fix); border-color: var(--fix); }
+@keyframes cloud-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cloud-badge.s-busy { animation: none; } }
+
+.tscroll { overflow-x: auto; margin-top: .8rem; }
+.ttable { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.ttable th, .ttable td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ttable th { color: var(--muted); font-weight: 600; border-bottom-color: var(--line-strong); }
+.ttable td.warn, .ttable .warn { color: var(--fix); }
+.ttable.days td, .ttable.days th { text-align: center; }
+.ttable.days td:first-child { text-align: left; color: var(--muted); }
+.ttable small { color: var(--muted); }
+.tw { border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem; margin: .6rem 0; }
+.tw summary { cursor: pointer; min-height: 32px; }
+.tw-a { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .4rem; }
+.tw-a .en { font-family: var(--font-en); line-height: 1.7; white-space: pre-wrap; margin: .2rem 0; }
+.cloud-load { margin-top: 1rem; }

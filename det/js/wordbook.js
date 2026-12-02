@@ -5,8 +5,9 @@
 (function () {
   const { esc, today, shuffle, toast } = ET.ui;
   const DAILY = 10, MORE = 5, MASTER = 3;
-  const SRC = { rs: "RS", fb: "FB", rc: "RC", lt: "LT", ir: "IR", il: "IL", ew: "기출" };
-  const SRC_KO = { rs: "진짜 단어 고르기", fb: "단어 뒷부분 채우기", rc: "문단 빈칸 채우기", lt: "듣고 그대로 쓰기", ir: "Interactive Reading", il: "Interactive Listening", ew: "기출 단어" };
+  const SRC = { rs: "RS", fb: "FB", rc: "RC", lt: "LT", ir: "IR", il: "IL", ew: "기출", sp: "철자" };
+  const SRC_KO = { rs: "진짜 단어 고르기", fb: "단어 뒷부분 채우기", rc: "문단 빈칸 채우기", lt: "듣고 그대로 쓰기", ir: "Interactive Reading", il: "Interactive Listening", ew: "기출 단어", sp: "철자 연습" };
+  const SPELL_N = 5; // 철자 연습(2026-12-02): 한 번 누를 때 단어장에 넣는 수
   let curPid = null;
   const reg = {}; // 결과 화면의 ☆ 단추가 가리키는 항목(id → 항목)
 
@@ -171,6 +172,32 @@
   }
   const isLetter = (c) => /[A-Za-z0-9]/.test(c);
 
+  // ── 철자 연습(2026-12-02): 자주 틀리는 철자 50개(data/spelling.js) — 누르면 몇 개씩 단어장에 넣어 같은 3단계로 익힘 ──
+  const spellLeft = (pid) => {
+    const P = DET.packs.spelling, items = load(pid).items;
+    return P ? P.items.filter(([right]) => !items[wordId(right)]) : [];
+  };
+  function spellPanel(pid) {
+    const P = DET.packs.spelling;
+    if (!P) return "";
+    const left = spellLeft(pid);
+    return `<section class="panel wb-spell">
+        <h3>철자 연습 <small class="muted">자주 틀리는 철자 ${P.items.length}개</small></h3>
+        <p class="muted">receive·separate처럼 많이 틀리는 단어를 바른 철자로 익혀요. 누르면 ${SPELL_N}개씩 단어장에 들어가 「오늘의 단어 연습」에서 함께 연습해요.
+          (실제 시험의 가짜 단어는 이런 철자 실수 모양이 아니어서, 진짜 단어 고르기 대신 여기서 연습합니다.)</p>
+        <div class="row">${left.length ? `<button class="btn" data-wb="spell">✍ 철자 단어 ${Math.min(SPELL_N, left.length)}개 넣기 <small>(남은 ${left.length}개)</small></button>`
+          : `<p class="accent">${P.items.length}개를 모두 단어장에 넣었어요.</p>`}</div>
+      </section>`;
+  }
+  function addSpelling(pid) {
+    const pickList = spellLeft(pid).slice(0, SPELL_N);
+    if (!pickList.length) return 0;
+    const wb = load(pid);
+    pickList.forEach(([right, bad, ko, why]) => put(wb, { id: wordId(right), en: right, ko, kind: "word", src: "sp", bad, why }, "auto"));
+    save(pid, wb);
+    return pickList.length;
+  }
+
   // ── 첫 화면(단어장 탭) ──
   function mount(root, { pid, onHome }) {
     curPid = pid;
@@ -183,7 +210,7 @@
       : `${x.due ? (x.due <= t ? "오늘 복습" : x.due.slice(5).replace("-", "/") + " 복습") : x.last ? "연습 중" : "새 항목"} · 연속 ${x.streak || 0}/${MASTER}`;
     const line = (x) => `<li class="${x.mastered ? "ok" : x.due && x.due <= t ? "fix" : ""} wb-item ${x.kind === "sent" ? "sent" : ""}">
         <span class="${x.kind === "sent" ? "s" : "w"}">${ET.speech.btn(x.en)} ${esc(x.en)}</span>
-        <span class="ex"><span class="ko">${esc(x.ko || "")}</span>${x.kind === "word" && x.ex ? `<br><small class="en">${esc(x.ex)}</small>` : ""}</span>
+        <span class="ex"><span class="ko">${esc(x.ko || "")}</span>${x.bad ? ` <small class="muted">✗ <s>${esc(x.bad)}</s></small>` : ""}${x.kind === "word" && x.ex ? `<br><small class="en">${esc(x.ex)}</small>` : ""}</span>
         <span class="meta"><span class="tag" title="${esc(SRC_KO[x.src] || "")}">${x.star && !x.auto ? "⭐" : SRC[x.src] || ""}</span>${status(x)}
           <button type="button" class="ib" data-wb="del" data-id="${esc(x.id)}" title="단어장에서 빼기" aria-label="단어장에서 빼기">✕</button></span></li>`;
     const startBtn = !sm.ready ? `<p class="muted">${sm.live ? "오늘 연습할 것을 모두 했어요. 내일 다시 만나요." : ""}</p>`
@@ -204,6 +231,7 @@
         <div class="row">${startBtn}</div>
       </section>
       ${DET.examWords ? DET.examWords.panelHtml(pid) : ""}
+      ${spellPanel(pid)}
       <section class="panel">
         ${all.length ? `<h3>연습 중인 단어·문장 ${live.length}개</h3>
           ${live.length ? `<ul class="review wb-list">${live.map(line).join("")}</ul>` : `<p class="muted">모두 익혔어요. 훈련하다 틀린 것이 생기면 여기에 모여요.</p>`}
@@ -234,7 +262,12 @@
         const n = act === "more" ? MORE : Math.max(1, left);
         practice(root, { pid, list: queue(pid, n), onBack: () => mount(root, { pid, onHome }), onHome });
       } else if (act === "home") onHome();
-      else if (act === "del") {
+      else if (act === "spell") {
+        const k = addSpelling(pid);
+        if (k) toast(`철자 단어 ${k}개를 단어장에 넣었어요 ✍`);
+        document.removeEventListener("keydown", onKey);
+        mount(root, { pid, onHome });
+      } else if (act === "del") {
         const x = load(pid).items[b.dataset.id];
         if (!x) return;
         if (!(await ET.ui.confirmBox("단어장에서 뺄까요?", `「${x.en.length > 40 ? x.en.slice(0, 40) + "…" : x.en}」을(를) 단어장에서 뺍니다. 훈련에서 또 틀리면 다시 모여요.`, "빼기"))) return;
@@ -297,6 +330,7 @@
       let body = "";
       if (step === 1) {
         body = `<div class="wb-card"><p class="wb-ko">${esc(x.ko || "")}</p>
+            ${x.bad ? `<p class="wb-ex">자주 틀리는 꼴: <s>${esc(x.bad)}</s> ✗ → <b>${esc(x.en)}</b>${x.why ? `<br><small>${esc(x.why)}</small>` : ""}</p>` : ""}
             ${x.kind === "word" && x.ex ? `<p class="wb-ex">${ET.speech.btn(x.ex)} ${esc(x.ex)}${x.exKo ? `<br><small>${esc(x.exKo)}</small>` : ""}</p>` : ""}</div>
           <div class="typebox wb-type ${x.kind === "word" ? "big" : ""}" data-role="type" aria-label="따라 치기 칸">${followHtml()}</div>
           <div class="row between"><p class="hint left">${eng.done ? "잘했어요!" : "들은 대로 보고 따라 쳐요 · Enter = 다시 듣기"}</p>

@@ -37,14 +37,14 @@
     view(`<main class="wrap"><p class="loading">불러오는 중…</p></main>`, {}, {}, "loading");
     DET.lazy.need(...keys).then(fn, () => { toast("문제 파일을 읽지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."); home(); });
   }
-  const nav = { home: () => home(), stats: () => gate(["all"], stats), settings: () => gate(["all"], settings), switch: () => profiles(), writings: () => gate(["writing", "speaking"], writings), words: () => gate(["all"], words), mock: () => gate(["all"], mockPage), quick: () => runQuick() };
+  const nav = { home: () => home(), stats: () => gate(["all"], stats), settings: () => gate(["all"], settings), switch: () => profiles(), writings: () => gate(["writing", "speaking"], writings), words: () => gate(["all"], words), mock: () => gate(["all"], mockPage), quick: () => runQuick(), teacher: () => teacherPage() };
   function topbar(active = "") {
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
     return `<header class="topbar">
       <button class="brand" data-act="home">Ascend DET <small>목표 ${DET.score.target(pid)}</small></button>
       <nav>${tab("home", "오늘")}${tab("words", "단어장")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
-        <button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
+        ${DET.cloud ? DET.cloud.badge(pid) : ""}<button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
     </header>`;
   }
 
@@ -108,7 +108,8 @@
           </div>
           <div class="row end"><button class="btn primary big" type="submit">시작하기</button></div>
         </form>
-      </section>`);
+        ${cloudLoadBtn("다른 기기에서 쓰던 온라인 계정이 있나요?")}
+      </section>`, { cloudLoad: () => DET.cloud.loadAccount(choose) });
     const form = app.querySelector("#setup");
     form.addEventListener("change", () => { form.querySelector(".admin-only").hidden = form.role.value !== "admin"; });
     form.addEventListener("submit", async (e) => {
@@ -170,9 +171,11 @@
           ${list.map((p) => `<button class="person" data-act="pick" data-id="${p.id}"><span class="av-lg">${esc(p.avatar)}</span>${esc(p.nickname)}${p.role === "admin" ? "<small>관리자</small>" : ""}</button>`).join("")}
           <button class="person add" data-act="add"><span class="av-lg">＋</span>사용자 추가</button>
         </div>
+        ${cloudLoadBtn("다른 기기에서 쓰던 기록이 있나요?")}
       </section>`, {
       pick: (b) => unlock(b.dataset.id),
-      add: () => addProfile(profiles)
+      add: () => addProfile(profiles),
+      cloudLoad: () => DET.cloud.loadAccount(choose)
     });
   }
   // 사용자 고를 때마다 확인: 관리자 = PIN, 학생 = 학급코드(정해져 있을 때만, 관리자 PIN으로도 됨)
@@ -197,7 +200,12 @@
     if (!admin) S.setClassOk(DET.classCode.v);
     choose(id);
   }
-  function choose(id) { pid = id; S.setLastProfile(id); DET.wordbook.setPid(id); home(); }
+  function choose(id) { pid = id; S.setLastProfile(id); DET.wordbook.setPid(id); if (DET.cloud) DET.cloud.enter(id); home(); }
+  // 온라인 기록(2026-12-02, js/cloud.js): 새 기기에서 계정 불러오기 단추
+  const cloudLoadBtn = (q) => (DET.cloud && DET.cloud.ready
+    ? `<p class="muted cloud-load">${q} <button class="btn ghost" data-act="cloudLoad">☁ 온라인 계정 불러오기</button></p>` : "");
+  // 다른 기기의 기록을 받아 왔으면 첫 화면을 다시 그림
+  if (DET.cloud) DET.cloud.onChanged((p) => { if (p === pid && screen === "home") home(); });
   async function addProfile(back) {
     if (!(await verify("사용자를 더하려면 관리자 PIN 또는 학급코드가 필요해요.", { allowClass: true }))) return;
     const used = S.profiles().map((p) => p.avatar);
@@ -493,6 +501,11 @@
   }
 
   // ── 실전 모의고사(2026-12-02): 화면·흐름은 mock.js, 기록 저장은 훈련과 같은 save(mode "mock") ──
+  // ── 선생님 진도 보기(2026-12-02): 화면은 js/cloud.js ──
+  function teacherPage() {
+    view(`${topbar("settings")}<main class="wrap"><div id="stage"></div></main>`, nav);
+    DET.cloud.teacher.mount(app.querySelector("#stage"), { back: () => gate(["all"], settings) });
+  }
   function mockPage() {
     view(`${topbar()}<main class="wrap"><div id="stage"></div></main>`, nav);
     DET.mock.mount(app.querySelector("#stage"), { pid, save: (r) => save(r, "mock"), onHome: home });
@@ -685,6 +698,7 @@
             <br><small>${ET.recorder.canTranscribe ? "⚠ 켜면 목소리가 크롬(구글)·엣지(마이크로소프트)의 음성 인식 서버로 보내져요. 끄면 녹음과 침묵 분석은 이 기기 안에서만 해요." : "이 브라우저는 받아쓰기를 지원하지 않아요(크롬·엣지에서 가능)."}</small></span></label>
           <p class="mini muted">녹음 파일은 이 기기 브라우저에 사용자마다 최근 ${ET.audioStore.MAX}개만 보관하고, 기록 백업 파일에는 들어가지 않아요.</p>
         </section>
+        ${DET.cloud ? DET.cloud.panel(pid) : ""}
         <section class="panel">
           <h2>기록 백업</h2>
           <p class="muted">기록은 이 기기의 브라우저에만 있어요. 가끔 파일로 내보내 두면, 다른 기기로 옮기거나 되살릴 수 있어요.</p>
@@ -704,11 +718,13 @@
         </section>
       </main>`, {
       ...nav,
+      ...(DET.cloud ? DET.cloud.actions(pid, settings, teacherPage) : {}),
       add: () => addProfile(settings),
       del: async (b) => {
         const p = S.profile(b.dataset.id);
         if (!(await verify(`「${p.nickname}」 님과 그 기록을 모두 지웁니다.`))) return;
         if (!(await confirmBox("정말 지울까요?", `「${p.nickname}」 님의 기록은 되돌릴 수 없어요. 먼저 내보내기를 해 두면 안전해요.`, "지우기"))) return;
+        if (DET.cloud) DET.cloud.forget(p.id);
         S.removeProfile(p.id);
         try { await ET.audioStore.removeOwner("det", p.id); } catch (err) { /* 녹음 보관함이 없으면 무시 */ }
         if (pid === p.id) pid = S.profiles()[0].id;

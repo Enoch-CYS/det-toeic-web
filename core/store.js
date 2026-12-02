@@ -1,5 +1,5 @@
 // 브라우저 저장(localStorage) — 프로필, 관리자 PIN, 문제별 상태, 하루 통계, 회차 기록
-// 서버로 보내지 않고 이 기기에만 남습니다. 백업은 파일 내보내기로 합니다.
+// 이 기기에 남고, 백업은 파일 내보내기로 합니다. 온라인 계정에 연결한 사용자만 core/sync.js가 서버와 맞춥니다(2026-12-02).
 // 타이핑 튜브 storage.js를 바탕으로, 앱마다 저장 이름표(prefix)를 따로 쓰도록 바꿨습니다.
 (function () {
   const ET = (window.ET = window.ET || {});
@@ -25,14 +25,18 @@
       try { const v = localStorage.getItem(prefix + k); return v ? JSON.parse(v) : fallback; }
       catch (e) { return fallback; }
     };
+    const hooks = []; // 저장할 때 알림(2026-12-02, core/sync.js가 「바뀌었으니 맞추자」에 씀)
     const write = (k, val) => {
-      try { localStorage.setItem(prefix + k, JSON.stringify(val)); return true; }
+      try { localStorage.setItem(prefix + k, JSON.stringify(val)); }
       catch (e) { ET.ui && ET.ui.toast("저장하지 못했어요. 저장 공간이 부족하거나 막혀 있어요."); return false; }
+      hooks.forEach((f) => { try { f(k); } catch (e) { /* 알림 실패는 저장에 영향 없음 */ } });
+      return true;
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
     const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick"];
 
     return {
+      onWrite(fn) { hooks.push(fn); },
       // ── 관리자 ──
       // 사용자가 한 명이라도 있으면 설정을 마친 것(학생 혼자 쓰는 기기는 관리자가 없을 수 있음, 2026-11-29)
       isSetup() { return this.profiles().length > 0; },
