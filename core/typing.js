@@ -147,5 +147,44 @@
     return { score, words: A.filter(isWord).length, okWords: ops.filter((o) => o.t === "ok" && isWord(o.want)).length, ops, counts };
   }
 
-  ET.typing = { keyToChar, Engine, normalizeText, compare, tokens, isWord, lev };
+  // ── 4) 화면 자판(핸드폰·태블릿)용 숨은 입력칸(2026-12-02) ──
+  //  핸드폰 화면 자판은 keydown에 글자 위치(e.code)를 주지 않으므로(안드로이드는 "Unidentified"), 숨은 칸의 input 사건으로 글자를 받습니다.
+  //  · 비밀번호 칸 → 브라우저가 한글 입력기를 끔(영어 글자로 들어옴)
+  //  · 칸에 늘 「표시 글자 두 개」를 넣어 둠 → 빈칸에서 지우기를 눌러도 글자가 줄어든 것을 보고 「지우기」로 알아냄
+  //  · busy(): 실제 키보드가 방금 처리한 글자면 겹쳐 받지 않음
+  //  · 터치 기기에서는 오른쪽 아래에 「⌨ 자판」 단추를 띄워, 누르면 자판이 열림
+  const SENT = "··";
+  function softInput({ onChar, onBack, busy }) {
+    const el = document.createElement("input");
+    el.type = "password"; el.className = "catcher";
+    el.setAttribute("autocomplete", "off"); el.setAttribute("autocapitalize", "off"); el.setAttribute("spellcheck", "false");
+    el.setAttribute("aria-label", "답 입력");
+    const reset = () => { el.value = SENT; try { el.setSelectionRange(SENT.length, SENT.length); } catch (e) { /* 무시 */ } };
+    reset();
+    document.body.appendChild(el);
+    el.addEventListener("input", () => {
+      const v = el.value;
+      if (!(busy && busy())) {
+        if (v.length < SENT.length && !v.replace(/·/g, "")) { for (let i = v.length; i < SENT.length; i++) onBack(); }
+        else Array.from(v.split("·").join("")).filter((c) => /[a-z]/i.test(c)).forEach(onChar);
+      }
+      reset();
+    });
+    el.addEventListener("focus", reset);
+    let kb = null;
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+      kb = document.createElement("button");
+      kb.type = "button"; kb.className = "kb-btn"; kb.textContent = "⌨ 자판";
+      kb.setAttribute("aria-label", "자판 열기");
+      kb.addEventListener("click", (e) => { e.stopPropagation(); el.focus({ preventScroll: true }); });
+      document.body.appendChild(kb);
+    }
+    return {
+      el,
+      focus: () => el.focus({ preventScroll: true }),
+      remove: () => { el.remove(); if (kb) kb.remove(); }
+    };
+  }
+
+  ET.typing = { keyToChar, Engine, normalizeText, compare, tokens, isWord, lev, softInput };
 })();

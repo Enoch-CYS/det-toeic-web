@@ -275,15 +275,8 @@
     }
     document.addEventListener("keydown", onKey);
 
-    // 화면 자판만 있는 기기용 숨은 입력칸(비밀번호 칸 → 한글 입력기 꺼짐)
-    const catcher = document.createElement("input");
-    catcher.type = "password"; catcher.className = "catcher";
-    catcher.setAttribute("autocomplete", "off"); catcher.setAttribute("aria-label", "답 입력");
-    document.body.appendChild(catcher);
-    catcher.addEventListener("input", () => {
-      if (Date.now() - lastKeyAt > 60) Array.from(catcher.value).filter((c) => /[a-z]/i.test(c)).forEach(typeChar);
-      catcher.value = "";
-    });
+    // 화면 자판(핸드폰·태블릿)용 숨은 입력칸 — core/typing.js softInput(지우기·⌨ 자판 단추 포함, 2026-12-02)
+    const catcher = ET.typing.softInput({ onChar: typeChar, onBack: backspace, busy: () => Date.now() - lastKeyAt < 60 });
 
     root.onclick = (e) => {
       if (e.target.closest("[data-say]")) { sayToken++; return; }
@@ -352,5 +345,5 @@
     setTimeout(() => document.addEventListener("keydown", fin), 300);
   }
 
-  DET.examWords = { items, makeQ, pick, run, panelHtml, summary, entry, DAILY, MORE };
+  DET.examWords = { items, makeQ, pick, run, panelHtml, summary, entry, record, closeRound, DAILY, MORE }; // record·closeRound = 5분 빠른 한 판(quick.js)
 })();

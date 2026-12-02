@@ -30,7 +30,7 @@
       catch (e) { ET.ui && ET.ui.toast("저장하지 못했어요. 저장 공간이 부족하거나 막혀 있어요."); return false; }
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick"];
 
     return {
       // ── 관리자 ──
@@ -162,6 +162,14 @@
       updateMock(pid, id, patch) {
         const list = this.mocksOf(pid).map((m) => (m.id === id ? Object.assign({}, m, patch) : m));
         return write(`mocks.${pid}`, list);
+      },
+
+      // ── 5분 빠른 한 판(2026-12-02, 핸드폰): 판마다 { date, at, n, ok, ms, parts: { rs: [n, ok], … } } (최근 200판) ──
+      quickOf(pid) { return read(`quick.${pid}`, []); },
+      addQuick(pid, entry) {
+        const list = this.quickOf(pid);
+        list.push(entry);
+        return write(`quick.${pid}`, list.slice(-200));
       },
 
       // ── 백업 ──

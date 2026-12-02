@@ -216,17 +216,8 @@
     }
     document.addEventListener("keydown", onKey);
 
-    // 태블릿처럼 화면 자판만 있는 기기를 위한 숨은 입력칸(실제 키보드는 위 onKey가 처리)
-    const catcher = document.createElement("input");
-    catcher.type = "password"; // 비밀번호 칸은 브라우저가 한글 입력기를 끕니다(타이핑 튜브와 같은 방법).
-    catcher.className = "catcher";
-    catcher.setAttribute("autocomplete", "off");
-    catcher.setAttribute("aria-label", "답 입력");
-    document.body.appendChild(catcher);
-    catcher.addEventListener("input", () => {
-      if (Date.now() - lastKeyAt > 60) Array.from(catcher.value).filter((c) => /[a-z]/i.test(c)).forEach(typeChar);
-      catcher.value = "";
-    });
+    // 화면 자판(핸드폰·태블릿)용 숨은 입력칸 — core/typing.js softInput(지우기·⌨ 자판 단추 포함, 2026-12-02)
+    const catcher = ET.typing.softInput({ onChar: typeChar, onBack: backspace, busy: () => Date.now() - lastKeyAt < 60 });
 
     root.addEventListener("click", (e) => {
       if (e.target.closest("[data-say]")) { sayToken++; return; } // 🔊 단추를 누르면 자동 읽기 이어 가기를 멈춤

@@ -8,10 +8,13 @@
   let pid = null;
   let actions = {};   // 지금 화면의 단추 동작(data-act)
   let keys = {};      // 지금 화면의 단축키
+  let screen = "";    // 지금 화면 이름(첫 화면 다시 그리기용)
+  const dev = () => (DET.device ? DET.device() : "pc"); // phone · fold(펼친 폴더블·태블릿) · pc — js/pwa.js
 
   // ── 공통 ──
-  function view(html, acts = {}, ks = {}) {
+  function view(html, acts = {}, ks = {}, name = "") {
     if (ET.speech) ET.speech.stop(); // 화면을 바꾸면 읽던 것을 멈춤
+    screen = name;
     app.innerHTML = html;
     actions = acts; keys = ks;
     window.scrollTo(0, 0);
@@ -28,7 +31,13 @@
     const fn = keys[e.key];
     if (fn) { e.preventDefault(); fn(); }
   });
-  const nav = { home: () => home(), stats: () => stats(), settings: () => settings(), switch: () => profiles(), writings: () => writings(), words: () => words(), mock: () => mockPage() };
+  // 큰 문제은행은 필요할 때 읽음(js/lazy.js) — 이미 읽혔으면 바로, 아니면 「불러오는 중」을 잠깐 보여 주고
+  function gate(keys, fn) {
+    if (!DET.lazy || DET.lazy.ready(...keys)) return fn();
+    view(`<main class="wrap"><p class="loading">불러오는 중…</p></main>`, {}, {}, "loading");
+    DET.lazy.need(...keys).then(fn, () => { toast("문제 파일을 읽지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."); home(); });
+  }
+  const nav = { home: () => home(), stats: () => gate(["all"], stats), settings: () => gate(["all"], settings), switch: () => profiles(), writings: () => gate(["writing", "speaking"], writings), words: () => gate(["all"], words), mock: () => gate(["all"], mockPage), quick: () => runQuick() };
   function topbar(active = "") {
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
@@ -235,9 +244,9 @@
       </article>`;
     };
 
-    view(`${topbar("home")}
-      <main class="wrap">
-        <p class="greet">${esc(p.avatar)} <b>${esc(p.nickname)}</b> 님, 오늘도 한 걸음${st ? ` · <span class="accent">${st}일째 이어 가는 중</span>` : ""}${(() => { const sm = DET.score.summary(pid); return sm.overall !== null ? ` · 앱 추정 DET <b class="accent">약 ${sm.overall}</b> / 목표 ${sm.T} <button class="btn ghost small" data-act="stats">자세히</button>` : ` · 목표 DET ${sm.T}`; })()}</p>
+    const greet = `${esc(p.avatar)} <b>${esc(p.nickname)}</b> 님, 오늘도 한 걸음${st ? ` · <span class="accent">${st}일째 이어 가는 중</span>` : ""}${(() => { const sm = DET.score.summary(pid); return sm.overall !== null ? ` · 앱 추정 DET <b class="accent">약 ${sm.overall}</b> / 목표 ${sm.T} <button class="btn ghost small" data-act="stats">자세히</button>` : ` · 목표 DET ${sm.T}`; })()}`;
+    const d = dev();
+    const todayPanel = `
         <section class="panel today">
           <div class="today-head">
             <div><p class="eyebrow">오늘의 훈련 · 약 ${minutes}분</p>
@@ -248,10 +257,19 @@
               : `<button class="btn primary big" data-act="today" autofocus>▶ 오늘의 훈련 시작 <kbd>Enter</kbd></button>`}
           </div>
           <ol class="steps">${C.order.map(step).join("")}</ol>
-        </section>
+        </section>`;
+    // 핸드폰: 빠른 한 판이 맨 위 · 펼친 폴더블: 빠른 한 판 + 오늘의 훈련 두 칸 · 컴퓨터: 지금 화면 + 빠른 한 판 카드(2026-12-02 결정)
+    const top = d === "phone" ? `${DET.quick.cardHtml(pid, { hero: true })}${todayPanel}`
+      : d === "fold" ? `<div class="fold-two">${DET.quick.cardHtml(pid, { hero: true })}${todayPanel}</div>`
+      : `${todayPanel}${DET.quick.cardHtml(pid)}`;
+    const pcOnly = d === "pc" ? `${DET.mock.cardHtml(pid)}<div class="ws-grid">${writingCard()}${speakingCard()}</div>`
+      : `<div class="ws-grid">${speakingCard()}${pcNote()}</div>`;
+    view(`${topbar("home")}
+      <main class="wrap">
+        <p class="greet">${greet}</p>
+        ${top}
         ${setCard()}
-        ${DET.mock.cardHtml(pid)}
-        <div class="ws-grid">${writingCard()}${speakingCard()}</div>
+        ${pcOnly}
         <h2 class="section-title">유형별 연습</h2>
         <div class="tgrid">${allTypes().map(card).join("")}</div>
       </main>`, {
@@ -262,7 +280,25 @@
       write: () => runWriting(),
       speak: () => runSpeaking(),
       sets: () => { const t = nextSet(); if (t) runType(t, "set"); else runType(C.setOrder[0], "set"); }
-    }, allDone ? {} : { Enter: () => runType(nextType, "today") });
+    }, allDone ? {} : { Enter: () => (d === "pc" ? runType(nextType, "today") : runQuick()) }, "home");
+  }
+
+  // 핸드폰·펼친 폴더블: 쓰기·모의고사는 「컴퓨터 권장」으로 안내만(막지는 않음)
+  function pcNote() {
+    return `<section class="panel wcard pc-note">
+      <p class="eyebrow">컴퓨터 권장</p>
+      <h2>오늘의 쓰기 · 실전 모의고사</h2>
+      <p class="muted">긴 글을 치고 1시간 시험 화면을 보는 일이라 컴퓨터(키보드)에서 하면 훨씬 편해요. 여기서도 열 수는 있어요.</p>
+      <div class="row"><button class="btn" data-act="write">✍ 쓰기 열기</button><button class="btn" data-act="mock">📝 모의고사 열기</button></div>
+    </section>`;
+  }
+
+  // ── 5분 빠른 한 판(2026-12-02): 화면·흐름은 quick.js, 기록은 훈련과 같은 save(mode "quick") ──
+  function runQuick() {
+    gate(["quick"], () => {
+      view(`<main class="wrap drill-wrap quick-wrap"><div id="stage"></div></main>`, {}, {}, "quick");
+      DET.quick.run(app.querySelector("#stage"), { pid, save: (r) => save(r, "quick"), onHome: home, onAgain: runQuick });
+    });
   }
 
   // ── 오늘의 세트(2026-11-30): 하루 IR 1 + IL 1, 오늘의 훈련과 따로 ✓ ──
@@ -302,13 +338,13 @@
   function writingCard() {
     const list = S.writingOf(pid);
     const doneToday = list.some((w) => w.date === today());
-    const essay = DET.writing.pickEssay(pid);
+    const essay = DET.packs.writing ? DET.writing.pickEssay(pid) : null; // 쓰기 문제은행을 아직 읽기 전이면 주제 없이
     const stageName = { full: "문장 틀 전체", names: "구조 이름만", hidden: "틀 없이" }[DET.writing.templateStage(pid)];
     return `<section class="panel wcard ${doneToday ? "done" : ""}">
       <div class="today-head">
         <div><p class="eyebrow">오늘의 쓰기 · 약 15분 · ${list.length}세트 완료</p>
-          <h2>${doneToday ? "✓ 오늘의 쓰기를 마쳤어요" : `사진 묘사 + Interactive Writing <small>· 다음 주제: ${esc(essay.topic)}</small>`}</h2>
-          <p class="muted">사진 1분 × ${Math.min(3, DET.packs.writing.photos.length)}장 → 준비 30초 · 5분 · 3분 → 점검·자기평가 · 지금 단계: ${stageName}</p></div>
+          <h2>${doneToday ? "✓ 오늘의 쓰기를 마쳤어요" : `사진 묘사 + Interactive Writing${essay ? ` <small>· 다음 주제: ${esc(essay.topic)}</small>` : ""}`}</h2>
+          <p class="muted">사진 1분 × ${DET.packs.writing ? Math.min(3, DET.packs.writing.photos.length) : 3}장 → 준비 30초 · 5분 · 3분 → 점검·자기평가 · 지금 단계: ${stageName}</p></div>
         <div class="row"><button class="btn" data-act="writings">내 글 모음</button>
           <button class="btn ${doneToday ? "" : "primary"} big" data-act="write">✍ ${doneToday ? "한 세트 더" : "오늘의 쓰기 시작"}</button></div>
       </div>
@@ -325,7 +361,8 @@
       <div class="row"><button class="btn ${doneToday ? "" : "primary"} big" data-act="speak">🎙 ${doneToday ? "한 세트 더" : "오늘의 말하기 시작"}</button></div>
     </section>`;
   }
-  function runSpeaking() {
+  function runSpeaking() { gate(["speaking"], runSpeaking0); }
+  function runSpeaking0() {
     view(`<main class="wrap drill-wrap wide"><div id="stage"></div></main>`);
     DET.speaking.run(app.querySelector("#stage"), { pid, transcribe: !!S.settings().transcribe, onDone: (set) => speakingDone(set), onQuit: () => home() });
   }
@@ -350,7 +387,8 @@
         <div class="row center"><button class="btn" data-act="writings">내 글·말 모음</button><button class="btn primary" data-act="home" autofocus>처음으로</button></div>
       </section></main>`, nav, { Enter: home });
   }
-  function runWriting() {
+  function runWriting() { gate(["writing"], runWriting0); }
+  function runWriting0() {
     view(`<main class="wrap drill-wrap wide"><div id="stage"></div></main>`);
     DET.writing.run(app.querySelector("#stage"), { pid, onDone: (set) => writingDone(set), onQuit: () => home() });
   }
@@ -398,6 +436,7 @@
   function runType(type, mode) {
     const runner = runners[type];
     if (!runner) return toast("이 유형은 곧 열려요.");
+    if (DET.lazy && !DET.lazy.ready(type)) return gate([type], () => runType(type, mode));
     view(`<main class="wrap drill-wrap"><div id="stage"></div></main>`);
     runner.run(app.querySelector("#stage"), {
       pid,
@@ -726,7 +765,17 @@
   }
 
   // ── 시작: (처음 설정 전) 학급코드 → 처음 설정 → 사용자 고르기(열 때마다, 고를 때 학급코드·PIN 확인) ──
+  // 첫 화면을 그린 뒤 쉬는 틈에 큰 문제은행을 미리 읽어 둠. 쓰기 문제은행이 오면 첫 화면의 주제 줄을 채움
+  let prefetched = false;
+  function startPrefetch() {
+    if (prefetched || !DET.lazy) return;
+    prefetched = true;
+    DET.lazy.prefetch((n) => { if (n === "writing" && screen === "home" && dev() === "pc") home(); });
+  }
+  // 폴더블을 접었다 펴거나 화면을 돌리면 첫 화면 배치를 바꿈
+  if (DET.onDevice) DET.onDevice(() => { if (screen === "home") home(); });
   function begin() {
+    setTimeout(startPrefetch, 0);
     if (!S.isSetup()) {
       if (DET.classGate.needed() && !S.classOk(DET.classCode.v)) return classGateScreen();
       return setup();
