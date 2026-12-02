@@ -28,7 +28,10 @@
 .q-yn { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: 1.2rem; }
 .q-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .q-opts.long { grid-template-columns: 1fr; }
-.q-opt { min-height: 60px; justify-content: flex-start; text-align: left; font-size: 1.12rem; border-width: 2px; font-family: var(--font-en); padding: .6rem .9rem; overflow-wrap: anywhere; }
+.q-opt { min-height: 60px; justify-content: flex-start; text-align: left; font-size: 1.12rem; border-width: 2px; font-family: var(--font-en); padding: .6rem .9rem; overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+/* 접은 핸드폰처럼 좁은 화면: 보기를 한 줄에 하나씩 → 단어가 중간에서 잘리지 않음(2026-12-02 사용자 피드백) */
+html.dev-phone .q-opts { grid-template-columns: 1fr; gap: .6rem; }
+html.dev-phone .q-opt { min-height: 56px; }
 .q-yn .q-opt { justify-content: center; font-family: var(--font); font-weight: 700; font-size: 1.2rem; min-height: 72px; }
 .q-opt .k { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: .8rem; color: var(--muted); margin-right: .5rem; }
 .q-opts.long .q-opt { font-size: 1.02rem; line-height: 1.4; }
