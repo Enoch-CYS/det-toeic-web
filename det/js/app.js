@@ -28,7 +28,7 @@
     const fn = keys[e.key];
     if (fn) { e.preventDefault(); fn(); }
   });
-  const nav = { home: () => home(), stats: () => stats(), settings: () => settings(), switch: () => profiles(), writings: () => writings(), words: () => words() };
+  const nav = { home: () => home(), stats: () => stats(), settings: () => settings(), switch: () => profiles(), writings: () => writings(), words: () => words(), mock: () => mockPage() };
   function topbar(active = "") {
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
@@ -250,6 +250,7 @@
           <ol class="steps">${C.order.map(step).join("")}</ol>
         </section>
         ${setCard()}
+        ${DET.mock.cardHtml(pid)}
         <div class="ws-grid">${writingCard()}${speakingCard()}</div>
         <h2 class="section-title">유형별 연습</h2>
         <div class="tgrid">${allTypes().map(card).join("")}</div>
@@ -452,6 +453,12 @@
     if (runners[r.type].afterReview) runners[r.type].afterReview(app, r);
   }
 
+  // ── 실전 모의고사(2026-12-02): 화면·흐름은 mock.js, 기록 저장은 훈련과 같은 save(mode "mock") ──
+  function mockPage() {
+    view(`${topbar()}<main class="wrap"><div id="stage"></div></main>`, nav);
+    DET.mock.mount(app.querySelector("#stage"), { pid, save: (r) => save(r, "mock"), onHome: home });
+  }
+
   // ── 단어장(2026-11-30) ──
   function words() {
     view(`${topbar("words")}<main class="wrap"><div id="stage"></div></main>`, nav);
@@ -552,6 +559,7 @@
     view(`${topbar("stats")}
       <main class="wrap">
         ${DET.score.panelHtml(pid)}
+        ${DET.mock.statsHtml(pid)}
         <div class="score-row top">
           <div class="score"><b>${st}<small>일</small></b><span>연속 훈련</span></div>
           <div class="score"><b>${totalDays}<small>일</small></b><span>훈련한 날</span></div>

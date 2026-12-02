@@ -50,13 +50,13 @@
       };
       const hl = x.hl.map((h) => { const sp = span(h.a); return Object.assign({}, h, { span: sp, si: toks[sp[0]].si }); });
       return {
-        id: x.key, lv: x.lv, genre: x.genre, min: x.min || 7, title: x.title.a, sents, gaps, toks, n1, ctpAt,
+        id: x.key, lv: x.lv, mock: !!x.mock, genre: x.genre, min: x.min || 7, title: x.title.a, sents, gaps, toks, n1, ctpAt,
         ctp: x.ctp, hl, idea: x.idea, titleQ: x.title, gl: x.gl || {}
       };
     });
     return cache;
   }
-  const pick = (pid) => DET.sets.pickSet(pid, "ir", items(), KEY);
+  const pick = (pid) => DET.sets.pickSet(pid, "ir", items().filter((x) => !x.mock), KEY); // mock = 모의고사 전용 지문(2026-12-02)
   const unitsOf = (it) => it.gaps.length + 5;
 
   // ── 지문 그리기 ──
@@ -90,9 +90,10 @@
     return `<p class="eyebrow">Passage</p><div class="ir-text"><p>${paraHtml(0)}</p><p>${paraHtml(1)}</p></div>`;
   }
 
-  function run(root, { pid, onFinish, onQuit }) {
-    const it = pick(pid)[0];
-    const LIMIT = it.min * 60000;
+  // 모의고사(2026-12-02): item·min을 받아 안내 없이 바로 시작, 다시 풀기 없이 끝, onQ(문항 번호)로 지금 문항을 알림. 돌려줌 { stop }
+  function run(root, { pid, onFinish, onQuit, item, min, mock = false, onQ }) {
+    const it = item || pick(pid)[0];
+    const LIMIT = (min || it.min) * 60000;
     // 선택지 순서는 세트를 시작할 때 한 번 섞음(정답 = ok)
     const opt = (a, wrong) => shuffle([{ t: a, ok: true }].concat(wrong.map((t) => ({ t, ok: false }))));
     const O = {
@@ -216,6 +217,7 @@
         </section>`;
       const np = root.querySelector(".set-passage");
       if (np) np.scrollTop = keep;
+      if (onQ && phase === "q") onQ(qi, Q_NAMES[k]);
       if (clockT) clockT.paint();
       const f = root.querySelector("[autofocus]");
       if (f) f.focus();
@@ -278,7 +280,7 @@
       const used = clockT ? clockT.used() : LIMIT;
       this_ms = timeout ? LIMIT : used;
       retryList = QS.map((x, i) => i).filter((i) => !res[i].ok);
-      if (!retryList.length) return finish(false);
+      if (!retryList.length || mock) return finish(false);
       phase = "retry"; ri = 0; shown = false;
       cur = fresh();
       if (QS[retryList[0]].kind === "cts") cur.picks = it.gaps.map((g, i) => (res[0].gaps[i] ? g.word : ""));
@@ -303,7 +305,7 @@
       const lv = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
       lv[it.lv] = [n, nOk];
       const timeout = res.some((r) => r.timeout);
-      const answer = { item: it, ok: nOk === n, nOk, n, res: res.map((r, i) => Object.assign({ kind: QS[i].kind, k: QS[i].k }, r)), opts: O, ms: this_ms, timeout };
+      const answer = { item: it, ok: nOk === n, nOk, n, res: res.map((r, i) => Object.assign({ kind: QS[i].kind, k: QS[i].k }, r)), opts: O, ms: this_ms, timeout, min: LIMIT / 60000 };
       onFinish({ type: "ir", n, ok: nOk, msSum: this_ms, ms: this_ms / n, lv, answers: [answer], unit: "점", msLabel: "문항당 걸린 시간" });
     }
 
@@ -390,6 +392,8 @@
     function dragEnd() { if (!drag) return; drag = null; screen(); }
     document.addEventListener("pointerup", dragEnd);
     document.addEventListener("pointercancel", dragEnd);
+    if (mock) start();
+    return { stop: () => finish(true) };
   }
 
   // ── 결과 화면(2026-11-30): 문항별 내 답·정답·근거 문장 + 지문 전체(문장마다 🔊·⭐·번역), 결과가 나오면 지문을 한 번 읽어 줌 ──
@@ -429,7 +433,7 @@
     };
     return `<div class="set-review ${DET.sets.hideTr() ? "hide-tr" : ""}">
       <h3>${a.ok ? "모든 문항을 맞혔어요 👏" : `다시 볼 문항 ${a.res.filter((r) => !r.ok).length}개 <small>— 이 세트는 내일 다시 나와요</small>`}
-        <small>· ${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"} · ${Math.floor(a.ms / 60000)}분 ${Math.round((a.ms % 60000) / 1000)}초 / ${it.min}분${a.timeout ? " (시간 끝)" : ""}</small></h3>
+        <small>· ${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"} · ${Math.floor(a.ms / 60000)}분 ${Math.round((a.ms % 60000) / 1000)}초 / ${a.min || it.min}분${a.timeout ? " (시간 끝)" : ""}</small></h3>
       <ul class="review">${qs}</ul>
       <h3>지문 전체 <small>· 제목: ${esc(it.title)}</small></h3>
       ${DET.sets.toolsHtml()}
@@ -443,5 +447,5 @@
     return `<span class="w">${esc(it.title)}</span><span class="ex"><span class="ko">${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"}</span></span>`;
   }
 
-  DET.interactiveReading = { items, pick, run, reviewHtml, afterReview, noteHtml, KEY, speedLabel: "문항당 걸린 시간(7일)" };
+  DET.interactiveReading = { items, pick, run, reviewHtml, afterReview, noteHtml, KEY, Q_NAMES, Q_KO, speedLabel: "문항당 걸린 시간(7일)" };
 })();

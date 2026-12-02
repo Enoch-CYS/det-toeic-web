@@ -141,7 +141,8 @@
   }
 
   // ── 한 세트 진행 ──
-  function run(root, { pid, onDone, onQuit }) {
+  // 모의고사(2026-12-02): mock이면 안내 없이 바로 시작, 점검 화면 없이 저장 후 onDone(set). 돌려줌 { stop }
+  function run(root, { pid, onDone, onQuit, mock = false, onQ }) {
     const essay = pickEssay(pid);
     const photos = pickPhotos(pid);
     const stage = templateStage(pid);
@@ -194,6 +195,7 @@
         </div>`;
       }
       root.innerHTML = `<section class="drill wr">${head}${body}</section>`;
+      if (onQ) onQ(st.kind === "photo" ? "photo" + st.idx : st.kind, st.kind === "photo" ? `Write About the Photo ${st.idx + 1}` : st.kind === "prep" ? "Interactive Writing 준비" : KIND[st.kind]);
       const ta = root.querySelector(".wbox");
       if (ta) { bindTextarea(ta); ta.focus(); }
       paint();
@@ -271,6 +273,7 @@
         photos: photos.map((p) => p.file), answers, self: null, stage };
       const prev = DET.store.writingOf(pid).filter((h) => h.essayId === essay.id).pop() || null;
       DET.store.addWriting(pid, set); // 먼저 저장(자기평가는 나중에 더함)
+      if (mock) { ended = true; return onDone(set); } // 모의고사: 점검은 결과 화면에서
       const block = (a, i) => {
         const checks = check(a.kind, a.text);
         const title = a.kind === "photo" ? `사진 ${i + 1}` : KIND[a.kind];
@@ -359,6 +362,8 @@
         if (await ET.ui.confirmBox("쓰기를 그만둘까요?", "이번 세트에 쓴 글은 저장되지 않아요.", "그만두기")) finishQuit();
       }
     });
+    if (mock) next(false);
+    return { stop: finishQuit };
   }
 
   // 「내 글 모음」 한 세트 보기용
@@ -372,5 +377,5 @@
     </article>`;
   }
 
-  DET.writing = { run, check, setHtml, pickEssay, templateStage, CRITERIA, TARGET };
+  DET.writing = { run, check, setHtml, pickEssay, templateStage, CRITERIA, TARGET, reviewPrompt, copyText, KIND, words };
 })();

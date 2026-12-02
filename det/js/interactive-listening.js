@@ -31,11 +31,11 @@
         if (si < 0) console.warn("IL: 빈칸 답이 상황 설명에 없음", x.key, q.a);
         return Object.assign({}, q, { si, full: `${q.pre} ${q.a}${q.post || "."}`.replace(/\s+([.,?!])/g, "$1") });
       });
-      return { id: x.key, lv: x.lv, kind: x.kind, them: x.them, meWho, themWho: x.them.sex, scen: x.scen, scenKo: x.scenKo, scenText, lc, talk: x.talk, end: x.end, sum: x.sum, topic: x.topic };
+      return { id: x.key, lv: x.lv, mock: !!x.mock, kind: x.kind, them: x.them, meWho, themWho: x.them.sex, scen: x.scen, scenKo: x.scenKo, scenText, lc, talk: x.talk, end: x.end, sum: x.sum, topic: x.topic };
     });
     return cache;
   }
-  const pick = (pid) => DET.sets.pickSet(pid, "il", items(), KEY);
+  const pick = (pid) => DET.sets.pickSet(pid, "il", items().filter((x) => !x.mock), KEY); // mock = 모의고사 전용(2026-12-02)
 
   // 대화 전체(요약 베끼기 확인·결과 화면 읽기용): [{ who: "them"|"me"|"scen", en, ko }]
   function transcript(it) {
@@ -70,8 +70,9 @@
   // 소리 막대(장식). playing이면 움직임
   const wave = (playing) => `<span class="wave ${playing ? "on" : ""}" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--h:${30 + ((i * 37) % 60)}%"></i>`).join("")}</span>`;
 
-  function run(root, { pid, onFinish, onQuit }) {
-    const it = pick(pid)[0];
+  // 모의고사(2026-12-02): item을 받아 안내 없이 바로 시작, 다시 풀기 없이 끝, onQ(열쇠, 이름)로 지금 문항을 알림. 돌려줌 { stop }
+  function run(root, { pid, onFinish, onQuit, item, mock = false, onQ }) {
+    const it = item || pick(pid)[0];
     const noVoice = ET.speech.missingEnglish() || !ET.speech.ok;
     const lcIn = it.lc.map(() => "");
     const lcRes = it.lc.map(() => null);
@@ -188,6 +189,7 @@
       if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
       const chat = root.querySelector(".il-chat");
       if (chat) chat.scrollTop = chat.scrollHeight;
+      if (onQ) { if (phase === "lc") onQ("lc", "Listen and Complete"); else if (phase === "lr") onQ("lr" + turn, `Listen and Respond ${turn + 1}`); else if (phase === "sum") onQ("sum", "Summarize the Conversation"); }
       const af = root.querySelector("[autofocus]");
       if (af) af.focus();
     }
@@ -265,7 +267,7 @@
       retry = [];
       it.lc.forEach((q, i) => { if (!lcRes[i].ok) retry.push({ kind: "lc", i }); });
       it.talk.forEach((t, i) => { if (!lrRes[i].ok) retry.push({ kind: "lr", i }); });
-      if (!retry.length) return finish(false);
+      if (!retry.length || mock) return finish(false);
       phase = "retry"; ri = 0; rShown = false; rInput = ""; rChoice = -1;
       screen();
     }
@@ -378,6 +380,8 @@
       else if (act === "next") nextRetry();
       else if (act === "quit") finish(true);
     });
+    if (mock) start();
+    return { stop: () => finish(true) };
   }
 
   // ── 결과 화면(2026-11-30): 대화 전체(두 목소리 🔊·⭐·번역) + 문항별 내 답·정답·근거 + 요약은 모범 답과 나란히·점검·자기평가 ──

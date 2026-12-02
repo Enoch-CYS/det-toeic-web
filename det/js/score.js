@@ -29,33 +29,34 @@
     return S().sessionsOf(pid).filter((s) => s.type === type && s.date >= since).slice(-10);
   }
 
-  function objective(pid, type) {
-    const ss = recentSessions(pid, type);
-    const lv = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
-    ss.forEach((s) => [1, 2, 3].forEach((l) => { if (s.lv && s.lv[l]) { lv[l][0] += s.lv[l][0]; lv[l][1] += s.lv[l][1]; } }));
-    const n = lv[1][0] + lv[2][0] + lv[3][0];
-    if (n < MIN_UNITS) return { type, est: null, n, need: MIN_UNITS - n };
+  // 난이도별 [푼 수, 맞힌 수]로 점수 어림(모의고사 한 회에도 씀, 2026-12-02). extra: { ms(RS 평균 반응), wpm(LT) }
+  function estimate(type, lv, { ms = null, wpm = null } = {}) {
     const a = {};
-    [1, 2, 3].forEach((l) => { a[l] = lv[l][0] ? lv[l][1] / lv[l][0] : null; });
+    [1, 2, 3].forEach((l) => { a[l] = lv[l] && lv[l][0] ? lv[l][1] / lv[l][0] : null; });
+    if (a[1] === null && a[2] === null && a[3] === null) return null;
     // 안 풀어 본 난이도는 이웃 난이도로 어림(어려움을 안 풀었으면 보통보다 30%p 낮게)
     if (a[3] === null) a[3] = Math.max(0, (a[2] !== null ? a[2] : a[1]) - 0.3);
     if (a[2] === null) a[2] = a[1] !== null ? Math.max(0, a[1] - 0.2) : Math.min(1, a[3] + 0.15);
     if (a[1] === null) a[1] = Math.min(1, a[2] + 0.1);
     let est = 60 + 25 * a[1] + 25 * a[2] + 40 * a[3];
     const notes = [];
-    if (type === "rs") {
-      const ms = mean(ss.map((s) => s.ms).filter(Boolean));
-      if (ms && ms > 3500) { est -= 5; notes.push(`평균 반응 ${(ms / 1000).toFixed(1)}초 — 3초 안팎으로`); }
-    }
-    if (type === "lt") {
-      const w = mean(ss.map((s) => s.wpm).filter(Boolean));
-      if (w && w < 30) { est -= 5; notes.push(`타자 속도 ${Math.round(w)} WPM — 40 WPM 목표`); }
-    }
-    return { type, est: clamp(est), n, acc: a, tried: { 1: lv[1][0], 2: lv[2][0], 3: lv[3][0] }, notes };
+    if (type === "rs" && ms && ms > 3500) { est -= 5; notes.push(`평균 반응 ${(ms / 1000).toFixed(1)}초 — 3초 안팎으로`); }
+    if (type === "lt" && wpm && wpm < 30) { est -= 5; notes.push(`타자 속도 ${Math.round(wpm)} WPM — 40 WPM 목표`); }
+    return { est: clamp(est), acc: a, notes };
   }
 
-  function writing(pid) {
-    const sets = S().writingOf(pid).slice(-5);
+  function objective(pid, type) {
+    const ss = recentSessions(pid, type);
+    const lv = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
+    ss.forEach((s) => [1, 2, 3].forEach((l) => { if (s.lv && s.lv[l]) { lv[l][0] += s.lv[l][0]; lv[l][1] += s.lv[l][1]; } }));
+    const n = lv[1][0] + lv[2][0] + lv[3][0];
+    if (n < MIN_UNITS) return { type, est: null, n, need: MIN_UNITS - n };
+    const r = estimate(type, lv, { ms: mean(ss.map((s) => s.ms).filter(Boolean)), wpm: mean(ss.map((s) => s.wpm).filter(Boolean)) });
+    return { type, est: r.est, n, acc: r.acc, tried: { 1: lv[1][0], 2: lv[2][0], 3: lv[3][0] }, notes: r.notes };
+  }
+
+  const writing = (pid) => writingEst(S().writingOf(pid).slice(-5));
+  function writingEst(sets) {
     if (!sets.length) return { est: null };
     const pick = (kind) => mean([].concat(...sets.map((x) => x.answers.filter((a) => a.kind === kind).map((a) => a.words))));
     const q1 = pick("q1") || 0, ph = pick("photo") || 0, q2 = pick("q2") || 0;
@@ -66,8 +67,8 @@
     return { est, q1, ph, q2, self };
   }
 
-  function speaking(pid) {
-    const sets = S().speakingOf(pid).slice(-5);
+  const speaking = (pid) => speakingEst(S().speakingOf(pid).slice(-5));
+  function speakingEst(sets) {
     const recs = [].concat(...sets.map((x) => x.items.filter((a) => a.rec)));
     if (!recs.length) return { est: null };
     const ratio = (arr) => { const l = arr.reduce((a, x) => a + x.limit, 0); return l ? arr.reduce((a, x) => a + x.rec.speakingMs, 0) / l : null; };
@@ -147,5 +148,5 @@
     return [w[0] - move, w[1], w[2] + move];
   }
 
-  DET.score = { target, summary, panelHtml, accFor, shiftMix };
+  DET.score = { target, summary, panelHtml, accFor, shiftMix, estimate, writingEst, speakingEst, round5up, clamp, NAMES };
 })();

@@ -1,0 +1,123 @@
+/* 실전 모의고사(2026-12-02) — 시험 중에는 실제 시험처럼 밝은 바탕·흰 카드·파란 CONTINUE(훈련 화면의 먹색 원칙에서 모의고사만 예외).
+   body.mock-on 일 때만 색 변수를 밝게 바꿔, 함께 쓰는 IR·IL·쓰기·말하기 모듈 화면도 같은 모양이 됩니다. 결과 화면은 평소 훈련 색. */
+body.mock-on {
+  --bg: #eef0f3; --line: #d3d8de; --line-strong: #9aa3ad; --text: #1d2329; --muted: #5b6672;
+  --accent: #1c63d6; --ok: #17803d; --fix: #c2410c; color-scheme: light;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+}
+html:has(body.mock-on) { background: #eef0f3; }
+body.mock-on .topbar { display: none; }
+body.mock-on .wrap { max-width: 1080px; }
+
+/* 시험 틀 */
+.mk-exam { max-width: 1000px; margin: 0 auto; padding: .4rem 0 3rem; }
+.mk-top { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 0 0 .8rem; font-size: .9rem; color: var(--muted); }
+.mk-top .grow { flex: 1; }
+.mk-sec { font-weight: 700; color: var(--text); }
+.mk-flag, .mk-quit { min-height: 44px; padding: .3rem .9rem; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--text); font: inherit; cursor: pointer; }
+.mk-flag:disabled { opacity: .45; cursor: default; }
+.mk-flag.on { border: 2px solid #b45309; color: #b45309; font-weight: 700; }
+.mk-quit { border-color: transparent; background: transparent; color: var(--muted); }
+.mk-quit:hover { border-color: var(--line-strong); }
+.mk-flag kbd { color: inherit; }
+
+.mk-card { background: #fff; border: 1px solid #c9ced4; border-radius: 14px; padding: 1.5rem 2rem 1.3rem; min-height: 440px; display: flex; flex-direction: column; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); color: #1d2329; }
+.mk-clock { margin: 0; font-family: var(--font-en); color: #333; }
+.mk-clock b { font-size: 1.3rem; font-weight: 600; }
+.mk-clock b.low { color: #c2410c; }
+.mk-title { text-align: center; font-family: var(--font-en); font-weight: 700; font-size: 1.4rem; margin: .9rem 0 1.4rem; }
+.mk-sub { text-align: center; color: #4a535c; font-family: var(--font-en); margin: .2rem 0 1rem; }
+.mk-foot { margin-top: auto; display: flex; justify-content: flex-end; align-items: center; gap: 1rem; padding-top: 1.2rem; }
+.mk-continue { min-height: 48px; padding: .5rem 1.6rem; border: 0; border-radius: 8px; background: #1c63d6; color: #fff; font: 700 1rem var(--font-en); letter-spacing: .05em; cursor: pointer; }
+.mk-continue:hover { background: #1650b0; }
+.mk-continue:disabled { background: #8b9199; cursor: default; }
+.mk-continue:focus-visible, .mk-yn button:focus-visible, .mk-speaker:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+/* 섹션 첫 화면 */
+.mk-secintro { text-align: center; margin: auto 0; padding: 1rem 0; }
+.mk-secintro h1 { font-family: var(--font-en); font-size: 2.1rem; margin: .3rem 0; }
+.mk-secno { margin: 0; font: 700 .85rem var(--font-en); letter-spacing: .12em; color: #1c63d6; }
+.mk-meta { display: flex; justify-content: center; gap: 3rem; margin-top: 1.6rem; }
+.mk-meta small { display: block; font: 700 .75rem var(--font-en); letter-spacing: .08em; color: #5b6672; }
+.mk-meta b { font: 700 1.3rem var(--font-en); }
+
+/* Read and Select */
+.mk-word { text-align: center; font: 800 3.2rem var(--font-en); margin: 1rem 0 2rem; letter-spacing: .01em; }
+.mk-yn { display: flex; justify-content: center; gap: 1.2rem; }
+.mk-yn button { width: 150px; height: 112px; border: 1px solid #b8bec5; border-radius: 8px; background: #fff; color: #1d2329; font: 700 1.2rem var(--font-en); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; }
+.mk-yn button:hover { border-color: #1c63d6; }
+.mk-yn .ic { color: #1c4fa0; font-size: 2rem; line-height: 1; }
+.mk-yn small { color: #7a838c; font-weight: 400; font-size: .72rem; }
+
+/* 글자 칸(FB·RC) */
+.mk-sent { font: 1.25rem/2.6 var(--font-en); margin: 1rem 0; }
+.mk-gap { display: inline-flex; vertical-align: middle; margin: 0 .12rem; cursor: text; }
+.mk-gap .bx { display: inline-flex; width: 1.45em; height: 1.8em; align-items: center; justify-content: center; border: 1px solid #9aa3ad; margin-left: -1px; font: 1em var(--font-en); line-height: 1; background: #fff; color: #1d2329; }
+.mk-gap .bx.cur { border: 2px solid #1c63d6; position: relative; z-index: 1; }
+.mk-rc-box { border: 1px solid #b8bec5; border-radius: 6px; padding: 1rem 1.4rem; }
+.mk-rc-box h3 { text-align: center; font-family: var(--font-en); margin: 0 0 .4rem; }
+.mk-rc { font: 1.05rem/2.3 var(--font-en); margin: 0; }
+.mk-rc .bx { width: 1.3em; height: 1.65em; }
+
+/* Listen and Type */
+.mk-speaker { width: 112px; height: 112px; border-radius: 14px; border: 0; background: #1c63d6; color: #fff; font-size: 3rem; cursor: pointer; display: block; margin: .3rem auto .4rem; }
+.mk-speaker:disabled { background: #93b2e6; cursor: default; }
+.mk-replays { text-align: center; font: 700 .95rem var(--font-en); color: #1c4fa0; letter-spacing: .03em; margin: 0 0 1rem; }
+.mk-resp { width: 100%; min-height: 110px; border: 1px solid #b8bec5; border-radius: 8px; padding: .8rem 1rem; font: 1.1rem/1.6 var(--font-en); color: #1d2329; background: #fff; resize: vertical; }
+.mk-resp.tall { min-height: 260px; }
+.mk-resp:focus { outline: 2px solid #1c63d6; border-color: #1c63d6; }
+
+/* Sample */
+.mk-topic { border: 1px solid #b8bec5; border-radius: 8px; padding: 1rem 1.3rem; font: 1.12rem/1.7 var(--font-en); max-width: 700px; margin: .5rem auto; }
+.mk-q { font: 1.1rem/1.7 var(--font-en); margin: 0 0 .8rem; }
+.mk-meter { max-width: 520px; margin: 1.4rem auto .6rem; }
+
+/* 준비 */
+.mk-prep h1 { text-align: center; margin: .3rem 0; }
+.mk-prep .mk-secno { text-align: center; }
+.mk-check, .mk-rules { max-width: 720px; margin: .6rem auto; }
+.mk-check { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.mk-check label { display: flex; gap: .8rem; align-items: flex-start; padding: .55rem .9rem; border: 1px solid #d3d8de; border-radius: 8px; cursor: pointer; min-height: 44px; }
+.mk-check input { width: 22px; height: 22px; margin-top: .2rem; flex: none; }
+.mk-check small { display: block; color: #5b6672; }
+.mk-rules li { margin: .3rem 0; }
+
+/* 함께 쓰는 모듈 화면(IR·IL·쓰기·말하기)을 시험 카드처럼 */
+body.mock-on .mk-stage > .drill { background: #fff; border: 1px solid #c9ced4; border-radius: 14px; padding: 1.3rem 1.6rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+body.mock-on .mk-stage [data-act="quit"] { display: none; }
+body.mock-on .mk-stage .tpl { display: none; }
+body.mock-on .mk-stage .write-grid { grid-template-columns: 1fr; }
+body.mock-on .mk-stage .btn.primary { background: #1c63d6; border-color: #1c63d6; color: #fff; }
+body.mock-on .mk-stage .btn.primary:disabled { background: #8b9199; border-color: #8b9199; }
+body.mock-on .wphoto { background: #fff; }
+body.mock-on select, body.mock-on textarea, body.mock-on input { background: #fff; color: #1d2329; }
+
+/* 결과 화면(평소 훈련 색) */
+.mk-rx { padding-left: 1.2rem; }
+.mk-rx li { margin: .5rem 0; }
+.mk-rx p { margin: .2rem 0 0; }
+.ok-t { color: var(--ok); }
+.fix-t { color: var(--fix); }
+.mk-list, .mk-hist { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.mk-list td, .mk-hist td, .mk-hist th { padding: .35rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.mk-list tr.grp th { text-align: left; padding: .9rem .5rem .3rem; color: var(--accent); font-size: .85rem; letter-spacing: .04em; border-bottom: 1px solid var(--line-strong); }
+.mk-list td.mk { width: 2rem; text-align: center; font-weight: 700; }
+.mk-list tr.ok td.mk { color: var(--ok); }
+.mk-list tr.fix td.mk { color: var(--fix); }
+.mk-list tr.part td.mk { color: #e7c35a; }
+.mk-list tr.self td.mk { color: var(--muted); }
+.mk-list td.lb { font-family: var(--font-en); }
+.mk-list td.nt { color: var(--muted); white-space: nowrap; font-size: .85rem; }
+.mk-list td.ac { text-align: right; white-space: nowrap; }
+.qflag { min-width: 44px; min-height: 40px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: var(--muted); font: 700 1rem var(--font-en); cursor: pointer; }
+.qflag.on { border: 2px solid var(--fix); color: var(--fix); }
+.mk-rev { margin-bottom: 1rem; }
+.mk-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .8rem; margin-bottom: 1.4rem; }
+.mk-secbtn { text-align: left; min-height: 88px; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: transparent; color: var(--text); font: inherit; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: .7rem; align-content: start; }
+.mk-secbtn:hover { border-color: var(--accent); }
+.mk-secbtn .no { grid-row: span 2; color: var(--accent); font-weight: 800; font-size: 1.2rem; }
+.mk-secbtn small { display: block; }
+.chart .mk-line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.chart .mk-dot { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
+.chart .tl, .chart .ax { fill: var(--muted); font-size: 12px; }
+@media (max-width: 700px) { .mk-card { padding: 1.1rem 1rem; } .mk-word { font-size: 2.4rem; } .mk-yn button { width: 130px; } }

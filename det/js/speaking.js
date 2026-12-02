@@ -107,7 +107,8 @@
   }
 
   // ── 한 세트 진행 ──
-  function run(root, { pid, transcribe, onDone, onQuit }) {
+  // 모의고사(2026-12-02): mock이면 안내 없이 바로 시작(마이크 확인은 모의고사 준비에서), 점검 화면 없이 저장 후 onDone(set). 돌려줌 { stop }
+  function run(root, { pid, transcribe, onDone, onQuit, mock = false, onQ }) {
     const photo = pickPhoto(pid);
     const rts = pickRts(pid);
     const topics = pickTopics(pid);
@@ -161,6 +162,7 @@
       if (phase === "await") ctrl = `<div class="row between"><p class="hint left warn" data-role="tip">질문이 끝났어요. [녹음 시작]을 눌러야 답이 기록돼요!</p><button class="btn primary big pulse-btn" data-act="recnow">🎙 녹음 시작</button></div>`;
       if (phase === "rec") ctrl = `<div class="meter"><i data-role="meter"></i></div>
         <div class="row between"><p class="hint left" data-role="tip">🔴 녹음 중 — 끝까지 이어 말하세요</p><button class="btn" data-act="recstop">다 말했어요</button></div>`;
+      if (onQ) onQ("s" + si, st.label);
       root.innerHTML = `<section class="drill sp">
         <header class="drill-head"><span class="eyebrow">${esc(st.label)}</span><span class="count" data-role="clock"></span><button class="btn ghost small" data-act="quit">그만하기</button></header>
         <div class="timebar ${phase === "prep" || phase === "rec" ? "" : "off"}" aria-hidden="true"><i></i></div>
@@ -253,6 +255,7 @@
       const set = { id: uid(), date: today(), at: new Date().toISOString(), transcribe: !!transcribe,
         items: items.map((a) => { const c = Object.assign({}, a); if (c.rec) { c.rec = Object.assign({}, c.rec); delete c.rec.blob; } return c; }), self: null };
       DET.store.addSpeaking(pid, set);
+      if (mock) { ended = true; return onDone(set); } // 모의고사: 점검은 결과 화면에서
       const blobs = {}; // 점검 화면에서 쓸 녹음 주소
       for (const a of items) {
         let blob = a.rec && a.rec.blob;
@@ -324,8 +327,8 @@
       };
     }
 
-    async function quit() {
-      if (!(await confirmBox("말하기를 그만둘까요?", "이번 세트의 점검 기록은 저장되지 않아요(이미 녹음한 파일은 보관함에 남아요).", "그만두기"))) return;
+    async function quit(force) {
+      if (force !== true && !(await confirmBox("말하기를 그만둘까요?", "이번 세트의 점검 기록은 저장되지 않아요(이미 녹음한 파일은 보관함에 남아요).", "그만두기"))) return;
       ended = true; stop(); ET.speech.stop();
       if (session) { try { await session.stop(); } catch (e) { /* 무시 */ } }
       ET.recorder.release();
@@ -361,6 +364,8 @@
       } else if (act === "peek") { peek = true; const keep = phase; screen(); phase = keep; }
       else if (act === "quit") quit();
     });
+    if (mock) begin();
+    return { stop: () => quit(true) };
   }
 
   function setHtml(set) {
@@ -370,5 +375,5 @@
       <p class="mini">말한 시간: ${esc(spoke || "녹음 없음")}</p></article>`;
   }
 
-  DET.speaking = { run, setHtml, CRITERIA, photoPool };
+  DET.speaking = { run, setHtml, CRITERIA, photoPool, metrics, reviewPrompt, copyText };
 })();

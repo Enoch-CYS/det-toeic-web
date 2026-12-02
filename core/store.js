@@ -30,7 +30,7 @@
       catch (e) { ET.ui && ET.ui.toast("저장하지 못했어요. 저장 공간이 부족하거나 막혀 있어요."); return false; }
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks"];
 
     return {
       // ── 관리자 ──
@@ -151,6 +151,18 @@
       // ── 기출 단어(2026-12-01): { items: { "w:tenant": {seen, right, wrong, last, stage, due, mastered} }, days: { 날짜: {n, ok} }, recent: [{date, n, ok}] } ──
       examWordsOf(pid) { const w = read(`examwords.${pid}`, null) || {}; return { items: w.items || {}, days: w.days || {}, recent: w.recent || [] }; },
       saveExamWords(pid, ew) { return write(`examwords.${pid}`, ew); },
+
+      // ── 실전 모의고사(2026-12-02): 회차마다 { id, date, at, mode, secs, est, flags, results(문항은 id로), … } (최근 30회) ──
+      mocksOf(pid) { return read(`mocks.${pid}`, []); },
+      addMock(pid, entry) {
+        const list = this.mocksOf(pid);
+        list.push(entry);
+        return write(`mocks.${pid}`, list.slice(-30));
+      },
+      updateMock(pid, id, patch) {
+        const list = this.mocksOf(pid).map((m) => (m.id === id ? Object.assign({}, m, patch) : m));
+        return write(`mocks.${pid}`, list);
+      },
 
       // ── 백업 ──
       exportAll() {

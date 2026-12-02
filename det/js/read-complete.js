@@ -343,7 +343,7 @@
   }
 
   // 결과 화면이 그려진 뒤(app.js가 부름): 문단 전체를 한 번 자동으로 읽고, 읽는 문장을 표시합니다.
-  function afterReview(root, result) {
+  function afterReview(root, result, { auto = true } = {}) { // auto=false: 자동 읽기 없이(모의고사 결과, 2026-12-02)
     const box = root.querySelector(".rc-review");
     if (!box) return;
     const queue = [];
@@ -375,7 +375,7 @@
         b.textContent = hide ? "번역 보이기" : "번역 숨기기";
       }
     });
-    if (ET.speech.ok && !ET.speech.missingEnglish()) setTimeout(() => { if (box.isConnected) play(0); }, 500);
+    if (auto && ET.speech.ok && !ET.speech.missingEnglish()) setTimeout(() => { if (box.isConnected) play(0); }, 500);
     else stop();
   }
 
