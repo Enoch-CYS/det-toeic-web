@@ -125,11 +125,35 @@
     </section>`;
   }
 
+  // ── 해설 한 덩어리(문제 뒤 피드백·결과 화면 공통, 2026-12-03 사용자 요청) ──
+  //  모든 문항에 영어 문장(보통 글씨) + 🔊 + 한글 해석. 정답 문장도 같은 모양.
+  const say = (t, who) => ET.speech.btn(t, "🔊", "읽어 주기", "ib", who || "");
+  const sentLine = (en, ko, who, label) => `<p class="q-line">${label ? `<span class="q-tag">${label}</span>` : ""}${say(en, who)} <span class="en">${esc(en)}</span>${ko ? `<span class="ko">${esc(ko)}</span>` : ""}</p>`;
+  function explain(x) {
+    const it = x.it;
+    if (x.kind === "rs") {
+      if (it.real) return `<p class="q-word-line"><b>${esc(it.w)}</b> ${say(it.w)} <span class="ko">진짜 · ${esc(it.pos ? it.pos + " " : "")}${esc(it.ko)}</span></p>${it.ex ? sentLine(it.ex, it.exKo) : ""}`;
+      if (it.like) return `<p class="q-word-line"><s>${esc(it.w)}</s> → <b class="good">${esc(it.like)}</b> ${say(it.like)} <span class="ko">가짜 · 바른 ${it.kind === "form" ? "꼴" : "철자"}${it.likeKo ? ` — ${esc(it.likeKo)}` : ""}</span></p>${it.why ? `<p class="q-why">${esc(it.why)}</p>` : ""}`;
+      return `<p class="q-word-line"><s>${esc(it.w)}</s> <span class="ko">가짜 — 영어에 없는 단어</span></p>${it.why ? `<p class="q-why">${esc(it.why)}</p>` : ""}`;
+    }
+    if (x.kind === "fb") return `<p class="q-word-line"><b>${esc(it.word)}</b> ${say(it.word)} <span class="ko">${esc(it.ko || "")}</span></p>${sentLine(it.before + it.word + it.after, it.tr)}`;
+    if (x.kind === "ew") return `<p class="q-word-line"><b>${esc(it.w)}</b> ${say(it.w)} <span class="ko">${esc(it.ko)}</span></p>${sentLine(it.plain, it.exKo)}`;
+    const { set, tk } = x.q;
+    return sentLine(tk.t, tk.ko, set.themWho, "상대") + sentLine(tk.opts[0], tk.oko, set.meWho || "", "정답");
+  }
+  // 피드백에서 저절로 읽을 글(fb·ew = 문장, rs 진짜 = 단어, il = 정답 대답)
+  function autoText(x) {
+    if (x.kind === "fb") return [x.it.before + x.it.word + x.it.after];
+    if (x.kind === "ew") return [x.it.plain];
+    if (x.kind === "il") return [x.q.tk.opts[0], x.q.set.meWho || ""];
+    return null;
+  }
+
   // ── 진행 ──
   function run(root, { pid, save, onHome, onAgain }) {
     const list = build(pid);
     const done = [];
-    let idx = -1, phase = "ask", startAt = 0, timer = null, raf = null, advT = null, tries = 0, firstWrong = null, ended = false;
+    let idx = -1, phase = "ask", startAt = 0, timer = null, raf = null, advT = null, tries = 0, firstWrong = null, ended = false, auto = false;
     const cur = () => list[idx];
     const noVoice = () => ET.speech.missingEnglish() || !ET.speech.ok;
 
@@ -182,16 +206,10 @@
     }
 
     function feedback(x, d) {
-      let ex = "";
-      if (x.kind === "rs") {
-        const it = x.it;
-        ex = it.real ? `<b>${esc(it.w)}</b> = ${esc(it.ko)}` : it.like ? `가짜 — 바른 ${it.kind === "form" ? "꼴" : "철자"}: <b class="good">${esc(it.like)}</b>${it.likeKo ? ` (${esc(it.likeKo)})` : ""}` : "가짜 — 영어에 없는 단어";
-      } else if (x.kind === "fb") ex = `<b>${esc(x.it.word)}</b>${x.it.ko ? ` · ${esc(x.it.ko)}` : ""}${x.it.tr ? `<br><small>${esc(x.it.tr)}</small>` : ""}`;
-      else if (x.kind === "ew") ex = `<b>${esc(x.it.w)}</b> ${esc(x.it.ko)}<br><small>${esc(x.it.exKo)}</small>`;
-      else ex = `<small>상대의 말:</small> ${esc(x.q.tk.t)}<br><small>${esc(x.q.tk.ko || "")}</small>`;
+      const ex = explain(x);
       const good = ["좋아요!", "정확해요!", "바로 그거예요!", "잘했어요!"][Math.floor(Math.random() * 4)];
       const title = d.ok ? `✓ ${good}` : d.retryOk ? "✓ 두 번째에 맞혔어요 — 복습에 넣었어요" : d.timeout ? "시간이 지났어요 — 복습에 넣었어요" : "괜찮아요 — 복습에 넣었어요";
-      return `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}" aria-live="polite"><p class="t">${title}</p><p class="ex">${ex}</p>
+      return `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}" aria-live="polite"><p class="t">${title}</p><div class="ex">${ex}</div>
         <button class="btn primary big q-next" data-q="next">${idx + 1 >= list.length ? "결과 보기" : "다음"} <kbd>Enter</kbd></button></div>`;
     }
     function hint(x) {
@@ -201,7 +219,7 @@
     }
 
     function show() {
-      clearTimers();
+      clearTimers(); ET.speech.stop(); auto = false;
       idx++;
       if (idx >= list.length) return finish(false);
       phase = "ask"; tries = 0; firstWrong = null;
@@ -276,11 +294,14 @@
       paintHead();
       root.querySelector(".q-after").innerHTML = feedback(cur(), d);
       const x = cur();
-      if (x.kind === "fb") ET.speech.say(x.it.before + x.it.word + x.it.after);
-      else if (x.kind === "ew") ET.speech.say(x.it.plain);
-      // 처음에 맞히면 잠깐 보여 주고 저절로 다음(누르면 바로). 틀리면 해설을 읽도록 기다림
-      if (d.ok) advT = setTimeout(show, x.kind === "rs" ? 900 : 1800);
-      else { const n = root.querySelector(".q-next"); if (n) n.focus({ preventScroll: true }); }
+      // 처음에 맞히면 해설을 다 읽어 준 뒤(+ 잠깐 쉼) 저절로 다음 — 읽는 도중에 넘어가지 않게(2026-12-03 사용자 요청).
+      // 누르면 바로 넘어가고, 🔊를 누르면 저절로 넘어가기를 멈춤. 틀리면 해설을 읽도록 기다림.
+      const said = autoText(x);
+      const go = () => { if (!ended && cur() === x && phase === "shown" && auto) advT = setTimeout(() => { if (!ended && cur() === x && auto) show(); }, d.ok ? 1200 : 0); };
+      auto = d.ok;
+      if (said && !noVoice()) ET.speech.say(said[0], { who: said[1] || undefined, onend: go });
+      else if (d.ok) advT = setTimeout(show, x.kind === "rs" ? 1500 : 3500);
+      if (!d.ok) { const n = root.querySelector(".q-next"); if (n) n.focus({ preventScroll: true }); }
     }
 
     function finish(quit) {
@@ -298,12 +319,7 @@
       const pr = ET.praise.pick({ acc, ms: entry.ms }, prev && { acc: pct(prev.ok, prev.n), ms: prev.ms }, "5분 빠른 한 판");
       const sm = summary(pid);
       const wrong = answered.filter((d) => !d.ok);
-      const line = (d) => {
-        if (d.kind === "rs") return `<li class="fix"><b>${esc(d.it.w)}</b> — ${d.it.real ? `진짜 · ${esc(d.it.ko)}` : `가짜${d.it.like ? ` · 바른 ${d.it.kind === "form" ? "꼴" : "철자"} ${esc(d.it.like)}` : ""}`}</li>`;
-        if (d.kind === "fb") return `<li class="fix"><b>${esc(d.it.word)}</b> ${ET.speech.btn(d.it.before + d.it.word + d.it.after)} — ${esc(d.it.before)}<u>${esc(d.it.word)}</u>${esc(d.it.after)}</li>`;
-        if (d.kind === "ew") return `<li class="fix"><b>${esc(d.it.w)}</b> ${esc(d.it.ko)} ${ET.speech.btn(d.it.plain)}<br><small>${esc(d.it.plain)}</small></li>`;
-        return `<li class="fix">${ET.speech.btn(d.q.tk.t, "🔊", "읽어 주기", "ib", d.q.set.themWho)} ${esc(d.q.tk.t)}<br><small>→ ${esc(d.q.tk.opts[0])}</small></li>`;
-      };
+      const line = (d) => `<li class="fix q-ex">${explain(d)}</li>`;
       const part = (k) => entry.parts[k] ? `<div class="score"><b>${entry.parts[k][1]}<small>/${entry.parts[k][0]}</small></b><span>${NAME[k]}</span></div>` : "";
       root.innerHTML = `<section class="quick done">
         <section class="panel center-text">
@@ -339,6 +355,7 @@
     document.addEventListener("keydown", onKey);
 
     root.addEventListener("click", (e) => {
+      if (e.target.closest("[data-say]")) { auto = false; clearTimeout(advT); return; } // 🔊 = 더 듣고 싶음 → 저절로 넘어가지 않음
       const b = e.target.closest("[data-q]");
       if (!b) { if (phase === "shown" && e.target.closest(".q-card")) show(); return; }
       const a = b.dataset.q;

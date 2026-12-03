@@ -51,6 +51,15 @@ html.dev-phone .q-opt { min-height: 56px; }
 .q-fb.is-ok .t { color: var(--ok); }
 .q-fb.is-fix .t { color: var(--fix); }
 .q-fb .ex { margin: .3rem 0 .6rem; overflow-wrap: anywhere; }
+/* 해설 한 덩어리(피드백·결과 공통, 2026-12-03): 영어 문장은 보통 글씨, 해석은 그 아래 한 줄 */
+.q-word-line, .q-line, .q-why { margin: .35rem 0; line-height: 1.55; }
+.q-word-line b, .q-word-line s { font-family: var(--font-en); font-size: 1.12rem; }
+.q-word-line .ko { margin-left: .3rem; }
+.q-line .en { font-family: var(--font-en); font-size: 1.05rem; }
+.q-line .ko, .q-why { display: block; color: var(--muted); font-size: .98rem; margin-top: .15rem; }
+.q-line .ib, .q-word-line .ib { margin-right: .35rem; }
+.q-tag { display: inline-block; font-size: .85rem; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-right: .4rem; vertical-align: middle; }
+.q-review li.q-ex { padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .q-fb .ex b.good { color: var(--ok); }
 .q-next { width: 100%; justify-content: center; }
 .q-big { font-family: var(--font-en); font-size: 3.4rem; font-weight: 700; line-height: 1.1; margin: .4rem 0 .8rem; }
