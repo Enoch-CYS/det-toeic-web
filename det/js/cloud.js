@@ -147,6 +147,15 @@
     if (res && res.ok) toast("기록을 합쳤어요.");
     if (done) done();
   }
+  // 사용자를 새로 만든 직후: 온라인 계정도 만들지 묻기(2026-12-07) — 「사용자」와 「온라인 계정」이 따로라 헷갈리지 않게
+  async function offerJoin(pid, done) {
+    if (!sync.ready || sync.link(pid)) return done();
+    const yes = await confirmBox("온라인 계정도 만들까요?",
+      "만들어 두면 컴퓨터·핸드폰의 기록이 저절로 합쳐지고, 다른 기기에서 「☁ 온라인 계정 불러오기」로 이어서 할 수 있어요. 선생님께 받은 가입 코드가 필요해요. 나중에 설정 → 온라인 기록에서 해도 돼요.",
+      "지금 가입하기");
+    if (yes) await joinFlow(pid);
+    done();
+  }
   // 새 기기: 온라인 계정을 불러와 이 기기 사용자로 만들기(같은 닉네임이 있으면 그 사용자와 합침)
   async function loadAccount(onDone) {
     const v = await modal({ title: "온라인 계정 불러오기", message: "다른 기기에서 쓰던 닉네임과 PIN을 넣으면 그 기록을 이 기기로 가져와요.", ok: "불러오기", fields: [
@@ -155,6 +164,9 @@
     ] });
     if (!v) return;
     const r = await call(() => sync.login(null, { nickname: v[0], pin: v[1] }));
+    // 계정이 없을 때 = 대개 다른 기기에서 「사용자」만 만들고 온라인 가입은 안 한 경우(2026-12-07 사용자 피드백)
+    if (r.error === "no_account") return modal({ title: "온라인 계정이 아직 없어요", cancel: "",
+      message: `「${v[0]}」 이름의 온라인 계정이 없어요. 다른 기기에서 사용자만 만들고, 온라인 가입은 아직 안 했을 수 있어요. 처음 공부한 기기에서 그 사용자로 들어가 설정 → 온라인 기록 → 「처음이에요 — 가입하기」를 먼저 해 주세요. 그다음 이 기기에서 다시 불러오면 기록이 함께 와요.` });
     if (r.error) return toast(r.error === "wrong_pin" ? `${ERR.wrong_pin} (${r.left}번 더 틀리면 10분 잠겨요)` : errMsg(r));
     const n = r.nickname.trim().toLowerCase();
     let p = S.profiles().find((x) => x.nickname.trim().toLowerCase() === n && (!sync.link(x.id) || sync.link(x.id).id === r.id));
@@ -332,7 +344,7 @@
   }
 
   DET.cloud = {
-    sync, ready: sync.ready, badge, enter, panel, actions, loadAccount,
+    sync, ready: sync.ready, badge, enter, panel, actions, loadAccount, offerJoin,
     forget: (pid) => sync.unlink(pid),
     onChanged: (fn) => { onChanged = fn; },
     teacher: { mount: teacherMount },

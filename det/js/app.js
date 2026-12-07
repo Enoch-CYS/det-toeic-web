@@ -216,8 +216,9 @@
     ] });
     if (!v || !v[0]) return;
     if (S.nicknameTaken(v[0])) return toast("이미 있는 닉네임이에요.");
-    S.addProfile({ nickname: v[0], avatar: v[1] || first });
+    const np = S.addProfile({ nickname: v[0], avatar: v[1] || first });
     toast(`「${v[0]}」 님을 더했어요.`);
+    if (DET.cloud && DET.cloud.ready && np && np.id) return DET.cloud.offerJoin(np.id, back);
     back();
   }
 
