@@ -1,0 +1,333 @@
+// Ascend TOEIC 앱 뼈대(2026-12-07) — 사용자 고르기 → 아래 탭(홈·학습·복습·기록) + 설정
+//  · 사용자(닉네임·아바타·관리자 PIN)는 DET와 함께 씀: 저장 칸 "det."의 profiles·admin을 읽음(DET 기록은 건드리지 않음)
+//  · 토익 기록·설정은 저장 칸 "toeic."(마지막 사용자 last, settings.target[pid] = 목표 점수)
+//  · 홈 = 예상 점수(진단은 다음 단계) + 파트별 7일 막대 + 오늘의 학습 Reading·Listening 10문제(풀이는 js/drill.js)
+//  · 책 내용은 TOEIC.books(IndexedDB)에만. 화면에 책 문장을 미리 보여 주지 않음(풀이 화면에서만)
+(function () {
+  const { esc, toast, modal, confirmBox, askPin } = ET.ui;
+  const U = (TOEIC.users = ET.createStore("det.", "det-trainer"));   // DET와 함께 쓰는 사용자
+  const S = (TOEIC.store = ET.createStore("toeic.", "ascend-toeic")); // 토익 기록
+  const B = TOEIC.books, D = TOEIC.drill;
+  const app = document.getElementById("app");
+  const GOAL = 800, GOALS = [600, 650, 700, 750, 800, 850, 900, 950];
+  const PARTS = [
+    { part: 5, name: "Part 5", sub: "단문 빈칸 채우기", unit: "문항" },
+    { part: 2, name: "Part 2", sub: "질의응답(듣기)", unit: "문항" }
+  ];
+  let pid = null, actions = {}, books = [];
+
+  // ── 공통 ──
+  function view(html, acts = {}) {
+    app.innerHTML = html;
+    actions = acts;
+    window.scrollTo(0, 0);
+  }
+  app.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b && actions[b.dataset.act]) actions[b.dataset.act](b, e);
+  });
+  const target = () => ((S.settings().target || {})[pid]) || GOAL;
+  const fmtMB = (b) => (b / 1048576).toFixed(1) + "MB";
+  const nav = { home: () => home(), study: () => study(), review: () => review(), stats: () => stats(), settings: () => settings(), switch: () => profiles() };
+
+  function shell(active, body, acts = {}) {
+    const p = U.profile(pid);
+    const tab = (k, icon, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}" aria-label="${label}"><span class="ti">${icon}</span>${label}</button>`;
+    view(`
+      <header class="topbar">
+        <span class="brand-row"><a class="home-link" href="../index.html?stay=1" title="Ascend 입구(DET·TOEIC)">⌂<span class="pc-only">Ascend</span></a>
+          <button class="brand" data-act="home"><span class="pc-only">Ascend </span>TOEIC <small>목표 ${target()}</small></button></span>
+        <span class="top-right">
+          <button class="tab gear ${active === "settings" ? "on" : ""}" data-act="settings" aria-label="설정">⚙<span class="pc-only"> 설정</span></button>
+          <button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button>
+        </span>
+        <nav class="tabs">${tab("home", "⌂", "홈")}${tab("study", "✎", "학습")}${tab("review", "↻", "복습")}${tab("stats", "▤", "기록")}</nav>
+      </header>
+      <main class="wrap">${body}</main>`, Object.assign({}, nav, acts));
+  }
+
+  // ── 사용자 ──
+  function start() {
+    if (!U.isSetup()) return firstRun();
+    profiles();
+  }
+  function firstRun() {
+    view(`
+      <section class="panel narrow">
+        <p class="eyebrow">Ascend TOEIC</p>
+        <h1>처음 오셨네요</h1>
+        <p>Ascend TOEIC은 <b>Ascend DET와 같은 사용자</b>(닉네임·관리자 PIN)를 함께 씁니다.</p>
+        <p class="muted">이 기기에서 Ascend DET를 열어 처음 설정(관리자 또는 학생)을 마친 뒤 다시 와 주세요.</p>
+        <div class="row"><a class="btn primary big" href="../det/index.html">Ascend DET에서 사용자 만들기</a></div>
+      </section>`);
+  }
+  function profiles() {
+    const list = U.profiles();
+    view(`
+      <section class="panel narrow">
+        <p class="eyebrow">Ascend TOEIC · 목표 ${GOAL}</p>
+        <h1>누가 공부하나요?</h1>
+        <div class="people">
+          ${list.map((p) => `<button class="person" data-act="pick" data-id="${esc(p.id)}"><span class="av-lg">${esc(p.avatar)}</span>${esc(p.nickname)}${p.role === "admin" ? "<small>관리자</small>" : ""}</button>`).join("")}
+        </div>
+        <p class="muted mini">사용자 더하기·바꾸기는 Ascend DET의 설정에서 합니다(두 시험이 함께 씀).</p>
+        <div class="row"><a class="btn" href="../index.html?stay=1">⌂ Ascend 입구</a></div>
+      </section>`, { pick: (b) => unlock(b.dataset.id) });
+  }
+  async function unlock(id) {
+    const p = U.profile(id);
+    if (!p) return profiles();
+    if (p.role === "admin") {
+      const v = await askPin();
+      if (v == null) return;
+      if (!(await U.checkPin(v))) return toast("관리자 PIN이 맞지 않아요.");
+    }
+    pid = id;
+    S.setLastProfile(id);
+    home();
+  }
+  // 관리자가 있는 기기에서는 책 넣기·지우기에 관리자 PIN(아이 혼자 쓰는 기기는 관리자가 없을 수 있음)
+  async function adminOk(message) {
+    if (!U.hasAdmin() || (U.profile(pid) || {}).role === "admin") return true;
+    const v = await askPin(message);
+    if (v == null) return false;
+    if (await U.checkPin(v)) return true;
+    toast("관리자 PIN이 맞지 않아요.");
+    return false;
+  }
+
+  // ── 홈(핸드폰 첫 화면) ──
+  // 최근 7일 파트별 정답률(하루 통계 days.<pid>의 p5·p2)
+  function week(part) {
+    const days = S.daysOf(pid), from = ET.ui.addDays(ET.ui.today(), -6);
+    let n = 0, ok = 0;
+    Object.keys(days).forEach((d) => { const r = d >= from && days[d]["p" + part]; if (r) { n += r.n; ok += r.ok; } });
+    return { n, ok, acc: ET.ui.pct(ok, n) };
+  }
+  const doneToday = (type) => S.sessionsOf(pid).some((s) => s.date === ET.ui.today() && s.mode === "today" && s.type === type);
+
+  async function home() {
+    books = await B.list().catch(() => []);
+    const has = books.length > 0;
+    const bars = PARTS.map((P) => {
+      const w = week(P.part);
+      return `
+      <div class="pbar">
+        <div class="pbar-top"><b>${P.name}</b> <span class="muted">${P.sub}</span><span class="pbar-val muted">${w.n ? `최근 7일 ${w.acc}% · ${w.n}문항` : "기록 없음"}</span></div>
+        <div class="bar"><i style="width:${w.acc}%"></i></div>
+      </div>`;
+    }).join("");
+    const go = (k, icon) => {
+      const sec = D.SECTION[k], type = sec.parts.join("+"), fin = doneToday(type);
+      return `<button class="btn go-btn ${fin ? "done" : ""}" data-act="today" data-k="${k}"><span class="nm">${icon} ${sec.name}</span><span>10문제</span>
+        <small>${fin ? "✓ 오늘 완료" : sec.parts.map((p) => "Part " + p).join("·")}</small></button>`;
+    };
+    shell("home", `
+      <section class="panel score-card">
+        <p class="eyebrow">예상 점수</p>
+        <div class="big-score">?<small> / 990</small></div>
+        <p class="muted">짧은 진단고사를 마치면 예상 점수와 파트별 실력이 여기에 나와요. <span class="soon-tag">곧 열려요</span></p>
+        <div class="pbars">${bars}</div>
+        <p class="muted mini">목표 ${target()}점 · 설정에서 바꿀 수 있어요.</p>
+      </section>
+      <section class="panel today-card">
+        <p class="eyebrow">오늘의 학습</p>
+        ${has ? `<div class="go-grid">${go("r", "📖")}${go("l", "🎧")}</div>` : `<button class="btn primary big today-go" data-act="study">책 넣으러 가기</button>`}
+        <p class="muted mini center-text">${has ? "복습할 문제가 먼저 나오고, 틀린 문제는 1·3·7일 뒤에 다시 나와요." : "먼저 「학습」에서 책 꾸러미를 넣어 주세요."}</p>
+      </section>`, {
+      today: (b) => startSection(b.dataset.k, "today")
+    });
+  }
+
+  // ── 풀이 시작(drill.js) ──
+  // 풀이 중에는 위·아래 탭을 숨긴 전체 화면(실수로 탭을 눌러 끊기지 않게)
+  function drill(o) {
+    view(`<main class="wrap quick-wrap"><div id="drill"></div></main>`);
+    D.run(document.getElementById("drill"), Object.assign({ pid, onHome: home }, o));
+  }
+  async function startSection(k, mode) {
+    const sec = D.SECTION[k];
+    const bank = await D.loadBank();
+    const list = D.pickAuto(bank, { pid, parts: sec.parts, n: 10, target: target() });
+    if (!list.length) { toast("넣은 책에 이 영역 문제가 없어요."); return study(); }
+    drill({ list, type: sec.parts.join("+"), mode, title: `${mode === "today" ? "오늘의 " : ""}${sec.name} 10문제`, onAgain: () => startSection(k, mode) });
+  }
+  async function startPart(part) {
+    const bank = await D.loadBank();
+    const list = D.pickAuto(bank, { pid, parts: [part], n: 10, target: target() });
+    if (!list.length) return toast("이 파트 문제가 없어요.");
+    drill({ list, type: String(part), mode: "auto", title: `Part ${part} 10문제`, onAgain: () => startPart(part) });
+  }
+  async function startTest(book, test, part) {
+    const bank = await D.loadBank();
+    const list = D.pickTest(bank, { pid, book, test, part, n: 10 });
+    if (!list.length) return toast("이 회차 문제가 없어요.");
+    drill({ list, type: String(part), mode: "test", title: `${test}회 Part ${part} · ${list[0].no}~${list[list.length - 1].no}번`, onAgain: () => startTest(book, test, part) });
+  }
+  async function startReview(parts) {
+    const bank = await D.loadBank();
+    const list = D.pickDue(bank, { pid, parts, n: 10 });
+    if (!list.length) { toast("오늘 복습할 문제를 모두 마쳤어요."); return review(); }
+    drill({ list, type: "review", mode: "review", title: "복습", onHome: review, onAgain: () => startReview(parts) });
+  }
+
+  // ── 학습: 책 넣기·파트 ──
+  async function study() {
+    books = await B.list().catch(() => []);
+    const bookRow = (b) => `
+      <li class="book">
+        <div><b>${esc(b.title)}</b>
+          <span class="muted mini">Part 5 ${b.count.p5 || 0} · Part 2 ${b.count.p2 || 0}문항 · 음원 ${b.audioCount}개(${fmtMB(b.audioBytes)})${b.count.held ? ` · 고치는 중 ${b.count.held}문항 제외` : ""}</span>
+          <span class="muted mini">꾸러미 ${esc(b.made)} · 넣은 날 ${esc((b.importedAt || "").slice(0, 10))}</span></div>
+        <div class="row tight">
+          <button class="btn" data-act="listen" data-id="${esc(b.id)}">🔊 음원 확인</button>
+          <button class="btn ghost" data-act="del" data-id="${esc(b.id)}">지우기</button>
+        </div>
+      </li>`;
+    const bank = books.length ? await D.loadBank() : [];
+    const st = S.itemsOf(pid);
+    // 회차 칸: 책마다 1~5회, 푼 수/전체
+    const tests = (P) => books.map((bk) => {
+      const by = {};
+      bank.filter((it) => it.book === bk.id && it.part === P.part).forEach((it) => { const t = (by[it.test] = by[it.test] || [0, 0]); t[1]++; if (st[it.id]) t[0]++; });
+      const ks = Object.keys(by).map(Number).sort((a, b) => a - b);
+      if (!ks.length) return "";
+      return `<p class="mini muted">${esc(bk.title)} · 회차 골라 풀기(번호 순, 안 푼 것부터)</p>
+        <div class="test-grid">${ks.map((t) => `<button class="btn ${by[t][0] >= by[t][1] ? "full" : ""}" data-act="test" data-book="${esc(bk.id)}" data-t="${t}" data-p="${P.part}">${t}회<small>${by[t][0]}/${by[t][1]}</small></button>`).join("")}</div>`;
+    }).join("");
+    const partCard = (P) => {
+      const n = bank.filter((it) => it.part === P.part).length;
+      const seen = bank.filter((it) => it.part === P.part && st[it.id]).length;
+      return `<div class="part-card"><b>${P.name}</b><span class="muted">${P.sub}</span>
+        <span class="muted mini">${n ? `${n}문항 중 ${seen}문항 풀어 봄` : "책을 넣으면 열려요"}</span>
+        ${n ? `<div class="row"><button class="btn primary" data-act="auto" data-p="${P.part}">10문제 자동</button></div>${tests(P)}` : ""}</div>`;
+    };
+    shell("study", `
+      <section class="panel">
+        <h2>파트별 연습</h2>
+        <div class="part-grid">${PARTS.map(partCard).join("")}</div>
+      </section>
+      <section class="panel">
+        <h2>내 책</h2>
+        ${books.length ? `<ul class="books">${books.map(bookRow).join("")}</ul>` : `<p class="muted">아직 이 기기에 넣은 책이 없어요.</p>`}
+        <div class="row">
+          <label class="btn primary big file-btn">책 가져오기(.zip)<input type="file" id="packFile" accept=".zip,application/zip" hidden></label>
+        </div>
+        <p class="muted mini">책 꾸러미는 아빠 컴퓨터의 <code>Books/_pack/</code> 폴더에 있어요(예: s5.zip). 가족 기기에만 넣고, 다른 곳에 올리거나 보내지 말아 주세요.</p>
+        <p class="muted mini">온라인(잠긴 저장소)에서 받기는 다음 단계에서 열려요.</p>
+        <div id="importMsg" class="import-msg" aria-live="polite"></div>
+      </section>`, {
+      auto: (b) => startPart(+b.dataset.p),
+      test: (b) => startTest(b.dataset.book, +b.dataset.t, +b.dataset.p),
+      listen: (b) => listenSample(b.dataset.id),
+      del: (b) => delBook(b.dataset.id)
+    });
+    const inp = document.getElementById("packFile");
+    inp.addEventListener("click", async (e) => {
+      if (inp.dataset.ok) return;
+      e.preventDefault();
+      if (await adminOk("책을 넣으려면 관리자 PIN이 필요해요.")) { inp.dataset.ok = "1"; inp.click(); }
+    });
+    inp.addEventListener("change", () => { if (inp.files[0]) importPack(inp.files[0]); });
+  }
+  async function importPack(file) {
+    const msg = document.getElementById("importMsg");
+    const say = (t) => { if (msg) msg.textContent = t; };
+    say("책 꾸러미를 여는 중…");
+    try {
+      const meta = await B.importZip(file, (i, n) => say(`음원 넣는 중… ${i} / ${n}`));
+      D.resetBank();
+      toast(`「${meta.title}」을 넣었어요.`);
+      study();
+    } catch (err) {
+      say("");
+      modal({ title: "책을 넣지 못했어요", message: err.message || String(err), ok: "확인" });
+    }
+  }
+  let player = null;
+  async function listenSample(id) {
+    const pack = await B.get(id);
+    const it = pack && pack.items.find((i) => i.part === 2 && i.audio);
+    if (!it) return toast("이 책에는 음원이 없어요.");
+    const url = await B.audioUrl(id, it.audio);
+    if (!url) return toast("음원을 찾지 못했어요. 책을 다시 넣어 주세요.");
+    if (player) { player.pause(); URL.revokeObjectURL(player.src); }
+    player = new Audio(url);
+    player.addEventListener("ended", () => URL.revokeObjectURL(url));
+    player.play().then(() => toast(`🔊 ${it.test}회 ${it.no}번 음원을 재생해요.`), () => toast("소리를 켤 수 없어요. 무음 모드를 확인해 주세요."));
+  }
+  async function delBook(id) {
+    const b = books.find((x) => x.id === id);
+    if (!(await adminOk("책을 지우려면 관리자 PIN이 필요해요."))) return;
+    if (!(await confirmBox("책 지우기", `「${b ? b.title : id}」을 이 기기에서 지울까요? 풀이 기록은 남고, 같은 꾸러미를 다시 넣으면 이어서 쓸 수 있어요.`, "지우기"))) return;
+    await B.remove(id);
+    D.resetBank();
+    toast("지웠어요.");
+    study();
+  }
+
+  // ── 복습: 오늘 복습할 문제(처음 답이 틀렸던 문제가 1·3·7일 뒤에) ──
+  async function review() {
+    const bank = await D.loadBank().catch(() => []);
+    const st = S.itemsOf(pid), today = ET.ui.today();
+    const due = (part) => bank.filter((it) => it.part === part && ET.srs.isDue(st[it.id], today)).length;
+    const later = bank.filter((it) => st[it.id] && st[it.id].due && st[it.id].due > today && !st[it.id].mastered).length;
+    const total = PARTS.reduce((a, P) => a + due(P.part), 0);
+    shell("review", `
+      <section class="panel">
+        <h2>오늘의 복습</h2>
+        <p class="big-num">${total}<small> 문제</small></p>
+        <div class="score-row">${PARTS.map((P) => `<div class="score"><b>${due(P.part)}</b><span>${P.name} · ${P.sub}</span></div>`).join("")}</div>
+        ${total ? `<div class="row"><button class="btn primary big" data-act="rev">복습 시작(최대 10문제)</button></div>` : `<p class="muted">오늘 복습할 문제가 없어요. 잘하고 있어요!</p>`}
+        <p class="muted mini">처음 답이 틀린 문제는 <b>1·3·7일 뒤</b>에 여기에 다시 나와요. 앞으로 나올 복습 ${later}문제.</p>
+      </section>`, { rev: () => startReview(PARTS.map((P) => P.part)) });
+  }
+
+  // ── 기록: 날마다 파트별 정답률 + 최근 풀이 ──
+  function stats() {
+    const days = S.daysOf(pid), sess = S.sessionsOf(pid);
+    const dates = Object.keys(days).sort().reverse().slice(0, 14);
+    const tot = (part) => Object.values(days).reduce((a, d) => { const r = d["p" + part]; if (r) { a.n += r.n; a.ok += r.ok; a.ms += r.msSum; } return a; }, { n: 0, ok: 0, ms: 0 });
+    const cell = (r) => (r ? `${r.ok}/${r.n}` : "—");
+    shell("stats", `
+      <section class="panel">
+        <h2>모두 합쳐</h2>
+        <div class="score-row">${PARTS.map((P) => { const t = tot(P.part); return `<div class="score"><b>${t.n ? ET.ui.pct(t.ok, t.n) + "%" : "—"}</b><span>${P.name} · ${t.n}문항${t.n ? ` · 평균 ${(t.ms / t.n / 1000).toFixed(1)}초` : ""}</span></div>`; }).join("")}</div>
+      </section>
+      <section class="panel">
+        <h2>날마다</h2>
+        ${dates.length ? `<ul class="hist">${dates.map((d) => `<li><span>${d}</span><span class="muted">${PARTS.map((P) => `${P.name} ${cell(days[d]["p" + P.part])}`).join(" · ")}</span></li>`).join("")}</ul>`
+          : `<p class="muted">아직 기록이 없어요. 오늘의 학습을 하면 날마다 푼 문제·정답률이 여기에 쌓여요.</p>`}
+      </section>
+      ${sess.length ? `<section class="panel"><h2>최근 풀이</h2><ul class="hist">${sess.slice(-10).reverse().map((s) => `<li><span>${s.date.slice(5)} ${esc(s.title || "")}</span><span class="muted">${s.ok}/${s.n} · 평균 ${(s.ms / 1000).toFixed(1)}초</span></li>`).join("")}</ul></section>` : ""}`);
+  }
+
+  // ── 설정 ──
+  async function settings() {
+    const u = await B.usage().catch(() => null);
+    shell("settings", `
+      <section class="panel">
+        <h2>목표 점수</h2>
+        <div class="goal-grid">${GOALS.map((g) => `<button class="btn ${g === target() ? "primary" : ""}" data-act="goal" data-g="${g}">${g}</button>`).join("")}</div>
+        <p class="muted mini">목표에 맞춰 문제 난이도 비율을 정해요(사용자마다 따로).</p>
+      </section>
+      <section class="panel">
+        <h2>이 기기</h2>
+        <p class="muted">책 보관 공간: ${u ? `${fmtMB(u.used)} 사용` : "알 수 없음"} · 책은 「학습」에서 넣고 지워요.</p>
+        <div class="row">
+          <button class="btn" data-act="switch">사용자 바꾸기</button>
+          <a class="btn" href="../index.html?stay=1">⌂ Ascend 입구</a>
+        </div>
+      </section>`, {
+      goal: (b) => {
+        const t = Object.assign({}, S.settings().target || {});
+        t[pid] = Number(b.dataset.g);
+        S.saveSettings({ target: t });
+        toast(`목표를 ${b.dataset.g}점으로 정했어요.`);
+        settings();
+      }
+    });
+  }
+
+  start();
+})();

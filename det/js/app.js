@@ -42,7 +42,7 @@
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
     return `<header class="topbar">
-      <button class="brand" data-act="home">Ascend DET <small>목표 ${DET.score.target(pid)}</small></button>
+      <span class="brand-row"><a class="home-link" href="../index.html?stay=1" title="Ascend 입구(DET·TOEIC)">⌂ Ascend</a><button class="brand" data-act="home">Ascend DET <small>목표 ${DET.score.target(pid)}</small></button></span>
       <nav>${tab("home", "오늘")}${tab("words", "단어장")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
         ${DET.cloud ? DET.cloud.badge(pid) : ""}<button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
     </header>`;

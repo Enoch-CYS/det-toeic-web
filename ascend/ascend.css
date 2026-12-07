@@ -1,0 +1,38 @@
+/* Ascend 입구 — 먹색 바탕, 색 채운 상자 없이 테두리로만. DET = 청록, TOEIC = 금색. 핸드폰 먼저(단추 44px 이상) */
+:root {
+  --bg: #15181c; --line: #2e353d; --line-strong: #46505b; --text: #e9ecef; --muted: #9aa4ae;
+  --det: #4fd1c5; --toeic: #e6c84f;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  --font-en: "Segoe UI", "Helvetica Neue", Arial, var(--font);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 17px; line-height: 1.6; }
+.muted { color: var(--muted); }
+.mini { font-size: .9rem; }
+.entry { max-width: 760px; margin: 0 auto; padding: max(6vh, env(safe-area-inset-top)) 16px 3rem; }
+.entry-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.6rem; }
+.entry-head h1 { margin: 0; font-family: var(--font-en); font-size: 2rem; letter-spacing: .02em; }
+.entry-head p { margin: 0; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.card { display: grid; gap: .25rem; padding: 1.3rem 1.3rem 1.2rem; min-height: 150px; border: 2px solid var(--line-strong); border-radius: 14px; color: var(--text); text-decoration: none; align-content: start; }
+.card b { font-family: var(--font-en); font-size: 1.45rem; }
+.card .eyebrow { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+.card.det { border-color: var(--det); } .card.det .eyebrow { color: var(--det); }
+.card.toeic { border-color: var(--toeic); } .card.toeic .eyebrow { color: var(--toeic); }
+.card:hover, .card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.last-mark { margin-top: .4rem; font-size: .85rem; color: var(--muted); }
+.last-mark::before { content: "● "; }
+.card.det .last-mark::before { color: var(--det); } .card.toeic .last-mark::before { color: var(--toeic); }
+.last { margin-top: 1.2rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; width: 100%; padding: .6rem 1.2rem; border: 2px solid var(--line-strong); border-radius: 12px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.08rem; }
+.btn:hover, .btn:focus-visible { border-color: var(--text); }
+.setting { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.switch { display: flex; gap: .8rem; align-items: center; min-height: 44px; cursor: pointer; }
+.switch input { width: 26px; height: 26px; flex: none; accent-color: var(--det); }
+.setting p { margin: .3rem 0 0 2.4rem; }
+@media (max-width: 560px) {
+  .cards { grid-template-columns: 1fr; }
+  .card { min-height: 0; }
+  .entry-head h1 { font-size: 1.7rem; }
+}

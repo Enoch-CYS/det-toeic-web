@@ -2,12 +2,56 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>영어 시험 훈련</title>
-  <meta http-equiv="refresh" content="0; url=det/">
-  <style>body{background:#15181c;color:#e9ecef;font-family:"Malgun Gothic",sans-serif;padding:2rem}a{color:#4fd1c5}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15181c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ascend">
+  <title>Ascend</title>
+  <link rel="icon" href="ascend/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="ascend/icons/apple-touch-icon.png">
+  <!-- Ascend 입구(2026-12-07): DET·TOEIC 카드 두 장 + 마지막 시험 열기. 기기마다 「바로 열기」를 켜면 이 화면을 건너뜀 -->
+  <script src="ascend/ascend.js?v=202612071526"></script>
+  <link rel="stylesheet" href="ascend/ascend.css?v=202612071526">
 </head>
 <body>
-  <p>DET 훈련으로 이동합니다… 바로 열리지 않으면 <a href="det/">여기를 누르세요</a>.</p>
+  <main class="entry" id="entry">
+    <header class="entry-head">
+      <img src="ascend/icons/icon.svg" alt="" width="56" height="56">
+      <div>
+        <h1>Ascend</h1>
+        <p class="muted">오늘도 한 걸음씩, 꾸준히 오릅니다.</p>
+      </div>
+    </header>
+
+    <div class="cards">
+      <a class="card det" href="det/index.html" data-app="det">
+        <span class="eyebrow">Duolingo English Test</span>
+        <b>Ascend DET</b>
+        <span class="muted">빠른 한 판 · 오늘의 훈련 · 모의고사</span>
+        <span class="last-mark" hidden>마지막에 쓴 시험</span>
+      </a>
+      <a class="card toeic" href="toeic/index.html" data-app="toeic">
+        <span class="eyebrow">TOEIC</span>
+        <b>Ascend TOEIC</b>
+        <span class="muted">예상 점수 · 오늘의 학습 10문제 · 복습</span>
+        <span class="last-mark" hidden>마지막에 쓴 시험</span>
+      </a>
+    </div>
+
+    <section class="last" id="last" hidden>
+      <a class="btn primary big" id="lastBtn" href="#">마지막 시험 열기</a>
+    </section>
+
+    <section class="setting">
+      <label class="switch">
+        <input type="checkbox" id="autoOpen">
+        <span>이 기기에서는 아이콘을 누르면 <b>마지막에 쓴 시험</b>을 바로 열기</span>
+      </label>
+      <p class="muted mini">켜 두면 이 입구를 건너뜁니다. 시험 화면의 「⌂ Ascend」 단추로 언제든 돌아올 수 있어요.</p>
+    </section>
+  </main>
+  <noscript><p style="padding:2rem">이 앱은 JavaScript를 켜야 쓸 수 있어요.</p></noscript>
 </body>
 </html>

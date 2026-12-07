@@ -9,6 +9,7 @@
   const html = document.documentElement;
   const me = document.currentScript;
   const v = ((me && /[?&]v=([^&]+)/.exec(me.src)) || [])[1] || "dev";
+  try { localStorage.setItem("ascend.last", "det"); } catch (e) { /* Ascend 입구의 「마지막 시험」(2026-12-07) */ }
 
   // ── 1) 기기 모양 ──
   const coarse = window.matchMedia("(pointer: coarse)");
