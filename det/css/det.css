@@ -544,3 +544,6 @@ dialog.modal:has(textarea) { width: min(680px, 94vw); }
 .brand-row { display: inline-flex; align-items: center; gap: .2rem; }
 .home-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding: .3rem .6rem; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .88rem; border: 1px solid var(--line); }
 .home-link:hover, .home-link:focus-visible { color: var(--text); border-color: var(--line-strong); }
+html.dev-phone .pc-only { display: none; }
+html.dev-phone .home-link { min-width: 44px; justify-content: center; font-size: 1.05rem; padding: .3rem .45rem; }
+.camp-row { margin-top: 1rem; }

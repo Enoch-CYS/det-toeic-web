@@ -35,7 +35,7 @@
     const tab = (k, icon, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}" aria-label="${label}"><span class="ti">${icon}</span>${label}</button>`;
     view(`
       <header class="topbar">
-        <span class="brand-row"><a class="home-link" href="../index.html?stay=1" title="Ascend 입구(DET·TOEIC)">⌂<span class="pc-only">Ascend</span></a>
+        <span class="brand-row"><a class="home-link" href="../index.html?stay=1" title="Ascend 베이스캠프(DET·TOEIC 고르기)">⌂<span class="pc-only"> 베이스캠프</span></a>
           <button class="brand" data-act="home"><span class="pc-only">Ascend </span>TOEIC <small>목표 ${target()}</small></button></span>
         <span class="top-right">
           <button class="tab gear ${active === "settings" ? "on" : ""}" data-act="settings" aria-label="설정">⚙<span class="pc-only"> 설정</span></button>
@@ -71,7 +71,7 @@
           ${list.map((p) => `<button class="person" data-act="pick" data-id="${esc(p.id)}"><span class="av-lg">${esc(p.avatar)}</span>${esc(p.nickname)}${p.role === "admin" ? "<small>관리자</small>" : ""}</button>`).join("")}
         </div>
         <p class="muted mini">사용자 더하기·바꾸기는 Ascend DET의 설정에서 합니다(두 시험이 함께 씀).</p>
-        <div class="row"><a class="btn" href="../index.html?stay=1">⌂ Ascend 입구</a></div>
+        <div class="row"><a class="btn" href="../index.html?stay=1">⌂ 베이스캠프</a></div>
       </section>`, { pick: (b) => unlock(b.dataset.id) });
   }
   async function unlock(id) {
@@ -316,7 +316,7 @@
         <p class="muted">책 보관 공간: ${u ? `${fmtMB(u.used)} 사용` : "알 수 없음"} · 책은 「학습」에서 넣고 지워요.</p>
         <div class="row">
           <button class="btn" data-act="switch">사용자 바꾸기</button>
-          <a class="btn" href="../index.html?stay=1">⌂ Ascend 입구</a>
+          <a class="btn" href="../index.html?stay=1">⌂ 베이스캠프</a>
         </div>
       </section>`, {
       goal: (b) => {

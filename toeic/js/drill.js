@@ -17,18 +17,93 @@
   const level = (it) => (it.part === 5 ? (it.no <= 110 ? 1 : it.no <= 120 ? 2 : 3) : it.no <= 14 ? 1 : it.no <= 23 ? 2 : 3);
   const MIX = { start: [3, 5, 2], low: [5, 4, 1], mid: [3, 5, 2], high: [2, 4, 4], lowBelow: 60, highFrom: 85 };
 
+  // ── 고친 문항(2026-12-07): 이 기기 모든 사용자가 고친 것을 합쳐(같은 문항은 나중 것) 책 글 위에 덮음 ──
+  const FIELDS = ["q", "opts", "ans", "tag", "trans", "expl", "vocab", "qKo", "optsKo", "head"];
+  function allFixes() {
+    const S = TOEIC.store, out = {};
+    const ids = TOEIC.users ? TOEIC.users.profiles().map((p) => p.id) : [];
+    ids.forEach((pid) => {
+      const f = S.fixesOf(pid);
+      Object.keys(f).forEach((id) => { if (!out[id] || out[id].at < f[id].at) out[id] = f[id]; });
+    });
+    return out;
+  }
+  function applyFix(it, fx) {
+    if (!it.orig) it.orig = {};
+    FIELDS.forEach((k) => { if (fx.f[k] !== undefined) { if (!(k in it.orig)) it.orig[k] = it[k]; it[k] = fx.f[k]; } });
+    it.fixed = fx.at;
+  }
+
   // ── 문제 모으기(넣은 책 전부) ──
   let bank = null;
   async function loadBank() {
     if (bank) return bank;
     const metas = await TOEIC.books.list();
+    const fixes = allFixes();
     const all = [];
     for (const m of metas) {
       const p = await TOEIC.books.get(m.id);
-      (p ? p.items : []).forEach((it) => all.push(Object.assign({ book: m.id, bookTitle: m.title, lv: level(it) }, it)));
+      (p ? p.items : []).forEach((it) => {
+        const x = Object.assign({ book: m.id, bookTitle: m.title, lv: level(it) }, it);
+        if (fixes[x.id]) applyFix(x, fixes[x.id]);
+        all.push(x);
+      });
     }
     bank = all;
     return bank;
+  }
+
+  // ── 문항 고치기 창: 누구나(카드 결정), 화면에 보이는 글 모두 ──
+  //  저장 = store fixes.<pid>(그 문항의 고친 칸 전체). 다음 풀이·복습부터 고친 글이 나옴. 책 꾸러미 자체는 그대로
+  async function editItem(pid, it) {
+    const p5 = it.part === 5, n = p5 ? 4 : 3, keys = L.slice(0, n).split("");
+    const fields = [];
+    const add = (k, label, value, extra) => fields.push(Object.assign({ k, label, value: value == null ? "" : String(value) }, extra || {}));
+    if (p5) {
+      add("q", "문제 문장(빈칸 자리는 _______ 밑줄 7개)", it.q, { type: "textarea", edit: true, rows: 3 });
+      keys.forEach((c, i) => add("opts." + i, `보기 (${c})`, it.opts[i]));
+    } else {
+      add("q", "질문(또는 말) 대본", it.q, { type: "textarea", edit: true, rows: 2 });
+      add("qKo", "질문 해석", it.qKo, { type: "textarea", edit: true, rows: 2 });
+      keys.forEach((c, i) => add("opts." + i, `보기 (${c})`, it.opts[i]));
+      keys.forEach((c, i) => add("optsKo." + i, `보기 (${c}) 해석`, (it.optsKo || [])[i]));
+    }
+    add("ans", "정답", it.ans, { type: "choice", options: keys });
+    add("tag", "유형 이름표", it.tag);
+    if (p5) {
+      add("trans", "문장 해석", it.trans, { type: "textarea", edit: true, rows: 3 });
+      add("expl", "해설", it.expl, { type: "textarea", edit: true, rows: 4 });
+    } else {
+      add("head", "해설(요약)", it.head, { type: "textarea", edit: true, rows: 2 });
+      keys.forEach((c, i) => add("expl." + i, `보기 (${c}) 해설`, (it.expl || [])[i], { type: "textarea", edit: true, rows: 2 }));
+    }
+    add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 2 });
+
+    const v = await ET.ui.modal({ title: `✎ 고치기 · ${it.test}회 ${it.no}번`, message: "책 사진과 다르게 읽힌 글자를 바로잡아 주세요. 고친 글은 다음 풀이부터 나와요.", fields, ok: "저장", cancel: "취소" });
+    if (!v) return false;
+    const next = { opts: it.opts.slice(), expl: Array.isArray(it.expl) ? it.expl.slice() : it.expl };
+    if (!p5) next.optsKo = (it.optsKo || []).slice();
+    fields.forEach((f, i) => {
+      const [k, sub] = f.k.split(".");
+      if (sub != null) next[k][+sub] = v[i]; else next[k] = v[i];
+    });
+    if (p5 && (next.q.match(/_{3,}/g) || []).length !== 1) { ET.ui.toast("문제 문장에 빈칸 _______ 을 하나만 넣어 주세요."); return false; }
+    if (p5) next.q = next.q.replace(/_{3,}/, "_______");
+    if (next.opts.some((o) => !o)) { ET.ui.toast("빈 보기가 있어요. 보기를 모두 채워 주세요."); return false; }
+    if (!keys.includes(next.ans)) { ET.ui.toast("정답을 골라 주세요."); return false; }
+    // 바뀐 칸만 고른 뒤, 원래 책 글 기준으로 다른 칸만 저장
+    const base = it.orig ? Object.assign({}, it, it.orig) : it;
+    const changed = {};
+    FIELDS.forEach((k) => { if (next[k] !== undefined && JSON.stringify(next[k]) !== JSON.stringify(base[k])) changed[k] = next[k]; });
+    const S = TOEIC.store;
+    if (!Object.keys(changed).length) { S.clearFix(pid, it.id); }
+    else S.saveFix(pid, it.id, changed);
+    const ansChanged = next.ans !== it.ans;
+    // 화면·문제 모음에 바로 반영(같은 문항 객체가 여럿일 수 있어 bank에서도)
+    const targets = [it].concat(bank ? bank.filter((x) => x.id === it.id && x !== it) : []);
+    targets.forEach((x) => { if (x.orig) Object.assign(x, x.orig); delete x.orig; delete x.fixed; if (Object.keys(changed).length) applyFix(x, { f: changed, at: new Date().toISOString() }); });
+    ET.ui.toast(ansChanged ? "고쳤어요. 정답이 바뀌어 다음 풀이부터 새 정답으로 채점해요." : "고쳤어요. 다음 풀이부터 고친 글이 나와요.");
+    return true;
   }
   const resetBank = () => { bank = null; };
 
@@ -234,7 +309,19 @@
       result(entry, prev, answered);
     }
 
+    // 결과 화면 한 줄: 정답 문장(또는 대본 → 정답) + ✎ 고치기
+    function reviewRow(d) {
+      const it = d.it, a = it.opts[L.indexOf(it.ans)] || "";
+      const line = it.part === 5
+        ? `<span class="en">${sentence(it.q, a)}</span> <small>${esc(it.tag)}</small>`
+        : `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)}`;
+      return `<li class="q-ex fix-row" data-id="${esc(it.id)}"><span class="mini muted">${it.test}회 ${it.no}번 ${d.ok ? "✓" : "✗"}${it.fixed ? " · 고친 문항" : ""}</span>
+        ${line} <button class="btn ghost small" data-q="fix" data-id="${esc(it.id)}">✎ 고치기</button></li>`;
+    }
+    let shown = []; // 결과 화면에 그린 문항(고치기에서 찾음)
+
     function result(entry, prev, answered) {
+      shown = answered;
       const acc = ET.ui.pct(entry.ok, entry.n);
       const pr = ET.praise.pick({ acc, ms: entry.ms }, prev && { acc: ET.ui.pct(prev.ok, prev.n), ms: prev.ms }, title);
       const S = TOEIC.store, today = ET.ui.today();
@@ -255,10 +342,13 @@
           ${bothDone ? `<p class="accent">오늘의 Reading·Listening을 모두 마쳤어요. 오늘은 여기까지 — 쉬어 가는 것도 실력입니다.</p>` : ""}
         </section>
         ${wrong.length ? `<section class="panel"><h3>다시 볼 것 ${wrong.length}개 <small>— 1·3·7일 뒤 다시 나와요</small></h3>
-          <ul class="review q-review">${wrong.map((d) => `<li class="q-ex">${d.it.part === 5
-            ? `<span class="en">${sentence(d.it.q, d.it.opts[L.indexOf(d.it.ans)])}</span> <small>${esc(d.it.tag)}</small>`
-            : `<span class="en">${esc(d.it.q)}</span> → <b>(${d.it.ans})</b> ${esc(d.it.opts[L.indexOf(d.it.ans)] || "")}`}</li>`).join("")}</ul></section>`
+          <ul class="review q-review">${wrong.map((d) => reviewRow(d)).join("")}</ul></section>`
           : `<section class="panel center-text"><h3>모두 처음에 맞혔어요 👏</h3></section>`}
+        <section class="panel">
+          <details class="fix-all"><summary><b>푼 문제 모두 보기 · ✎ 고치기</b> <small class="muted">— 책 글자가 잘못 읽힌 문제를 바로잡아요</small></summary>
+            <ul class="review q-review">${answered.map((d) => reviewRow(d)).join("")}</ul>
+          </details>
+        </section>
         <div class="row center sticky-actions">
           <button class="btn" data-q="home">처음으로</button>
           ${opts.onAgain ? `<button class="btn primary big" data-q="again">10문제 더</button>` : ""}
@@ -275,10 +365,18 @@
     }
     document.addEventListener("keydown", onKey);
     root.addEventListener("click", function onClick(e) {
-      if (ended && !e.target.closest('[data-q="home"],[data-q="again"]')) return;
+      if (ended && !e.target.closest('[data-q="home"],[data-q="again"],[data-q="fix"]')) return;
       const b = e.target.closest("[data-q]");
       if (!b) return;
       const a = b.dataset.q;
+      if (a === "fix") {
+        const d = shown.find((x) => x.it.id === b.dataset.id);
+        if (d) editItem(pid, d.it).then((okd) => {
+          if (!okd) return;
+          root.querySelectorAll(`.fix-row[data-id="${CSS.escape(d.it.id)}"]`).forEach((li) => { li.outerHTML = reviewRow(d); });
+        });
+        return;
+      }
       if (a === "opt") answer(+b.dataset.i);
       else if (a === "play") play(false);
       else if (a === "replay") play(true);
@@ -292,5 +390,5 @@
     show();
   }
 
-  TOEIC.drill = { SECTION, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level };
+  TOEIC.drill = { SECTION, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem };
 })();

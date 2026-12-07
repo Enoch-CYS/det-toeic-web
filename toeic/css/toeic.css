@@ -161,3 +161,11 @@ html.dev-phone .test-grid { grid-template-columns: repeat(5, 1fr); }
 .go-btn .nm { white-space: nowrap; font-family: var(--font-en); }
 .quick .eyebrow { text-transform: none; letter-spacing: .02em; }
 html .quick.done .score-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* 문항 고치기(2026-12-07) */
+.fix-all summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.fix-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; }
+.fix-row > .mini { flex-basis: 100%; }
+.fix-row [data-q="fix"] { margin-left: auto; min-height: 44px; }
+dialog.modal { max-height: 92vh; overflow-y: auto; }
+dialog.modal input:not([type=radio]) { width: 100%; }

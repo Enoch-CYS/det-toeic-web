@@ -33,7 +33,7 @@
       return true;
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes"];
 
     return {
       onWrite(fn) { hooks.push(fn); },
@@ -175,6 +175,16 @@
         list.push(entry);
         return write(`quick.${pid}`, list.slice(-200));
       },
+
+      // ── 문항 고치기(2026-12-07, 토익: OCR로 깨진 책 문항을 결과 화면에서 고침) ──
+      //  fixes.<pid> = { 문항 id: { f: {고친 칸: 값}, at: ISO 시각 } } — 같은 문항은 나중에 고친 것이 이김(온라인 맞추기에서도)
+      fixesOf(pid) { return read(`fixes.${pid}`, null) || {}; },
+      saveFix(pid, id, fields) {
+        const all = this.fixesOf(pid);
+        all[id] = { f: fields, at: new Date().toISOString() };
+        return write(`fixes.${pid}`, all);
+      },
+      clearFix(pid, id) { const all = this.fixesOf(pid); delete all[id]; return write(`fixes.${pid}`, all); },
 
       // ── 백업 ──
       exportAll() {

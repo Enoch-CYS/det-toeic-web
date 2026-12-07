@@ -42,7 +42,7 @@
     const p = S.profile(pid);
     const tab = (k, label) => `<button class="tab ${active === k ? "on" : ""}" data-act="${k}">${label}</button>`;
     return `<header class="topbar">
-      <span class="brand-row"><a class="home-link" href="../index.html?stay=1" title="Ascend 입구(DET·TOEIC)">⌂ Ascend</a><button class="brand" data-act="home">Ascend DET <small>목표 ${DET.score.target(pid)}</small></button></span>
+      <span class="brand-row"><a class="home-link" href="../index.html?stay=1" title="Ascend 베이스캠프(DET·TOEIC 고르기)">⌂ <span class="pc-only">베이스캠프</span></a><button class="brand" data-act="home">Ascend DET <small>목표 ${DET.score.target(pid)}</small></button></span>
       <nav>${tab("home", "오늘")}${tab("words", "단어장")}${tab("stats", "기록")}${tab("writings", "내 글·말")}${tab("settings", "설정")}
         ${DET.cloud ? DET.cloud.badge(pid) : ""}<button class="who" data-act="switch" title="사용자 바꾸기">${esc(p.avatar)} ${esc(p.nickname)}</button></nav>
     </header>`;
@@ -136,6 +136,7 @@
           <label class="field"><span>학급코드</span><input name="code" type="password" autocomplete="off" autofocus></label>
           <div class="row end"><button class="btn primary big" type="submit">확인</button></div>
         </form>
+        <div class="row camp-row"><a class="btn" href="../index.html?stay=1">⌂ 베이스캠프</a></div>
       </section>`);
     app.querySelector("#gate").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -172,6 +173,7 @@
           <button class="person add" data-act="add"><span class="av-lg">＋</span>사용자 추가</button>
         </div>
         ${cloudLoadBtn("다른 기기에서 쓰던 기록이 있나요?")}
+        <div class="row camp-row"><a class="btn" href="../index.html?stay=1">⌂ 베이스캠프</a></div>
       </section>`, {
       pick: (b) => unlock(b.dataset.id),
       add: () => addProfile(profiles),

@@ -57,7 +57,7 @@
                 ? `<fieldset class="field"><legend>${esc(f.label)}</legend><div class="avatars">${f.options.map((o) => `<label class="av"><input type="radio" name="f${i}" value="${esc(o)}" ${o === f.value ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div></fieldset>`
                 : `<label class="field"><span>${esc(f.label)}</span>
                 ${f.type === "textarea"
-                  ? `<textarea name="f${i}" rows="10" readonly>${esc(f.value || "")}</textarea>`
+                  ? `<textarea name="f${i}" rows="${f.rows || 10}" ${f.edit ? "" : "readonly"}>${esc(f.value || "")}</textarea>`
                   : `<input name="f${i}" type="${f.type || "text"}" ${f.numeric ? 'inputmode="numeric" pattern="[0-9]*"' : ""}
                   ${f.maxlength ? `maxlength="${f.maxlength}"` : ""} autocomplete="off" value="${esc(f.value || "")}">`}</label>`
             )

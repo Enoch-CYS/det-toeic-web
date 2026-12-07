@@ -36,3 +36,4 @@ html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 
   .card { min-height: 0; }
   .entry-head h1 { font-size: 1.7rem; }
 }
+.entry-head h1 .camp { font-weight: 500; color: var(--muted, #9aa4ad); }
