@@ -4,7 +4,7 @@
 //  · DB "ascend-toeic-books": packs(책 하나 = 글 전체, 열쇠 id) + audio(열쇠 "<책>/audio/t1_07.mp3" → Blob)
 (function () {
   const TOEIC = (window.TOEIC = window.TOEIC || {});
-  const FORMAT = "ascend-toeic-pack", MAX_VER = 1;
+  const FORMAT = "ascend-toeic-pack", MAX_VER = 2; // 2판(2026-12-09) = Part 6 지문(sets) 더함
   let dbp = null;
 
   function db() {
@@ -37,7 +37,7 @@
 
   async function list() {
     const all = await tx("packs", "readonly", (s) => req(s.getAll()));
-    return all.map(({ items, ...meta }) => meta).sort((a, b) => (a.importedAt < b.importedAt ? -1 : 1));
+    return all.map(({ items, sets, ...meta }) => meta).sort((a, b) => (a.importedAt < b.importedAt ? -1 : 1));
   }
   const get = (id) => tx("packs", "readonly", (s) => req(s.get(id)));
 
@@ -69,7 +69,7 @@
       id, title: String(pack.book.title || id), tests: pack.book.tests, parts: pack.parts || [], made: pack.made || "",
       count: pack.count || {}, audioCount: names.length, audioBytes: bytes, importedAt: new Date().toISOString()
     };
-    await tx("packs", "readwrite", (s) => s.put(Object.assign({}, meta, { items: pack.items })));
+    await tx("packs", "readwrite", (s) => s.put(Object.assign({}, meta, { items: pack.items, sets: Array.isArray(pack.sets) ? pack.sets : [] })));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // 브라우저가 함부로 지우지 않게
     return meta;
   }

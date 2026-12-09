@@ -12,6 +12,7 @@
   const GOAL = 800, GOALS = [600, 650, 700, 750, 800, 850, 900, 950];
   const PARTS = [
     { part: 5, name: "Part 5", sub: "단문 빈칸 채우기", unit: "문항" },
+    { part: 6, name: "Part 6", sub: "장문 빈칸 채우기", unit: "문항" },
     { part: 2, name: "Part 2", sub: "질의응답(듣기)", unit: "문항" }
   ];
   let pid = null, actions = {}, books = [];
@@ -104,7 +105,8 @@
     Object.keys(days).forEach((d) => { const r = d >= from && days[d]["p" + part]; if (r) { n += r.n; ok += r.ok; } });
     return { n, ok, acc: ET.ui.pct(ok, n) };
   }
-  const doneToday = (type) => S.sessionsOf(pid).some((s) => s.date === ET.ui.today() && s.mode === "today" && s.type === type);
+  // 오늘의 학습 완료: 그 영역 묶음(Reading = "5+6", 예전 기록 "5"도)으로 오늘 푼 적이 있는가
+  const doneToday = (k) => S.sessionsOf(pid).some((s) => s.date === ET.ui.today() && s.mode === "today" && D.sectionTypes(k).includes(s.type));
 
   async function home() {
     books = await B.list().catch(() => []);
@@ -118,7 +120,7 @@
       </div>`;
     }).join("");
     const go = (k, icon) => {
-      const sec = D.SECTION[k], type = sec.parts.join("+"), fin = doneToday(type);
+      const sec = D.SECTION[k], fin = doneToday(k);
       return `<button class="btn go-btn ${fin ? "done" : ""}" data-act="today" data-k="${k}"><span class="nm">${icon} ${sec.name}</span><span>10문제</span>
         <small>${fin ? "✓ 오늘 완료" : sec.parts.map((p) => "Part " + p).join("·")}</small></button>`;
     };
@@ -143,7 +145,9 @@
   // 풀이 중에는 위·아래 탭을 숨긴 전체 화면(실수로 탭을 눌러 끊기지 않게)
   function drill(o) {
     view(`<main class="wrap quick-wrap"><div id="drill"></div></main>`);
-    D.run(document.getElementById("drill"), Object.assign({ pid, onHome: home }, o));
+    // 관리자는 풀이 중 해설 아래에서도 ✎ 고치기(2026-12-08)
+    const admin = (U.profile(pid) || {}).role === "admin";
+    D.run(document.getElementById("drill"), Object.assign({ pid, onHome: home, admin }, o));
   }
   async function startSection(k, mode) {
     const sec = D.SECTION[k];
@@ -156,7 +160,7 @@
     const bank = await D.loadBank();
     const list = D.pickAuto(bank, { pid, parts: [part], n: 10, target: target() });
     if (!list.length) return toast("이 파트 문제가 없어요.");
-    drill({ list, type: String(part), mode: "auto", title: `Part ${part} 10문제`, onAgain: () => startPart(part) });
+    drill({ list, type: String(part), mode: "auto", title: part === 6 ? `Part 6 지문 ${list.length / 4}개` : `Part ${part} 10문제`, onAgain: () => startPart(part) });
   }
   async function startTest(book, test, part) {
     const bank = await D.loadBank();
@@ -177,7 +181,7 @@
     const bookRow = (b) => `
       <li class="book">
         <div><b>${esc(b.title)}</b>
-          <span class="muted mini">Part 5 ${b.count.p5 || 0} · Part 2 ${b.count.p2 || 0}문항 · 음원 ${b.audioCount}개(${fmtMB(b.audioBytes)})${b.count.held ? ` · 고치는 중 ${b.count.held}문항 제외` : ""}</span>
+          <span class="muted mini">Part 5 ${b.count.p5 || 0} · Part 6 ${b.count.p6 || 0} · Part 2 ${b.count.p2 || 0}문항 · 음원 ${b.audioCount}개(${fmtMB(b.audioBytes)})${b.count.held ? ` · 고치는 중 ${b.count.held}문항 제외` : ""}</span>
           <span class="muted mini">꾸러미 ${esc(b.made)} · 넣은 날 ${esc((b.importedAt || "").slice(0, 10))}</span></div>
         <div class="row tight">
           <button class="btn" data-act="listen" data-id="${esc(b.id)}">🔊 음원 확인</button>
@@ -200,7 +204,7 @@
       const seen = bank.filter((it) => it.part === P.part && st[it.id]).length;
       return `<div class="part-card"><b>${P.name}</b><span class="muted">${P.sub}</span>
         <span class="muted mini">${n ? `${n}문항 중 ${seen}문항 풀어 봄` : "책을 넣으면 열려요"}</span>
-        ${n ? `<div class="row"><button class="btn primary" data-act="auto" data-p="${P.part}">10문제 자동</button></div>${tests(P)}` : ""}</div>`;
+        ${n ? `<div class="row"><button class="btn primary" data-act="auto" data-p="${P.part}">${P.part === 6 ? `지문 ${D.P6_SETS}개 자동` : "10문제 자동"}</button></div>${tests(P)}` : ""}</div>`;
     };
     shell("study", `
       <section class="panel">
@@ -216,11 +220,28 @@
         <p class="muted mini">책 꾸러미는 아빠 컴퓨터의 <code>Books/_pack/</code> 폴더에 있어요(예: s5.zip). 가족 기기에만 넣고, 다른 곳에 올리거나 보내지 말아 주세요.</p>
         <p class="muted mini">온라인(잠긴 저장소)에서 받기는 다음 단계에서 열려요.</p>
         <div id="importMsg" class="import-msg" aria-live="polite"></div>
-      </section>`, {
+      </section>
+      <section class="panel" id="originBox" hidden></section>`, {
       auto: (b) => startPart(+b.dataset.p),
       test: (b) => startTest(b.dataset.book, +b.dataset.t, +b.dataset.p),
       listen: (b) => listenSample(b.dataset.id),
-      del: (b) => delBook(b.dataset.id)
+      del: (b) => delBook(b.dataset.id),
+      finder: () => finder(),
+      pushLocal: () => pushLocal()
+    });
+    // 컴퓨터(DET 훈련 시작.bat 서버)에서만: 원본 꾸러미 고치기
+    D.origin.check().then((st) => {
+      const box = document.getElementById("originBox");
+      if (!st || !box || !books.length) return;
+      const fx = S.fixesOf(pid), localN = Object.keys(fx).length;
+      box.hidden = false;
+      box.innerHTML = `<h2>원본 꾸러미 고치기 <small class="muted">— 이 컴퓨터에서만</small></h2>
+        <p class="muted">여기서 ✎ 고치기를 저장하면 구글 드라이브의 <code>Books/_pack/&lt;책&gt;.zip</code>도 고친 글로 바뀝니다. 핸드폰에서는 그 zip을 다시 「책 가져오기」 하면 됩니다.</p>
+        <p class="mini muted">${st.books.map((b) => `${esc(b.book)}.zip · 원본에 고친 문항 ${b.fixed}개`).join(" / ") || "드라이브에서 책 꾸러미를 찾지 못했어요."}</p>
+        <div class="row">
+          <button class="btn primary" data-act="finder">✎ 문항 찾아 고치기</button>
+          ${localN ? `<button class="btn" data-act="pushLocal">이 기기에서 고친 ${localN}문항을 원본에도 저장</button>` : ""}
+        </div>`;
     });
     const inp = document.getElementById("packFile");
     inp.addEventListener("click", async (e) => {
@@ -229,6 +250,50 @@
       if (await adminOk("책을 넣으려면 관리자 PIN이 필요해요.")) { inp.dataset.ok = "1"; inp.click(); }
     });
     inp.addEventListener("change", () => { if (inp.files[0]) importPack(inp.files[0]); });
+  }
+  // ── 문항 찾아 고치기(컴퓨터): 책·회차·파트를 골라 번호 순 목록 → ✎ ──
+  //  핸드폰에서 풀다 이상한 문제는 「1회 105번」처럼 번호를 기억해 두었다가 여기서 고칩니다.
+  async function finder(sel = {}) {
+    const bank = await D.loadBank();
+    const book = sel.book || (books[0] && books[0].id);
+    const inBook = bank.filter((it) => it.book === book);
+    const testsOf = [...new Set(inBook.map((it) => it.test))].sort((a, b) => a - b);
+    const test = sel.test || testsOf[0], part = sel.part || 5, only = !!sel.only;
+    const list = inBook.filter((it) => it.test === test && it.part === part && (!only || it.fixed)).sort((a, b) => a.no - b.no);
+    const L = "ABCD";
+    const row = (it) => `<li class="q-ex fix-row" data-id="${esc(it.id)}"><span class="mini muted">${it.no}번 · 정답 (${it.ans})${it.fixed ? " · 고친 문항" : ""}</span>
+      <span class="en">${it.part === 6 ? `${esc(it.set.kind || "지문")} · 빈칸 ${it.no}${it.no === it.set.nos[0] ? ` — ${esc((it.set.passage || "").slice(0, 60))}…` : ""}` : esc(it.q || "(대본 없음)")}</span> <span class="mini">${it.opts.map((o, i) => `(${L[i]}) ${esc(o)}`).join(" ")}</span>
+      <button class="btn ghost small" data-act="fix" data-id="${esc(it.id)}">✎ 고치기</button></li>`;
+    const pick = (k, v, label, on) => `<button class="btn ${on ? "primary" : ""}" data-act="sel" data-k="${k}" data-v="${v}">${label}</button>`;
+    shell("study", `
+      <section class="panel">
+        <h2>✎ 문항 찾아 고치기</h2>
+        ${books.length > 1 ? `<div class="row tight">${books.map((b) => pick("book", b.id, esc(b.title), b.id === book)).join("")}</div>` : ""}
+        <div class="row tight">${testsOf.map((t) => pick("test", t, `${t}회`, t === test)).join("")}</div>
+        <div class="row tight">${pick("part", 5, "Part 5", part === 5)}${pick("part", 6, "Part 6", part === 6)}${pick("part", 2, "Part 2", part === 2)}${pick("only", only ? 0 : 1, only ? "모두 보기" : "고친 문항만", false)}</div>
+        <ul class="review q-review">${list.map(row).join("") || `<li class="muted">문항이 없어요.</li>`}</ul>
+        <div class="row"><button class="btn" data-act="study">학습으로</button></div>
+      </section>`, {
+      sel: (b) => finder(Object.assign({ book, test, part, only }, { [b.dataset.k]: b.dataset.k === "book" ? b.dataset.v : +b.dataset.v })),
+      fix: async (b) => {
+        const it = bank.find((x) => x.id === b.dataset.id);
+        if (it && (await D.editItem(pid, it))) finder({ book, test, part, only });
+      }
+    });
+  }
+  // 이 기기(브라우저)에만 저장돼 있던 고침을 원본 꾸러미에도
+  async function pushLocal() {
+    const bank = await D.loadBank();
+    const ids = Object.keys(S.fixesOf(pid));
+    let ok = 0, fail = 0;
+    for (const id of ids) {
+      const it = bank.find((x) => x.id === id);
+      if (!it) { fail++; continue; }
+      try { await D.origin.send(it); ok++; } catch (e) { fail++; }
+    }
+    D.origin.state = null;
+    toast(`원본 꾸러미에 ${ok}문항을 저장했어요.${fail ? ` ${fail}문항은 저장하지 못했어요.` : ""}`);
+    study();
   }
   async function importPack(file) {
     const msg = document.getElementById("importMsg");

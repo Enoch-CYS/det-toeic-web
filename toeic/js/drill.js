@@ -7,18 +7,25 @@
   const TOEIC = (window.TOEIC = window.TOEIC || {});
   const { esc } = ET.ui;
   const L = "ABCD";
-  const NAME = { 5: "Part 5", 2: "Part 2" };
-  const SECTION = { r: { name: "Reading", parts: [5] }, l: { name: "Listening", parts: [2] } };
-  const PACE = { 5: 20000, 2: 5000 }; // 실전 목표: Part 5 한 문항 약 20초, Part 2 보기를 다 들은 뒤 약 5초 안에 마킹
+  const NAME = { 5: "Part 5", 6: "Part 6", 2: "Part 2" };
+  // Reading 10 = Part 5 6문항 + Part 6 지문 1개(빈칸 4) — 2026-12-09 카드 결정. 예전 기록의 type "5"도 오늘 완료로 봄
+  const SECTION = { r: { name: "Reading", parts: [5, 6], legacy: ["5"] }, l: { name: "Listening", parts: [2], legacy: [] } };
+  const sectionTypes = (k) => [SECTION[k].parts.join("+")].concat(SECTION[k].legacy);
+  // 실전 목표: Part 5 한 문항 약 20초, Part 6 빈칸 하나 약 30초(지문 읽기 포함), Part 2 보기를 다 들은 뒤 약 5초 안에 마킹
+  const PACE = { 5: 20000, 6: 30000, 2: 5000 };
+  const P6_SETS = 2; // Part 6만 풀 때 지문 수(빈칸 8)
   const ACC = { Am: "미국", Cn: "캐나다", Br: "영국", Au: "호주" };
   const who = (s) => { const m = /^([WM])-(\w+)$/.exec(s || ""); return m ? `${m[1] === "W" ? "여자" : "남자"}·${ACC[m[2]] || m[2]}` : ""; };
 
   // 난이도: 실전 순서대로 뒤로 갈수록 어려움(Part 5 101~110 / 111~120 / 121~130, Part 2 7~14 / 15~23 / 24~31)
-  const level = (it) => (it.part === 5 ? (it.no <= 110 ? 1 : it.no <= 120 ? 2 : 3) : it.no <= 14 ? 1 : it.no <= 23 ? 2 : 3);
+  //  Part 6는 지문 순서로(131~134 쉬움 / 135~142 보통 / 143~146 어려움)
+  const level = (it) => (it.part === 5 ? (it.no <= 110 ? 1 : it.no <= 120 ? 2 : 3)
+    : it.part === 6 ? (it.no <= 134 ? 1 : it.no <= 142 ? 2 : 3) : it.no <= 14 ? 1 : it.no <= 23 ? 2 : 3);
   const MIX = { start: [3, 5, 2], low: [5, 4, 1], mid: [3, 5, 2], high: [2, 4, 4], lowBelow: 60, highFrom: 85 };
 
   // ── 고친 문항(2026-12-07): 이 기기 모든 사용자가 고친 것을 합쳐(같은 문항은 나중 것) 책 글 위에 덮음 ──
-  const FIELDS = ["q", "opts", "ans", "tag", "trans", "expl", "vocab", "qKo", "optsKo", "head"];
+  //  Part 6 지문(sets, 열쇠 s5:t1:131-134)도 같은 방식: passage·kind·trans·vocab
+  const FIELDS = ["q", "opts", "ans", "tag", "trans", "expl", "vocab", "qKo", "optsKo", "head", "passage", "kind"];
   function allFixes() {
     const S = TOEIC.store, out = {};
     const ids = TOEIC.users ? TOEIC.users.profiles().map((p) => p.id) : [];
@@ -43,8 +50,20 @@
     const all = [];
     for (const m of metas) {
       const p = await TOEIC.books.get(m.id);
+      // Part 6 지문: 빈칸 문항마다 같은 지문 객체를 가리킴(지문을 한 번 고치면 빈칸 4개에 모두 반영)
+      const sets = {};
+      ((p && p.sets) || []).forEach((s) => {
+        const x = Object.assign({ book: m.id, bookTitle: m.title }, s);
+        if (fixes[x.id]) applyFix(x, fixes[x.id]);
+        sets[x.id] = x;
+      });
       (p ? p.items : []).forEach((it) => {
         const x = Object.assign({ book: m.id, bookTitle: m.title, lv: level(it) }, it);
+        if (x.part === 6) {
+          x.setId = it.set;
+          x.set = sets[it.set];
+          if (!x.set) return; // 지문이 없는 빈칸은 풀 수 없음
+        }
         if (fixes[x.id]) applyFix(x, fixes[x.id]);
         all.push(x);
       });
@@ -53,13 +72,52 @@
     return bank;
   }
 
+  // ── 원본 꾸러미에 저장(2026-12-08): 컴퓨터(localhost, DET 훈련 시작.bat의 서버)에서만 ──
+  //  서버(tools/serve.py)가 Books/_pack/<책> 앱고침.json + <책>.zip을 다시 만듦 → 핸드폰은 새 zip을 다시 「책 가져오기」
+  const origin = {
+    state: null, // null = 아직 모름, {ok, books} = 됨, false = 안 됨
+    async check() {
+      if (this.state !== null) return this.state;
+      if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return (this.state = false);
+      try {
+        const r = await fetch("/api/toeic/status", { cache: "no-store" });
+        this.state = r.ok ? await r.json() : false;
+      } catch (e) { this.state = false; }
+      return this.state;
+    },
+    async send(it) {
+      const fields = {};
+      FIELDS.forEach((k) => { if (it[k] !== undefined) fields[k] = it[k]; });
+      const r = await fetch("/api/toeic/fix", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ book: it.book, id: it.id, fields }) });
+      const j = await r.json().catch(() => ({ ok: false, error: "서버 답을 읽지 못했어요." }));
+      if (!j.ok) throw new Error(j.error || "저장하지 못했어요.");
+      return j;
+    }
+  };
+
   // ── 문항 고치기 창: 누구나(카드 결정), 화면에 보이는 글 모두 ──
   //  저장 = store fixes.<pid>(그 문항의 고친 칸 전체). 다음 풀이·복습부터 고친 글이 나옴. 책 꾸러미 자체는 그대로
+  //  Part 6(2026-12-09): 그 빈칸 칸 + 지문(지문 번역·어휘)을 한 창에서. 빈칸은 s5:t1:131, 지문은 s5:t1:131-134 열쇠로 따로 저장
+  const SET_FIELDS = ["passage", "trans", "vocab", "kind"];
+  function commitFix(pid, obj, next, targets) {
+    const base = obj.orig ? Object.assign({}, obj, obj.orig) : obj;
+    const changed = {};
+    FIELDS.forEach((k) => { if (next[k] !== undefined && JSON.stringify(next[k]) !== JSON.stringify(base[k])) changed[k] = next[k]; });
+    const S = TOEIC.store;
+    if (!Object.keys(changed).length) S.clearFix(pid, obj.id);
+    else S.saveFix(pid, obj.id, changed);
+    targets.forEach((x) => { if (x.orig) Object.assign(x, x.orig); delete x.orig; delete x.fixed; if (Object.keys(changed).length) applyFix(x, { f: changed, at: new Date().toISOString() }); });
+  }
   async function editItem(pid, it) {
-    const p5 = it.part === 5, n = p5 ? 4 : 3, keys = L.slice(0, n).split("");
+    const p5 = it.part === 5, p6 = it.part === 6, n = it.part === 2 ? 3 : 4, keys = L.slice(0, n).split("");
     const fields = [];
     const add = (k, label, value, extra) => fields.push(Object.assign({ k, label, value: value == null ? "" : String(value) }, extra || {}));
-    if (p5) {
+    const ins = p6 && (it.optsKo || []).length > 0; // 문장 넣기 문항만 보기 해석이 있음
+    if (p6) {
+      add("set.passage", `지문 — 빈칸 자리는 [${it.set.nos.join("] [")}]처럼 번호로, 문단은 줄 바꿈`, it.set.passage, { type: "textarea", edit: true, rows: 9 });
+      keys.forEach((c, i) => add("opts." + i, `${it.no}번 보기 (${c})`, it.opts[i]));
+      if (ins) keys.forEach((c, i) => add("optsKo." + i, `${it.no}번 보기 (${c}) 해석`, it.optsKo[i]));
+    } else if (p5) {
       add("q", "문제 문장(빈칸 자리는 _______ 밑줄 7개)", it.q, { type: "textarea", edit: true, rows: 3 });
       keys.forEach((c, i) => add("opts." + i, `보기 (${c})`, it.opts[i]));
     } else {
@@ -73,45 +131,65 @@
     if (p5) {
       add("trans", "문장 해석", it.trans, { type: "textarea", edit: true, rows: 3 });
       add("expl", "해설", it.expl, { type: "textarea", edit: true, rows: 4 });
+    } else if (p6) {
+      add("expl", `${it.no}번 해설`, it.expl, { type: "textarea", edit: true, rows: 4 });
+      add("set.trans", "지문 해석(빈칸 번호는 [131]처럼)", it.set.trans, { type: "textarea", edit: true, rows: 5 });
+      add("set.vocab", "지문 어휘", it.set.vocab, { type: "textarea", edit: true, rows: 4 });
     } else {
       add("head", "해설(요약)", it.head, { type: "textarea", edit: true, rows: 2 });
       keys.forEach((c, i) => add("expl." + i, `보기 (${c}) 해설`, (it.expl || [])[i], { type: "textarea", edit: true, rows: 2 }));
     }
-    add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 2 });
+    if (!p6) add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 4 });
 
     const v = await ET.ui.modal({ title: `✎ 고치기 · ${it.test}회 ${it.no}번`, message: "책 사진과 다르게 읽힌 글자를 바로잡아 주세요. 고친 글은 다음 풀이부터 나와요.", fields, ok: "저장", cancel: "취소" });
     if (!v) return false;
     const next = { opts: it.opts.slice(), expl: Array.isArray(it.expl) ? it.expl.slice() : it.expl };
     if (!p5) next.optsKo = (it.optsKo || []).slice();
+    const nextSet = p6 ? {} : null;
     fields.forEach((f, i) => {
       const [k, sub] = f.k.split(".");
-      if (sub != null) next[k][+sub] = v[i]; else next[k] = v[i];
+      if (k === "set") nextSet[sub] = v[i].replace(/\r/g, "").trim();
+      else if (sub != null) next[k][+sub] = v[i]; else next[k] = v[i];
     });
     if (p5 && (next.q.match(/_{3,}/g) || []).length !== 1) { ET.ui.toast("문제 문장에 빈칸 _______ 을 하나만 넣어 주세요."); return false; }
     if (p5) next.q = next.q.replace(/_{3,}/, "_______");
+    if (p6) {
+      const bad = it.set.nos.filter((n) => nextSet.passage.split(`[${n}]`).length !== 2);
+      if (bad.length) { ET.ui.toast(`지문에 빈칸 [${bad.join("], [")}]을 하나씩 넣어 주세요.`); return false; }
+    }
     if (next.opts.some((o) => !o)) { ET.ui.toast("빈 보기가 있어요. 보기를 모두 채워 주세요."); return false; }
     if (!keys.includes(next.ans)) { ET.ui.toast("정답을 골라 주세요."); return false; }
-    // 바뀐 칸만 고른 뒤, 원래 책 글 기준으로 다른 칸만 저장
-    const base = it.orig ? Object.assign({}, it, it.orig) : it;
-    const changed = {};
-    FIELDS.forEach((k) => { if (next[k] !== undefined && JSON.stringify(next[k]) !== JSON.stringify(base[k])) changed[k] = next[k]; });
-    const S = TOEIC.store;
-    if (!Object.keys(changed).length) { S.clearFix(pid, it.id); }
-    else S.saveFix(pid, it.id, changed);
     const ansChanged = next.ans !== it.ans;
-    // 화면·문제 모음에 바로 반영(같은 문항 객체가 여럿일 수 있어 bank에서도)
-    const targets = [it].concat(bank ? bank.filter((x) => x.id === it.id && x !== it) : []);
-    targets.forEach((x) => { if (x.orig) Object.assign(x, x.orig); delete x.orig; delete x.fixed; if (Object.keys(changed).length) applyFix(x, { f: changed, at: new Date().toISOString() }); });
-    ET.ui.toast(ansChanged ? "고쳤어요. 정답이 바뀌어 다음 풀이부터 새 정답으로 채점해요." : "고쳤어요. 다음 풀이부터 고친 글이 나와요.");
+    // 바뀐 칸만 고른 뒤, 원래 책 글 기준으로 다른 칸만 저장. 화면·문제 모음에도 바로 반영(같은 문항 객체가 여럿일 수 있어 bank에서도)
+    commitFix(pid, it, next, [it].concat(bank ? bank.filter((x) => x.id === it.id && x !== it) : []));
+    const setTouched = p6 && SET_FIELDS.some((k) => nextSet[k] !== undefined && nextSet[k] !== it.set[k]);
+    if (setTouched) commitFix(pid, it.set, Object.assign({}, it.set, nextSet), [it.set]);
+    let tail = "";
+    if (await origin.check()) {
+      try {
+        let r = await origin.send(it);
+        if (setTouched) r = await origin.send(it.set);
+        tail = ` 원본 꾸러미(${it.book}.zip)에도 저장했어요 — 원본 고침 ${r.fixed}개.`;
+      } catch (e) { tail = ` 원본 꾸러미에는 저장하지 못했어요(${e.message}).`; }
+    }
+    ET.ui.toast((ansChanged ? "고쳤어요. 정답이 바뀌어 다음 풀이부터 새 정답으로 채점해요." : "고쳤어요. 다음 풀이부터 고친 글이 나와요.") + tail);
     return true;
   }
   const resetBank = () => { bank = null; };
 
   // 자동 10문제: 복습(최대 절반) → 안 푼 것 → 오래된 것, 최근 정답률·목표 점수로 난이도 비율
+  //  Part 6가 들어가면 지문째(빈칸 4개)로: Reading = Part 5 (n−4) + 지문 1개, Part 6만이면 지문 2개
   function pickAuto(all, { pid, parts, n = 10, target = 800 }) {
+    const p6 = parts.includes(6) ? pickSets(all, { pid, n: parts.length === 1 ? P6_SETS : 1, target }) : [];
+    const rest = parts.filter((p) => p !== 6);
+    if (!rest.length) return p6;
+    const head = pickSingles(all, { pid, parts: rest, n: n - p6.length, type: parts.join("+"), target });
+    return head.concat(p6);
+  }
+  function pickSingles(all, { pid, parts, n, type, target }) {
     const S = TOEIC.store, today = ET.ui.today();
     const pool = all.filter((it) => parts.includes(it.part));
-    const acc = ET.picker.recentAcc(S.sessionsOf(pid), parts.join("+"));
+    const acc = ET.picker.recentAcc(S.sessionsOf(pid), type);
     const adjust = (x, struggling) => {
       if (target >= 850 && !struggling) { x[0] = Math.max(1, x[0] - 1); x[2] += 1; }
       if (target <= 650) { x[2] = Math.max(0, x[2] - 1); x[0] += 1; }
@@ -120,18 +198,50 @@
     return ET.picker.pick({ all: pool, state: S.itemsOf(pid), key: (it) => it.id, n: Math.min(n, pool.length), dueMax: Math.ceil(n / 2),
       mix: (k) => ET.picker.levelMix(acc, k, MIX, adjust), today });
   }
-  // 회차 순서: 그 회의 그 파트에서 아직 안 푼 문제부터 번호 순으로 10개(다 풀었으면 처음부터)
+  // Part 6 지문 묶음 {지문 열쇠: [빈칸 문항, 번호 순]}
+  function setGroups(list) {
+    const g = {};
+    list.filter((it) => it.part === 6).forEach((it) => { (g[it.setId] = g[it.setId] || []).push(it); });
+    Object.values(g).forEach((l) => l.sort((a, b) => a.no - b.no));
+    return g;
+  }
+  // 지문 고르기: 복습할 빈칸이 있는 지문 → 안 푼 지문(최근 정답률·목표로 쉬운 쪽/어려운 쪽) → 오래전에 푼 지문
+  function pickSets(all, { pid, n, target = 800 }) {
+    const S = TOEIC.store, st = S.itemsOf(pid), today = ET.ui.today();
+    const groups = Object.values(setGroups(all));
+    const last = (l) => l.reduce((m, it) => (st[it.id] && st[it.id].last > m ? st[it.id].last : m), "");
+    const due = groups.filter((l) => l.some((it) => ET.srs.isDue(st[it.id], today)));
+    const acc = ET.picker.recentAcc(S.sessionsOf(pid), "6");
+    const wantLv = acc !== null && acc < 60 ? 1 : (acc !== null && acc >= 85) || target >= 850 ? 3 : 2;
+    const fresh = groups.filter((l) => !l.some((it) => st[it.id]) && !due.includes(l))
+      .sort((a, b) => Math.abs(a[0].lv - wantLv) - Math.abs(b[0].lv - wantLv) || Math.random() - 0.5);
+    const old = groups.filter((l) => !due.includes(l) && !fresh.includes(l)).sort((a, b) => last(a).localeCompare(last(b)));
+    return due.concat(fresh, old).slice(0, n).flat();
+  }
+  // 회차 순서: 그 회의 그 파트에서 아직 안 푼 문제부터 번호 순으로 10개(다 풀었으면 처음부터). Part 6는 지문째 2개
   function pickTest(all, { pid, book, test, part, n = 10 }) {
     const st = TOEIC.store.itemsOf(pid);
     const list = all.filter((it) => it.book === book && it.test === test && it.part === part).sort((a, b) => a.no - b.no);
+    if (part === 6) {
+      const sets = Object.values(setGroups(list)).sort((a, b) => a[0].no - b[0].no);
+      const left = sets.filter((l) => l.some((it) => !st[it.id]));
+      return (left.length ? left : sets).slice(0, P6_SETS).flat();
+    }
     const left = list.filter((it) => !st[it.id]);
     return (left.length ? left : list).slice(0, n);
   }
-  // 복습: 오늘 복습할 문제(오래 기다린 것부터)
+  // 복습: 오늘 복습할 문제(오래 기다린 것부터). Part 6 빈칸은 같은 지문끼리 이어서(나머지 빈칸은 정답이 채워진 채로 보임)
   function pickDue(all, { pid, parts, n = 10 }) {
     const st = TOEIC.store.itemsOf(pid), today = ET.ui.today();
-    return all.filter((it) => parts.includes(it.part) && ET.srs.isDue(st[it.id], today))
-      .sort((a, b) => st[a.id].due.localeCompare(st[b.id].due)).slice(0, n).map((it) => Object.assign({ review: true }, it));
+    const due = all.filter((it) => parts.includes(it.part) && ET.srs.isDue(st[it.id], today))
+      .sort((a, b) => st[a.id].due.localeCompare(st[b.id].due)).slice(0, n);
+    const out = [], seen = new Set();
+    due.forEach((it) => {
+      if (seen.has(it)) return;
+      const same = it.part === 6 ? due.filter((x) => x.setId === it.setId).sort((a, b) => a.no - b.no) : [it];
+      same.forEach((x) => { seen.add(x); out.push(Object.assign({ review: true }, x)); });
+    });
+    return out;
   }
 
   // ── 기록 ──
@@ -179,8 +289,67 @@
     const optBtn = (label, i) => `<button class="btn q-opt" data-q="opt" data-i="${i}"><span class="k">${L[i]}</span><span class="t">${label}</span></button>`;
     const sentence = (q, fill) => esc(q).replace("_______", fill == null ? `<span class="q-gap"><u>_______</u></span>` : `<span class="q-gap fill">${esc(fill)}</span>`);
 
+    // ── Part 6: 지문 그리기(2026-12-09) — PC 왼쪽·핸드폰 위 ──
+    //  [131] 자리: 지금 빈칸(금색 테두리) / 이번에 뒤에 풀 빈칸(번호만) / 이미 푼 빈칸·이번에 안 푸는 빈칸(정답을 채워 보임)
+    const ansText = (it) => it.opts[L.indexOf(it.ans)] || "";
+    const sameSet = (set, n) => list.find((x) => x.part === 6 && x.setId === set.id && x.no === n)
+      || (bank || []).find((x) => x.part === 6 && x.setId === set.id && x.no === n);
+    // 문장 넣기 정답(마침표로 끝남)이 채워질 빈칸 바로 뒤의 마침표는 빼서 「..」이 되지 않게
+    function dedot(set, s) {
+      return s.replace(/\[(\d{3})\]\s?([.!?])/g, (m, n, p) => {
+        const x = sameSet(set, +n);
+        return x && /[.!?]["”’]?$/.test(ansText(x).trim()) ? `[${n}]` : m;
+      });
+    }
+    function passageHtml(it) {
+      const set = it.set;
+      const gap = (n) => {
+        const x = sameSet(set, n), k = list.indexOf(x);
+        if (!x) return `<span class="p6-gap"><b>${n}</b> <u>______</u></span>`;
+        if (x === it) {
+          return phase === "shown" ? `<span class="p6-gap now fill" id="p6now"><b>${n}</b> ${esc(ansText(x))}</span>`
+            : `<span class="p6-gap now" id="p6now"><b>${n}</b> <u>__________</u></span>`;
+        }
+        if (k > idx) return `<span class="p6-gap"><b>${n}</b> <u>______</u></span>`;
+        return `<span class="p6-gap fill"><b>${n}</b> ${esc(ansText(x))}</span>`;
+      };
+      const paras = (set.passage || "").split("\n").map((p) => `<p>${dedot(set, esc(p)).replace(/\[(\d{3})\]/g, (m, n) => gap(+n))}</p>`).join("");
+      return `<p class="p6-kind">${esc(set.kind || "지문")}${set.kindEn ? ` <span lang="en">· ${esc(set.kindEn)}</span>` : ""} · ${set.nos[0]}~${set.nos[set.nos.length - 1]}번</p>${paras}`;
+    }
+    // 지문 칸 안에서 지금 빈칸이 보이도록(핸드폰은 지문 칸 높이가 정해져 있음)
+    function focusGap() {
+      const box = root.querySelector(".p6-pass"), g = root.querySelector("#p6now");
+      if (box && g) box.scrollTop = Math.max(0, g.offsetTop - box.clientHeight / 3);
+    }
+    // 빈칸이 든 한 문장(정답을 채움) — 해설·결과 화면용
+    function sentenceOf(it) {
+      const p = (it.set.passage || "").split("\n").find((x) => x.includes(`[${it.no}]`)) || "";
+      const m = p.match(new RegExp(`[^.!?]*\\[${it.no}\\][^.!?]*[.!?]?`));
+      return dedot(it.set, esc((m ? m[0] : p).trim())).replace(/\[(\d{3})\]/g, (x, n) => (+n === it.no ? `<span class="q-gap fill">${esc(ansText(it))}</span>` : "_______"));
+    }
+    const lastOfSet = (it) => { const nx = list[idx + 1]; return !nx || nx.part !== 6 || nx.setId !== it.setId; };
+    function setWrap(set) {
+      return `<details class="p6-trans" open><summary>📄 지문 해석·어휘</summary>
+        ${set.trans ? `<p class="ko">${esc(set.trans).replace(/\[(\d{3})\]/g, '<b class="p6-no">$1</b>')}</p>` : ""}
+        ${set.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(set.vocab)}</p>` : ""}</details>`;
+    }
+    // 첫 오답 힌트(카드 결정): 유형 이름표 + 어디를 볼지
+    function p6Clue(tag) {
+      if (/문장/.test(tag)) return "빈칸 바로 앞뒤 문장의 흐름을 보세요. this·these·also 같은 말이 무엇을 가리키는지가 단서예요.";
+      if (/시제/.test(tag)) return "다른 문장의 날짜·때 표현(yesterday, next week, will…)을 찾아 언제 일인지 맞춰 보세요.";
+      if (/접속|부사어휘/.test(tag)) return "빈칸 앞 문장과 뒤 문장이 어떤 관계(덧붙임·반대·결과)인지 보세요.";
+      if (/어휘/.test(tag)) return "빈칸 낱말이 가리키는 내용을 앞뒤 문장과 지문 첫머리의 주제에서 찾아보세요.";
+      return "빈칸 앞뒤 낱말의 품사와 문장 뼈대를 먼저 보세요.";
+    }
+
     function body(it) {
       const tagLine = `<p class="q-label">${esc(it.bookTitle)} · ${it.test}회 ${it.no}번${it.review ? ` <span class="q-tag">복습</span>` : ""}</p>`;
+      if (it.part === 6) {
+        const k = it.set.nos.indexOf(it.no) + 1;
+        return `${tagLine}
+          <p class="p6-ask">지문의 <b>${it.no}번</b> 빈칸에 알맞은 것을 고르세요. <span class="muted mini">빈칸 ${k}/${it.set.nos.length}</span></p>
+          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => optBtn(esc(o), i)).join("")}</div>`;
+      }
       if (it.part === 5) {
         return `${tagLine}
           <p class="q-sent">${sentence(it.q)}</p>
@@ -221,14 +390,19 @@
       if (idx >= list.length) return finish(false);
       phase = "ask"; played = false; heardAt = 0;
       const it = cur();
-      root.innerHTML = `<section class="quick">${head()}<div class="q-card" data-part="${it.part}">${body(it)}</div><div class="q-after"></div></section>`;
+      root.innerHTML = it.part === 6
+        ? `<section class="quick p6">${head()}<div class="p6-wrap"><article class="p6-pass" lang="en" tabindex="0" aria-label="지문">${passageHtml(it)}</article>
+            <div class="p6-side"><div class="q-card" data-part="6">${body(it)}</div><div class="q-after"></div></div></div></section>`
+        : `<section class="quick">${head()}<div class="q-card" data-part="${it.part}">${body(it)}</div><div class="q-after"></div></section>`;
       window.scrollTo(0, 0);
+      if (it.part === 6) focusGap();
       startAt = performance.now();
       if (it.part === 2) play(false);
     }
 
     function hint(it) {
       if (it.part === 5) return `💡 유형: <b>${esc(it.tag || "문장 구조")}</b> — 빈칸 앞뒤 낱말의 품사와 문장 뼈대를 먼저 보세요.`;
+      if (it.part === 6) return `💡 유형: <b>${esc(it.tag || "문맥")}</b> — ${p6Clue(it.tag || "")}`;
       return `💡 질문 대본: <span class="en">${esc(it.q || "(대본 없음)")}</span> <button class="btn ghost small" data-q="replay">🔊 다시 듣기</button>`;
     }
 
@@ -262,6 +436,14 @@
     function paintHead() { const h = root.querySelector(".q-head"); if (h) h.outerHTML = head(); }
 
     function explain(it) {
+      if (it.part === 6) {
+        const ins = (it.optsKo || []).length > 0; // 문장 넣기: 보기 4개 + 해석
+        const rows = ins ? `<ul class="abc-list">${it.opts.map((o, k) => `<li class="${L[k] === it.ans ? "good" : ""}"><span class="en"><b>(${L[k]})</b> ${esc(o)}</span>
+            ${it.optsKo[k] ? `<span class="ko">${esc(it.optsKo[k])}</span>` : ""}</li>`).join("")}</ul>` : `<p class="q-line"><span class="en">${sentenceOf(it)}</span></p>`;
+        return `${rows}
+          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl)}</p>
+          ${lastOfSet(it) ? setWrap(it.set) : ""}`;
+      }
       if (it.part === 5) {
         const a = it.opts[L.indexOf(it.ans)];
         return `<p class="q-line"><span class="en">${sentence(it.q, a)}</span>${it.trans ? `<span class="ko">${esc(it.trans)}</span>` : ""}</p>
@@ -291,12 +473,35 @@
       phase = "shown";
       paintHead();
       const it = cur(), d = done[idx];
+      if (it.part === 6) { const box = root.querySelector(".p6-pass"); if (box) { box.innerHTML = passageHtml(it); focusGap(); } }
       const good = ["좋아요!", "정확해요!", "바로 그거예요!", "잘했어요!"][Math.floor(Math.random() * 4)];
       const t = d.ok ? `✓ ${good}` : d.retryOk ? "✓ 두 번째에 맞혔어요 — 복습에 넣었어요" : `정답은 (${it.ans}) — 복습에 넣었어요`;
       root.querySelector(".q-after").innerHTML = `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}" aria-live="polite"><p class="t">${t}</p>
         <div class="ex">${explain(it)}</div>
+        ${opts.admin ? `<div class="row end"><button class="btn ghost small fix-now" data-q="fixNow">✎ 이 문제 고치기</button></div>` : ""}
         <button class="btn primary big q-next" data-q="next">${idx + 1 >= list.length ? "결과 보기" : "다음"} <kbd>Enter</kbd></button></div>`;
       if (!d.ok) { const n = root.querySelector(".q-next"); if (n) n.focus({ preventScroll: true }); }
+    }
+
+    // 관리자: 풀이 중 해설 아래 「✎ 이 문제 고치기」(2026-12-08) — 고친 뒤 문제·보기·해설을 다시 그림.
+    //  책 정답이 잘못 읽혀 정답을 바꾸면, 이 문제의 처음 답도 새 정답으로 다시 채점(기록은 결과 때 저장)
+    async function fixNow() {
+      const it = cur(), d = done[idx];
+      if (!it || phase !== "shown") return;
+      if (!(await editItem(pid, it))) return;
+      if (cur() !== it) return;
+      d.ok = d.pick === it.ans;
+      if (d.ok) d.retryOk = false;
+      const card = root.querySelector(".q-card");
+      if (card && (it.part === 5 || it.part === 6)) {
+        const s = card.querySelector(".q-sent"); if (s) s.innerHTML = sentence(it.q);
+        card.querySelectorAll('[data-q="opt"] .t').forEach((t, k) => { t.textContent = it.opts[k] || ""; });
+      }
+      root.querySelectorAll('[data-q="opt"]').forEach((b, k) => {
+        b.classList.toggle("is-ok", L[k] === it.ans);
+        b.classList.toggle("is-fix", L[k] !== it.ans && L[k] === d.pick);
+      });
+      reveal();
     }
 
     function finish(quit) {
@@ -314,6 +519,7 @@
       const it = d.it, a = it.opts[L.indexOf(it.ans)] || "";
       const line = it.part === 5
         ? `<span class="en">${sentence(it.q, a)}</span> <small>${esc(it.tag)}</small>`
+        : it.part === 6 ? `<span class="en">${sentenceOf(it)}</span> <small>${esc(it.tag)}</small>`
         : `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)}`;
       return `<li class="q-ex fix-row" data-id="${esc(it.id)}"><span class="mini muted">${it.test}회 ${it.no}번 ${d.ok ? "✓" : "✗"}${it.fixed ? " · 고친 문항" : ""}</span>
         ${line} <button class="btn ghost small" data-q="fix" data-id="${esc(it.id)}">✎ 고치기</button></li>`;
@@ -326,7 +532,7 @@
       const pr = ET.praise.pick({ acc, ms: entry.ms }, prev && { acc: ET.ui.pct(prev.ok, prev.n), ms: prev.ms }, title);
       const S = TOEIC.store, today = ET.ui.today();
       const todays = S.sessionsOf(pid).filter((s) => s.date === today && s.mode === "today");
-      const bothDone = ["5", "2"].every((t) => todays.some((s) => s.type === t));
+      const bothDone = ["r", "l"].every((k) => todays.some((s) => sectionTypes(k).includes(s.type)));
       const paceRow = Object.keys(entry.parts).map((k) => {
         const [n, ok, msSum] = entry.parts[k], part = +k.slice(1), avg = msSum / n / 1000, goal = PACE[part] / 1000;
         return `<div class="score"><b>${ok}<small>/${n}</small></b><span>${NAME[part]}</span>
@@ -381,6 +587,7 @@
       else if (a === "play") play(false);
       else if (a === "replay") play(true);
       else if (a === "next") show();
+      else if (a === "fixNow") fixNow();
       else if (a === "quit") finish(true);
       else if (a === "home") { root.removeEventListener("click", onClick); opts.onHome(); }
       else if (a === "again") { root.removeEventListener("click", onClick); opts.onAgain(); }
@@ -390,5 +597,5 @@
     show();
   }
 
-  TOEIC.drill = { SECTION, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem };
+  TOEIC.drill = { SECTION, sectionTypes, P6_SETS, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem, origin };
 })();

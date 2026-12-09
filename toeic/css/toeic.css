@@ -118,7 +118,7 @@ html.dev-phone #toast { bottom: calc(76px + env(safe-area-inset-bottom)); max-wi
 .q-line .en { font-family: var(--font-en); font-size: 1.05rem; }
 .q-line .ko, .q-why { display: block; color: var(--muted); font-size: .98rem; margin-top: .15rem; }
 .q-line small { color: var(--accent); margin-right: .3rem; }
-.q-vocab { font-size: .92rem; color: var(--muted); }
+.q-vocab { font-size: .92rem; color: var(--muted); white-space: pre-line; }  /* 어휘는 낱말마다 줄 바꿈(OCR 자동 교정) */
 .q-vocab b { color: var(--text); margin-right: .3rem; }
 .q-tag { display: inline-block; font-size: .85rem; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-right: .4rem; vertical-align: middle; }
 .abc-list { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .5rem; }
@@ -164,8 +164,37 @@ html .quick.done .score-row { grid-template-columns: repeat(auto-fit, minmax(150
 
 /* 문항 고치기(2026-12-07) */
 .fix-all summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.fix-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; }
-.fix-row > .mini { flex-basis: 100%; }
-.fix-row [data-q="fix"] { margin-left: auto; min-height: 44px; }
+.q-review li.fix-row { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
+.fix-row > * { display: block; }
+.fix-row [data-q="fix"], .fix-row [data-act="fix"] { align-self: flex-end; min-height: 44px; display: inline-flex; }
 dialog.modal { max-height: 92vh; overflow-y: auto; }
 dialog.modal input:not([type=radio]) { width: 100%; }
+
+/* ── Part 6 지문 풀이(2026-12-09 카드 결정): PC 왼쪽 지문·오른쪽 문제 / 핸드폰 위 지문(높이 제한, 스크롤)·아래 문제 ──
+   지금 빈칸 = 금색 테두리, 맞힌·채운 빈칸 = 초록 글자(색 채운 상자는 쓰지 않음) */
+.quick.p6 { max-width: none; }
+.p6-wrap { display: grid; gap: 1rem; }
+.p6-pass { position: relative; font-family: var(--font-en); font-size: 1.08rem; line-height: 1.8; padding: .9rem 1.1rem;
+  border: 1px solid var(--line-strong); border-radius: 12px; max-height: 46vh; overflow-y: auto; overflow-wrap: anywhere; }
+.p6-pass p { margin: 0 0 .75rem; }
+.p6-pass p:last-child { margin-bottom: 0; }
+.p6-kind { font-family: var(--font); color: var(--accent); font-size: .9rem; margin: 0 0 .5rem; }
+.p6-gap { white-space: nowrap; }
+.p6-gap b, .p6-no { font-family: var(--font-en); font-size: .78em; font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong);
+  border-radius: 6px; padding: 0 .3em; margin-right: .15em; }
+.p6-gap u { text-decoration: none; letter-spacing: .04em; color: var(--muted); }
+.p6-gap.now { border: 2px solid var(--accent); border-radius: 8px; padding: .05em .35em; }
+.p6-gap.now b, .p6-gap.now u { color: var(--accent); border-color: var(--accent); }
+.p6-gap.fill { color: var(--ok); white-space: normal; }
+.p6-gap.now.fill { border-color: var(--ok); }
+.p6-ask { margin: 0 0 .8rem; line-height: 1.6; }
+.p6-trans { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .3rem; }
+.p6-trans summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.p6-trans .ko { line-height: 1.75; }
+.p6-no { color: var(--accent); }
+html:not(.dev-phone) .wrap.quick-wrap:has(.quick.p6) { max-width: 1240px; }
+@media (min-width: 900px) {
+  html:not(.dev-phone) .p6-wrap { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  html:not(.dev-phone) .p6-pass { position: sticky; top: .6rem; max-height: calc(100vh - 6.5rem); font-size: 1.12rem; }
+}
+html.dev-phone .p6-pass { font-size: 1rem; line-height: 1.7; padding: .7rem .85rem; max-height: 42vh; }
