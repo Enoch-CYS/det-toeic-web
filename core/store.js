@@ -33,7 +33,7 @@
       return true;
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag"];
 
     return {
       onWrite(fn) { hooks.push(fn); },
@@ -186,24 +186,34 @@
       },
       clearFix(pid, id) { const all = this.fixesOf(pid); delete all[id]; return write(`fixes.${pid}`, all); },
 
+      // ── 진단 테스트(2026-12-09, 토익): 회마다 { id, date, at, n, ok, parts, ans: [[문항 id, 처음 답 맞음 1/0, 난이도]], est } (최근 20회) ──
+      diagOf(pid) { return read(`diag.${pid}`, []); },
+      addDiag(pid, entry) {
+        const list = this.diagOf(pid);
+        list.push(entry);
+        return write(`diag.${pid}`, list.slice(-20));
+      },
+
       // ── 백업 ──
-      exportAll() {
-        const data = {};
-        this.profiles().forEach((p) => {
+      // list: 사용자 목록(토익은 사용자를 DET 저장 칸에서 빌려 쓰므로 그 목록을 넘김, 2026-12-09)
+      exportAll(list) {
+        const data = {}, own = !list;
+        (list || this.profiles()).forEach((p) => {
           data[p.id] = {};
           PER_PROFILE.forEach((k) => { data[p.id][k] = read(`${k}.${p.id}`, null); });
         });
         return {
           app: appName, kind: "backup", version: VERSION, exportedAt: new Date().toISOString(),
-          admin: read("admin", null), profiles: this.profiles(), settings: this.settings(), data
+          admin: own ? read("admin", null) : null, profiles: list || this.profiles(), settings: this.settings(), data
         };
       },
       isBackup(obj) { return !!obj && obj.app === appName && obj.kind === "backup" && Array.isArray(obj.profiles); },
-      importAll(obj) {
+      // dataOnly: 기록·설정만(사용자·관리자 PIN은 건드리지 않음 — 토익)
+      importAll(obj, { dataOnly = false } = {}) {
         if (!this.isBackup(obj)) return false;
-        this.profiles().forEach((p) => PER_PROFILE.forEach((k) => remove(`${k}.${p.id}`)));
-        if (obj.admin) write("admin", obj.admin);
-        write("profiles", obj.profiles);
+        (dataOnly ? obj.profiles : this.profiles()).forEach((p) => PER_PROFILE.forEach((k) => remove(`${k}.${p.id}`)));
+        if (obj.admin && !dataOnly) write("admin", obj.admin);
+        if (!dataOnly) write("profiles", obj.profiles);
         write("settings", obj.settings || {});
         Object.keys(obj.data || {}).forEach((pid) =>
           PER_PROFILE.forEach((k) => { if (obj.data[pid][k] != null) write(`${k}.${pid}`, obj.data[pid][k]); })

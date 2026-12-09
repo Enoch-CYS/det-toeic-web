@@ -905,7 +905,9 @@
       if (!answered.length) return opts.onHome();
       const { entry, prev } = save(pid, answered, { mode: opts.mode, type: opts.type, title });
       if (quit) { ET.ui.toast(`푼 ${answered.length}문제는 기록했어요.`); return opts.onHome(); }
-      result(entry, prev, answered);
+      // 진단 테스트(2026-12-09): 끝까지 풀었을 때만 진단 기록 + 결과 화면 맨 위에 예상 점수 칸
+      const top = opts.afterSave ? opts.afterSave(entry, answered) : "";
+      result(entry, prev, answered, top);
     }
 
     // 결과 화면 한 줄: 정답 문장(또는 대본 → 정답) + ✎ 고치기
@@ -922,7 +924,7 @@
     }
     let shown = []; // 결과 화면에 그린 문항(고치기에서 찾음)
 
-    function result(entry, prev, answered) {
+    function result(entry, prev, answered, top = "") {
       shown = answered;
       const acc = ET.ui.pct(entry.ok, entry.n);
       const pr = ET.praise.pick({ acc, ms: entry.ms }, prev && { acc: ET.ui.pct(prev.ok, prev.n), ms: prev.ms }, title);
@@ -935,7 +937,7 @@
           <span class="mini ${avg <= goal ? "ok-text" : "muted"}">평균 ${avg.toFixed(1)}초 · 실전 목표 ${goal}초${part <= 2 ? "(다 듣고 난 뒤)" : part === 7 ? "(지문 읽기 포함, 한 문항)" : part === 3 ? "(대화가 끝난 뒤, 한 문항)" : part === 4 ? "(담화가 끝난 뒤, 한 문항)" : ""}</span></div>`;
       }).join("");
       const wrong = answered.filter((d) => !d.ok);
-      root.innerHTML = `<section class="quick done">
+      root.innerHTML = `<section class="quick done">${top}
         <section class="panel center-text">
           <p class="eyebrow">${esc(title)}</p>
           <div class="q-big"><b>${entry.ok}</b><small>/${entry.n}</small></div>

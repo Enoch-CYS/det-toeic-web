@@ -1,7 +1,7 @@
 // Ascend TOEIC 앱 뼈대(2026-12-07) — 사용자 고르기 → 아래 탭(홈·학습·복습·기록) + 설정
 //  · 사용자(닉네임·아바타·관리자 PIN)는 DET와 함께 씀: 저장 칸 "det."의 profiles·admin을 읽음(DET 기록은 건드리지 않음)
 //  · 토익 기록·설정은 저장 칸 "toeic."(마지막 사용자 last, settings.target[pid] = 목표 점수)
-//  · 홈 = 예상 점수(진단은 다음 단계) + 파트별 7일 막대 + 오늘의 학습 Reading·Listening 10문제(풀이는 js/drill.js)
+//  · 홈 = 예상 점수·파트 막대·약한 파트 집중 연습(js/diag.js·score.js, 2026-12-09) + 오늘의 학습 Reading·Listening 10문제(풀이는 js/drill.js)
 //  · 책 내용은 TOEIC.books(IndexedDB)에만. 화면에 책 문장을 미리 보여 주지 않음(풀이 화면에서만)
 (function () {
   const { esc, toast, modal, confirmBox, askPin } = ET.ui;
@@ -102,46 +102,29 @@
   }
 
   // ── 홈(핸드폰 첫 화면) ──
-  // 최근 7일 파트별 정답률(하루 통계 days.<pid>의 p5·p2)
-  function week(part) {
-    const days = S.daysOf(pid), from = ET.ui.addDays(ET.ui.today(), -6);
-    let n = 0, ok = 0;
-    Object.keys(days).forEach((d) => { const r = d >= from && days[d]["p" + part]; if (r) { n += r.n; ok += r.ok; } });
-    return { n, ok, acc: ET.ui.pct(ok, n) };
-  }
   // 오늘의 학습 완료: 그 영역 묶음(Reading = "5+6+7", 예전 기록 "5"·"5+6"도)으로 오늘 푼 적이 있는가
   const doneToday = (k) => S.sessionsOf(pid).some((s) => s.date === ET.ui.today() && s.mode === "today" && D.sectionTypes(k).includes(s.type));
 
   async function home() {
     books = await B.list().catch(() => []);
     const has = books.length > 0;
-    const bars = PARTS.map((P) => {
-      const w = week(P.part);
-      return `
-      <div class="pbar">
-        <div class="pbar-top"><b>${P.name}</b> <span class="muted">${P.sub}</span><span class="pbar-val muted">${w.n ? `최근 7일 ${w.acc}% · ${w.n}문항` : "기록 없음"}</span></div>
-        <div class="bar"><i style="width:${w.acc}%"></i></div>
-      </div>`;
-    }).join("");
+    const sc = TOEIC.diag.homeHtml(pid, target(), PARTS, has);
     const go = (k, icon) => {
       const sec = D.SECTION[k], fin = doneToday(k);
       return `<button class="btn go-btn ${fin ? "done" : ""}" data-act="today" data-k="${k}"><span class="nm">${icon} ${sec.name}</span><span>10문제</span>
         <small>${fin ? "✓ 오늘 완료" : sec.parts.map((p) => "Part " + p).join("·")}</small></button>`;
     };
     shell("home", `
-      <section class="panel score-card">
-        <p class="eyebrow">예상 점수</p>
-        <div class="big-score">?<small> / 990</small></div>
-        <p class="muted">짧은 진단고사를 마치면 예상 점수와 파트별 실력이 여기에 나와요. <span class="soon-tag">곧 열려요</span></p>
-        <div class="pbars">${bars}</div>
-        <p class="muted mini">목표 ${target()}점 · 설정에서 바꿀 수 있어요.</p>
-      </section>
+      ${sc.top}
       <section class="panel today-card">
         <p class="eyebrow">오늘의 학습</p>
         ${has ? `<div class="go-grid">${go("r", "📖")}${go("l", "🎧")}</div>` : `<button class="btn primary big today-go" data-act="study">책 넣으러 가기</button>`}
         <p class="muted mini center-text">${has ? "복습할 문제가 먼저 나오고, 틀린 문제는 1·3·7일 뒤에 다시 나와요." : "먼저 「학습」에서 책 꾸러미를 넣어 주세요."}</p>
-      </section>`, {
-      today: (b) => startSection(b.dataset.k, "today")
+      </section>
+      ${sc.detail}`, {
+      today: (b) => startSection(b.dataset.k, "today"),
+      diag: () => startDiag(),
+      focus: (b) => startFocus(+b.dataset.p)
     });
   }
 
@@ -159,6 +142,23 @@
     const list = D.pickAuto(bank, { pid, parts: sec.parts, n: 10, target: target() });
     if (!list.length) { toast("넣은 책에 이 영역 문제가 없어요."); return study(); }
     drill({ list, type: sec.parts.join("+"), mode, title: `${mode === "today" ? "오늘의 " : ""}${sec.name} 10문제`, onAgain: () => startSection(k, mode) });
+  }
+  // 진단 테스트(20문항, 끝까지 풀면 진단 기록 + 예상 점수)
+  async function startDiag() {
+    const bank = await D.loadBank();
+    const list = TOEIC.diag.pick(bank, pid);
+    if (list.length < 8) return toast("진단할 문제가 모자라요. 먼저 책을 넣어 주세요.");
+    const T = target();
+    drill({ list, type: "diag", mode: "diag", title: `진단 테스트 ${list.length}문제`,
+      afterSave: (entry, answered) => TOEIC.diag.record(pid, T, entry, answered) });
+  }
+  // 약한 파트 집중 연습(약한 유형 먼저)
+  async function startFocus(part) {
+    const bank = await D.loadBank();
+    const { list, tags } = TOEIC.diag.pickFocus(bank, { pid, part, target: target() });
+    if (!list.length) return toast("이 파트 문제가 없어요.");
+    if (tags.length) toast(`약한 유형부터: ${tags.slice(0, 2).map((t) => t.tag).join(" · ")}`);
+    drill({ list, type: String(part), mode: "focus", title: `집중 연습 · Part ${part} ${list.length}문제`, onAgain: () => startFocus(part) });
   }
   async function startPart(part) {
     const bank = await D.loadBank();
@@ -353,12 +353,14 @@
   }
 
   // ── 기록: 날마다 파트별 정답률 + 최근 풀이 ──
-  function stats() {
+  async function stats() {
+    books = await B.list().catch(() => []);
     const days = S.daysOf(pid), sess = S.sessionsOf(pid);
     const dates = Object.keys(days).sort().reverse().slice(0, 14);
     const tot = (part) => Object.values(days).reduce((a, d) => { const r = d["p" + part]; if (r) { a.n += r.n; a.ok += r.ok; a.ms += r.msSum; } return a; }, { n: 0, ok: 0, ms: 0 });
     const cell = (r) => (r ? `${r.ok}/${r.n}` : "—");
     shell("stats", `
+      ${TOEIC.diag.statsHtml(pid, target(), books.length > 0)}
       <section class="panel">
         <h2>모두 합쳐</h2>
         <div class="score-row">${PARTS.map((P) => { const t = tot(P.part); return `<div class="score"><b>${t.n ? ET.ui.pct(t.ok, t.n) + "%" : "—"}</b><span>${P.name} · ${t.n}문항${t.n ? ` · 평균 ${(t.ms / t.n / 1000).toFixed(1)}초` : ""}</span></div>`; }).join("")}</div>
@@ -368,7 +370,8 @@
         ${dates.length ? `<ul class="hist">${dates.map((d) => `<li><span>${d}</span><span class="muted">${PARTS.map((P) => `${P.name} ${cell(days[d]["p" + P.part])}`).join(" · ")}</span></li>`).join("")}</ul>`
           : `<p class="muted">아직 기록이 없어요. 오늘의 학습을 하면 날마다 푼 문제·정답률이 여기에 쌓여요.</p>`}
       </section>
-      ${sess.length ? `<section class="panel"><h2>최근 풀이</h2><ul class="hist">${sess.slice(-10).reverse().map((s) => `<li><span>${s.date.slice(5)} ${esc(s.title || "")}</span><span class="muted">${s.ok}/${s.n} · 평균 ${(s.ms / 1000).toFixed(1)}초</span></li>`).join("")}</ul></section>` : ""}`);
+      ${sess.length ? `<section class="panel"><h2>최근 풀이</h2><ul class="hist">${sess.slice(-10).reverse().map((s) => `<li><span>${s.date.slice(5)} ${esc(s.title || "")}</span><span class="muted">${s.ok}/${s.n} · 평균 ${(s.ms / 1000).toFixed(1)}초</span></li>`).join("")}</ul></section>` : ""}`,
+      { diag: () => startDiag() });
   }
 
   // ── 설정 ──
@@ -387,7 +390,23 @@
           <button class="btn" data-act="switch">사용자 바꾸기</button>
           <a class="btn" href="../index.html?stay=1">⌂ 베이스캠프</a>
         </div>
+      </section>
+      <section class="panel">
+        <h2>토익 기록 백업</h2>
+        <p class="muted">이 기기의 토익 기록(풀이·복습 일정·진단·고친 문항·목표)을 파일로 내보내고, 다른 기기나 웹 주소에서 가져와요. 책 꾸러미는 들어가지 않아요.</p>
+        <div class="row">
+          <button class="btn" data-act="exp">기록 내보내기</button>
+          <label class="btn file-btn">기록 가져오기<input type="file" id="bkFile" accept=".json,application/json" hidden></label>
+        </div>
       </section>`, {
+      exp: () => {
+        const blob = new Blob([JSON.stringify(S.exportAll(U.profiles()), null, 1)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `ascend-toeic-기록-${ET.ui.today()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      },
       goal: (b) => {
         const t = Object.assign({}, S.settings().target || {});
         t[pid] = Number(b.dataset.g);
@@ -395,6 +414,23 @@
         toast(`목표를 ${b.dataset.g}점으로 정했어요.`);
         settings();
       }
+    });
+    // 가져오기: 같은 사용자(id)가 이 기기에 있어야 이어서 보임 — 관리자 PIN 확인 뒤 기록만 덮어씀(사용자·PIN은 그대로)
+    const inp = document.getElementById("bkFile");
+    inp.addEventListener("change", async () => {
+      const f = inp.files[0];
+      inp.value = "";
+      if (!f) return;
+      let obj = null;
+      try { obj = JSON.parse(await f.text()); } catch (e) { /* 아래에서 안내 */ }
+      if (!S.isBackup(obj)) return modal({ title: "가져오지 못했어요", message: "Ascend TOEIC 기록 파일이 아니에요.", ok: "확인" });
+      if (!(await adminOk("기록을 가져오려면 관리자 PIN이 필요해요."))) return;
+      if (!(await confirmBox("기록 가져오기", `${esc(obj.exportedAt.slice(0, 10))}에 내보낸 기록으로 이 기기의 토익 기록을 바꿀까요? 지금 기록은 지워져요.`, "가져오기"))) return;
+      S.importAll(obj, { dataOnly: true });
+      const known = new Set(U.profiles().map((p) => p.id));
+      const miss = obj.profiles.filter((p) => !known.has(p.id)).length;
+      toast(`기록을 가져왔어요.${miss ? ` 이 기기에 없는 사용자 ${miss}명의 기록은 같은 사용자를 DET 백업으로 옮기면 보여요.` : ""}`);
+      settings();
     });
   }
 

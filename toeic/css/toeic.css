@@ -19,6 +19,28 @@ code { font-family: var(--font-en); font-size: .9em; color: var(--text); }
 .pbar-val { margin-left: auto; font-size: .88rem; }
 .bar { height: 10px; border: 1px solid var(--line-strong); border-radius: 6px; margin-top: .3rem; overflow: hidden; }
 .bar i { display: block; height: 100%; border-right: 2px solid var(--accent); }
+/* 예상 점수·진단(2026-12-09): 목표선 = 세로 점선, 약한 파트 = 주황 테두리 */
+.bar { position: relative; }
+.bar u { position: absolute; top: -1px; bottom: -1px; width: 0; border-left: 2px dotted var(--text); opacity: .7; }
+.pbar.weak b { color: var(--fix); }
+.not-official { display: inline-block; font-size: .75rem; letter-spacing: 0; text-transform: none; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-left: .3rem; vertical-align: middle; }
+.score-range { margin: 0 0 .5rem; }
+.score-range b { font-family: var(--font-en); }
+.lr-row { grid-template-columns: 1fr 1fr; margin: .6rem 0; }
+.lr-row .score b { font-family: var(--font-en); }
+.weak-box { display: flex; gap: .8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: .8rem 0; padding: .7rem .9rem; border: 2px solid var(--fix); border-radius: 12px; }
+.weak-box .eyebrow { margin: 0; }
+.weak-box b { font-family: var(--font-en); font-size: 1.15rem; }
+.weak-box p { margin: .2rem 0 0; }
+.weak-box .btn { min-width: 120px; justify-content: center; }
+.today-go small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+.score-card .today-go { margin-top: .4rem; }
+.again-diag { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .6rem 0 0; color: var(--muted); }
+.how { margin-top: .6rem; }
+.how summary { cursor: pointer; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.diag-result .score-range { font-size: 1.05rem; }
+.part-card-panel h2 { margin-top: 0; }
+.lr-row .score span { display: block; }
 .today-card { border-color: var(--accent); }
 .today-go { width: 100%; min-height: 64px; font-size: 1.25rem; }
 .big-num { font-family: var(--font-en); font-size: 2.4rem; font-weight: 700; margin: .2rem 0; }
