@@ -235,3 +235,20 @@ html.dev-phone .p7 .p6-pass { max-height: 48vh; }
 .p34-script .ko, .p34-ko { color: var(--muted); font-size: .95rem; }
 .p34-script mark { background: none; color: inherit; border-bottom: 2px solid var(--ok); }
 .q-hint .en { font-family: var(--font-en); }
+
+/* ── Part 1 사진 묘사(2026-12-09): PC 왼쪽 사진·오른쪽 듣기와 A~D(해설도 사진 옆), 핸드폰은 위 사진·아래 보기 ── */
+.q-opts.abc.four { grid-template-columns: repeat(4, 1fr); }
+.p1-wrap { display: grid; gap: 1rem; }
+.p1-photo { margin: 0; text-align: center; }
+.p1-photo img { max-width: 100%; max-height: 62vh; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; }
+.p1-side .q-card .listen-box { margin-top: .2rem; }
+.abc-list .cut { min-height: 36px; min-width: 44px; padding: 0 .4rem; margin-left: .2rem; vertical-align: middle; }
+html:not(.dev-phone) .wrap.quick-wrap:has(.quick.p1) { max-width: 1240px; }
+html:not(.dev-phone) .quick.p1 { max-width: none; }
+@media (min-width: 900px) {
+  html:not(.dev-phone) .p1-wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  html:not(.dev-phone) .p1-photo { position: sticky; top: .6rem; }
+  html:not(.dev-phone) .p1-photo img { max-height: calc(100vh - 6rem); }
+}
+html.dev-phone .p1-photo img { max-height: 40vh; }
+html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }

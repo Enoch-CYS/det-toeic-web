@@ -4,7 +4,7 @@
 //  · DB "ascend-toeic-books": packs(책 하나 = 글 전체, 열쇠 id) + audio(열쇠 "<책>/audio/t1_07.mp3" → Blob)
 (function () {
   const TOEIC = (window.TOEIC = window.TOEIC || {});
-  const FORMAT = "ascend-toeic-pack", MAX_VER = 4; // 2판(2026-12-09) = Part 6 지문(sets), 3판 = Part 3·4 세트(음원·시각자료 그림 img/), 4판 = Part 7 세트(책 쪽 그림 img/rc_p*.jpg)
+  const FORMAT = "ascend-toeic-pack", MAX_VER = 5; // 5판(2026-12-09) = Part 1 문항(사진 img/p1_*.jpg·보기별 음원 구간 cuts), 2판(2026-12-09) = Part 6 지문(sets), 3판 = Part 3·4 세트(음원·시각자료 그림 img/), 4판 = Part 7 세트(책 쪽 그림 img/rc_p*.jpg)
   let dbp = null;
 
   function db() {
