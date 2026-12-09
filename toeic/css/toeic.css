@@ -198,3 +198,23 @@ html:not(.dev-phone) .wrap.quick-wrap:has(.quick.p6) { max-width: 1240px; }
   html:not(.dev-phone) .p6-pass { position: sticky; top: .6rem; max-height: calc(100vh - 6.5rem); font-size: 1.12rem; }
 }
 html.dev-phone .p6-pass { font-size: 1rem; line-height: 1.7; padding: .7rem .85rem; max-height: 42vh; }
+
+/* ── Part 3·4 세트 화면(2026-12-09): 질문 3개를 한 화면에, 고른 답은 금색 테두리(채점 전), 시각자료 그림, 대본·해석 ── */
+.q-opt.is-pick { border-color: var(--accent); border-width: 2px; color: var(--accent); }
+.p34-qs { display: grid; gap: 1.1rem; margin-top: 1rem; }
+.p34-q .q-ask { margin: 0 0 .5rem; line-height: 1.5; font-size: 1.05rem; }
+.p34-q .q-ask .en { font-family: var(--font-en); }
+.p34-q .q-ask .ko { display: block; color: var(--muted); font-size: .95rem; margin-top: .15rem; }
+.p34-q .q-opts { margin: 0; }
+.p34-q .q-fb { margin-top: .6rem; }
+.p34-img { margin: 1rem 0 0; text-align: center; }
+.p34-img img { max-width: 100%; max-height: 46vh; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; }
+.p34-tail { border-color: var(--line-strong); }
+.p34-tail h3 { margin: 0 0 .5rem; }
+.p34-script { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.p34-script li { display: grid; gap: .1rem; line-height: 1.55; }
+.p34-script small { color: var(--accent); }
+.p34-script .en { font-family: var(--font-en); }
+.p34-script .ko, .p34-ko { color: var(--muted); font-size: .95rem; }
+.p34-script mark { background: none; color: inherit; border-bottom: 2px solid var(--ok); }
+.q-hint .en { font-family: var(--font-en); }

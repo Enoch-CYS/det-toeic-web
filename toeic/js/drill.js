@@ -7,25 +7,34 @@
   const TOEIC = (window.TOEIC = window.TOEIC || {});
   const { esc } = ET.ui;
   const L = "ABCD";
-  const NAME = { 5: "Part 5", 6: "Part 6", 2: "Part 2" };
+  const NAME = { 5: "Part 5", 6: "Part 6", 2: "Part 2", 3: "Part 3", 4: "Part 4" };
   // Reading 10 = Part 5 6문항 + Part 6 지문 1개(빈칸 4) — 2026-12-09 카드 결정. 예전 기록의 type "5"도 오늘 완료로 봄
-  const SECTION = { r: { name: "Reading", parts: [5, 6], legacy: ["5"] }, l: { name: "Listening", parts: [2], legacy: [] } };
+  // Listening 10 = Part 2 4문항 + Part 3 세트 1 + Part 4 세트 1 — 2026-12-09 카드 결정. 예전 type "2"도 오늘 완료로 봄
+  const SECTION = { r: { name: "Reading", parts: [5, 6], legacy: ["5"] }, l: { name: "Listening", parts: [2, 3, 4], legacy: ["2"] } };
   const sectionTypes = (k) => [SECTION[k].parts.join("+")].concat(SECTION[k].legacy);
-  // 실전 목표: Part 5 한 문항 약 20초, Part 6 빈칸 하나 약 30초(지문 읽기 포함), Part 2 보기를 다 들은 뒤 약 5초 안에 마킹
-  const PACE = { 5: 20000, 6: 30000, 2: 5000 };
+  // 실전 목표: Part 5 한 문항 약 20초, Part 6 빈칸 하나 약 30초(지문 읽기 포함), Part 2 보기를 다 들은 뒤 약 5초 안에 마킹,
+  //  Part 3·4는 대화가 끝난 뒤 질문을 읽어 주는 동안 한 문항 약 8초
+  const PACE = { 5: 20000, 6: 30000, 2: 5000, 3: 8000, 4: 8000 };
   const P6_SETS = 2; // Part 6만 풀 때 지문 수(빈칸 8)
+  const P34_SETS = 3; // Part 3·4만 풀 때 세트 수(9문항)
+  const SET_PARTS = [3, 4, 6]; // 지문·세트로 묶여 나오는 파트
+  const PREVIEW = 15; // Part 3·4 질문 미리 읽기 초(카드 결정: 15초 뒤 자동 재생 + 바로 듣기)
   const ACC = { Am: "미국", Cn: "캐나다", Br: "영국", Au: "호주" };
   const who = (s) => { const m = /^([WM])-(\w+)$/.exec(s || ""); return m ? `${m[1] === "W" ? "여자" : "남자"}·${ACC[m[2]] || m[2]}` : ""; };
 
   // 난이도: 실전 순서대로 뒤로 갈수록 어려움(Part 5 101~110 / 111~120 / 121~130, Part 2 7~14 / 15~23 / 24~31)
   //  Part 6는 지문 순서로(131~134 쉬움 / 135~142 보통 / 143~146 어려움)
+  //  Part 3 32~46 / 47~61 / 62~70(시각자료), Part 4 71~82 / 83~91 / 92~100
   const level = (it) => (it.part === 5 ? (it.no <= 110 ? 1 : it.no <= 120 ? 2 : 3)
-    : it.part === 6 ? (it.no <= 134 ? 1 : it.no <= 142 ? 2 : 3) : it.no <= 14 ? 1 : it.no <= 23 ? 2 : 3);
+    : it.part === 6 ? (it.no <= 134 ? 1 : it.no <= 142 ? 2 : 3)
+    : it.part === 3 ? (it.no <= 46 ? 1 : it.no <= 61 ? 2 : 3)
+    : it.part === 4 ? (it.no <= 82 ? 1 : it.no <= 91 ? 2 : 3) : it.no <= 14 ? 1 : it.no <= 23 ? 2 : 3);
   const MIX = { start: [3, 5, 2], low: [5, 4, 1], mid: [3, 5, 2], high: [2, 4, 4], lowBelow: 60, highFrom: 85 };
 
   // ── 고친 문항(2026-12-07): 이 기기 모든 사용자가 고친 것을 합쳐(같은 문항은 나중 것) 책 글 위에 덮음 ──
   //  Part 6 지문(sets, 열쇠 s5:t1:131-134)도 같은 방식: passage·kind·trans·vocab
-  const FIELDS = ["q", "opts", "ans", "tag", "trans", "expl", "vocab", "qKo", "optsKo", "head", "passage", "kind"];
+  //  Part 3·4 세트(s5:t1:32-34)는 script·trans·vocab·kind, 문항은 hint(근거 대사)도
+  const FIELDS = ["q", "opts", "ans", "tag", "trans", "expl", "vocab", "qKo", "optsKo", "head", "passage", "kind", "script", "hint"];
   function allFixes() {
     const S = TOEIC.store, out = {};
     const ids = TOEIC.users ? TOEIC.users.profiles().map((p) => p.id) : [];
@@ -59,7 +68,7 @@
       });
       (p ? p.items : []).forEach((it) => {
         const x = Object.assign({ book: m.id, bookTitle: m.title, lv: level(it) }, it);
-        if (x.part === 6) {
+        if (SET_PARTS.includes(x.part)) { // Part 6 지문·Part 3·4 세트
           x.setId = it.set;
           x.set = sets[it.set];
           if (!x.set) return; // 지문이 없는 빈칸은 풀 수 없음
@@ -98,7 +107,7 @@
   // ── 문항 고치기 창: 누구나(카드 결정), 화면에 보이는 글 모두 ──
   //  저장 = store fixes.<pid>(그 문항의 고친 칸 전체). 다음 풀이·복습부터 고친 글이 나옴. 책 꾸러미 자체는 그대로
   //  Part 6(2026-12-09): 그 빈칸 칸 + 지문(지문 번역·어휘)을 한 창에서. 빈칸은 s5:t1:131, 지문은 s5:t1:131-134 열쇠로 따로 저장
-  const SET_FIELDS = ["passage", "trans", "vocab", "kind"];
+  const SET_FIELDS = ["passage", "trans", "vocab", "kind", "script"];
   function commitFix(pid, obj, next, targets) {
     const base = obj.orig ? Object.assign({}, obj, obj.orig) : obj;
     const changed = {};
@@ -109,11 +118,16 @@
     targets.forEach((x) => { if (x.orig) Object.assign(x, x.orig); delete x.orig; delete x.fixed; if (Object.keys(changed).length) applyFix(x, { f: changed, at: new Date().toISOString() }); });
   }
   async function editItem(pid, it) {
-    const p5 = it.part === 5, p6 = it.part === 6, n = it.part === 2 ? 3 : 4, keys = L.slice(0, n).split("");
+    const p5 = it.part === 5, p6 = it.part === 6, p34 = it.part === 3 || it.part === 4, n = it.part === 2 ? 3 : 4, keys = L.slice(0, n).split("");
     const fields = [];
     const add = (k, label, value, extra) => fields.push(Object.assign({ k, label, value: value == null ? "" : String(value) }, extra || {}));
     const ins = p6 && (it.optsKo || []).length > 0; // 문장 넣기 문항만 보기 해석이 있음
-    if (p6) {
+    if (p34) {
+      add("q", `${it.no}번 질문`, it.q, { type: "textarea", edit: true, rows: 2 });
+      add("qKo", "질문 해석", it.qKo, { type: "textarea", edit: true, rows: 2 });
+      keys.forEach((c, i) => add("opts." + i, `보기 (${c})`, it.opts[i]));
+      keys.forEach((c, i) => add("optsKo." + i, `보기 (${c}) 해석`, (it.optsKo || [])[i]));
+    } else if (p6) {
       add("set.passage", `지문 — 빈칸 자리는 [${it.set.nos.join("] [")}]처럼 번호로, 문단은 줄 바꿈`, it.set.passage, { type: "textarea", edit: true, rows: 9 });
       keys.forEach((c, i) => add("opts." + i, `${it.no}번 보기 (${c})`, it.opts[i]));
       if (ins) keys.forEach((c, i) => add("optsKo." + i, `${it.no}번 보기 (${c}) 해석`, it.optsKo[i]));
@@ -131,6 +145,13 @@
     if (p5) {
       add("trans", "문장 해석", it.trans, { type: "textarea", edit: true, rows: 3 });
       add("expl", "해설", it.expl, { type: "textarea", edit: true, rows: 4 });
+    } else if (p34) {
+      add("expl", `${it.no}번 해설`, it.expl, { type: "textarea", edit: true, rows: 4 });
+      add("hint", "힌트(틀렸을 때 보여 줄 근거 대사, 영어)", it.hint, { type: "textarea", edit: true, rows: 2 });
+      add("vocab", `${it.no}번 어휘`, it.vocab, { type: "textarea", edit: true, rows: 2 });
+      add("set.script", "대본 — 한 줄에 한 사람, 「W-Br: …」처럼 화자로 시작", it.set.script, { type: "textarea", edit: true, rows: 9 });
+      add("set.trans", "대본 해석(대본과 줄 수가 같으면 한 줄씩 짝지어 보여요)", it.set.trans, { type: "textarea", edit: true, rows: 6 });
+      add("set.vocab", "대본 어휘", it.set.vocab, { type: "textarea", edit: true, rows: 4 });
     } else if (p6) {
       add("expl", `${it.no}번 해설`, it.expl, { type: "textarea", edit: true, rows: 4 });
       add("set.trans", "지문 해석(빈칸 번호는 [131]처럼)", it.set.trans, { type: "textarea", edit: true, rows: 5 });
@@ -139,13 +160,13 @@
       add("head", "해설(요약)", it.head, { type: "textarea", edit: true, rows: 2 });
       keys.forEach((c, i) => add("expl." + i, `보기 (${c}) 해설`, (it.expl || [])[i], { type: "textarea", edit: true, rows: 2 }));
     }
-    if (!p6) add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 4 });
+    if (!p6 && !p34) add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 4 });
 
     const v = await ET.ui.modal({ title: `✎ 고치기 · ${it.test}회 ${it.no}번`, message: "책 사진과 다르게 읽힌 글자를 바로잡아 주세요. 고친 글은 다음 풀이부터 나와요.", fields, ok: "저장", cancel: "취소" });
     if (!v) return false;
     const next = { opts: it.opts.slice(), expl: Array.isArray(it.expl) ? it.expl.slice() : it.expl };
     if (!p5) next.optsKo = (it.optsKo || []).slice();
-    const nextSet = p6 ? {} : null;
+    const nextSet = p6 || p34 ? {} : null;
     fields.forEach((f, i) => {
       const [k, sub] = f.k.split(".");
       if (k === "set") nextSet[sub] = v[i].replace(/\r/g, "").trim();
@@ -157,12 +178,14 @@
       const bad = it.set.nos.filter((n) => nextSet.passage.split(`[${n}]`).length !== 2);
       if (bad.length) { ET.ui.toast(`지문에 빈칸 [${bad.join("], [")}]을 하나씩 넣어 주세요.`); return false; }
     }
+    if (p34 && !nextSet.script) { ET.ui.toast("대본이 비어 있어요."); return false; }
+    if (p34 && !next.q.trim()) { ET.ui.toast("질문을 적어 주세요."); return false; }
     if (next.opts.some((o) => !o)) { ET.ui.toast("빈 보기가 있어요. 보기를 모두 채워 주세요."); return false; }
     if (!keys.includes(next.ans)) { ET.ui.toast("정답을 골라 주세요."); return false; }
     const ansChanged = next.ans !== it.ans;
     // 바뀐 칸만 고른 뒤, 원래 책 글 기준으로 다른 칸만 저장. 화면·문제 모음에도 바로 반영(같은 문항 객체가 여럿일 수 있어 bank에서도)
     commitFix(pid, it, next, [it].concat(bank ? bank.filter((x) => x.id === it.id && x !== it) : []));
-    const setTouched = p6 && SET_FIELDS.some((k) => nextSet[k] !== undefined && nextSet[k] !== it.set[k]);
+    const setTouched = (p6 || p34) && SET_FIELDS.some((k) => nextSet[k] !== undefined && nextSet[k] !== it.set[k]);
     if (setTouched) commitFix(pid, it.set, Object.assign({}, it.set, nextSet), [it.set]);
     let tail = "";
     if (await origin.check()) {
@@ -179,12 +202,17 @@
 
   // 자동 10문제: 복습(최대 절반) → 안 푼 것 → 오래된 것, 최근 정답률·목표 점수로 난이도 비율
   //  Part 6가 들어가면 지문째(빈칸 4개)로: Reading = Part 5 (n−4) + 지문 1개, Part 6만이면 지문 2개
+  //  Listening = Part 2 (n−6) + Part 3 세트 1 + Part 4 세트 1, Part 3·4만이면 세트 3개
   function pickAuto(all, { pid, parts, n = 10, target = 800 }) {
-    const p6 = parts.includes(6) ? pickSets(all, { pid, n: parts.length === 1 ? P6_SETS : 1, target }) : [];
-    const rest = parts.filter((p) => p !== 6);
-    if (!rest.length) return p6;
-    const head = pickSingles(all, { pid, parts: rest, n: n - p6.length, type: parts.join("+"), target });
-    return head.concat(p6);
+    const grouped = [];
+    parts.filter((p) => SET_PARTS.includes(p)).forEach((p) => {
+      const k = parts.length === 1 ? (p === 6 ? P6_SETS : P34_SETS) : 1;
+      grouped.push(...pickSets(all, { pid, part: p, n: k, target }));
+    });
+    const rest = parts.filter((p) => !SET_PARTS.includes(p));
+    if (!rest.length) return grouped;
+    const head = pickSingles(all, { pid, parts: rest, n: n - grouped.length, type: parts.join("+"), target });
+    return head.concat(grouped);
   }
   function pickSingles(all, { pid, parts, n, type, target }) {
     const S = TOEIC.store, today = ET.ui.today();
@@ -198,20 +226,20 @@
     return ET.picker.pick({ all: pool, state: S.itemsOf(pid), key: (it) => it.id, n: Math.min(n, pool.length), dueMax: Math.ceil(n / 2),
       mix: (k) => ET.picker.levelMix(acc, k, MIX, adjust), today });
   }
-  // Part 6 지문 묶음 {지문 열쇠: [빈칸 문항, 번호 순]}
-  function setGroups(list) {
+  // 지문·세트 묶음 {열쇠: [문항, 번호 순]} — part를 주면 그 파트만(Part 6 지문 / Part 3·4 세트)
+  function setGroups(list, part) {
     const g = {};
-    list.filter((it) => it.part === 6).forEach((it) => { (g[it.setId] = g[it.setId] || []).push(it); });
+    list.filter((it) => it.setId && (part ? it.part === part : SET_PARTS.includes(it.part))).forEach((it) => { (g[it.setId] = g[it.setId] || []).push(it); });
     Object.values(g).forEach((l) => l.sort((a, b) => a.no - b.no));
     return g;
   }
-  // 지문 고르기: 복습할 빈칸이 있는 지문 → 안 푼 지문(최근 정답률·목표로 쉬운 쪽/어려운 쪽) → 오래전에 푼 지문
-  function pickSets(all, { pid, n, target = 800 }) {
+  // 지문·세트 고르기: 복습할 문항이 있는 것 → 안 푼 것(최근 정답률·목표로 쉬운 쪽/어려운 쪽) → 오래전에 푼 것
+  function pickSets(all, { pid, n, part = 6, target = 800 }) {
     const S = TOEIC.store, st = S.itemsOf(pid), today = ET.ui.today();
-    const groups = Object.values(setGroups(all));
+    const groups = Object.values(setGroups(all, part));
     const last = (l) => l.reduce((m, it) => (st[it.id] && st[it.id].last > m ? st[it.id].last : m), "");
     const due = groups.filter((l) => l.some((it) => ET.srs.isDue(st[it.id], today)));
-    const acc = ET.picker.recentAcc(S.sessionsOf(pid), "6");
+    const acc = ET.picker.recentAcc(S.sessionsOf(pid), String(part));
     const wantLv = acc !== null && acc < 60 ? 1 : (acc !== null && acc >= 85) || target >= 850 ? 3 : 2;
     const fresh = groups.filter((l) => !l.some((it) => st[it.id]) && !due.includes(l))
       .sort((a, b) => Math.abs(a[0].lv - wantLv) - Math.abs(b[0].lv - wantLv) || Math.random() - 0.5);
@@ -222,10 +250,10 @@
   function pickTest(all, { pid, book, test, part, n = 10 }) {
     const st = TOEIC.store.itemsOf(pid);
     const list = all.filter((it) => it.book === book && it.test === test && it.part === part).sort((a, b) => a.no - b.no);
-    if (part === 6) {
-      const sets = Object.values(setGroups(list)).sort((a, b) => a[0].no - b[0].no);
+    if (SET_PARTS.includes(part)) {
+      const sets = Object.values(setGroups(list, part)).sort((a, b) => a[0].no - b[0].no);
       const left = sets.filter((l) => l.some((it) => !st[it.id]));
-      return (left.length ? left : sets).slice(0, P6_SETS).flat();
+      return (left.length ? left : sets).slice(0, part === 6 ? P6_SETS : P34_SETS).flat();
     }
     const left = list.filter((it) => !st[it.id]);
     return (left.length ? left : list).slice(0, n);
@@ -238,7 +266,8 @@
     const out = [], seen = new Set();
     due.forEach((it) => {
       if (seen.has(it)) return;
-      const same = it.part === 6 ? due.filter((x) => x.setId === it.setId).sort((a, b) => a.no - b.no) : [it];
+      // Part 3·4는 같은 세트의 복습할 문항만 한 화면에(음원은 세트째 다시 들음)
+      const same = SET_PARTS.includes(it.part) ? due.filter((x) => x.setId === it.setId).sort((a, b) => a.no - b.no) : [it];
       same.forEach((x) => { seen.add(x); out.push(Object.assign({ review: true }, x)); });
     });
     return out;
@@ -276,7 +305,7 @@
       if (audio) { audio.pause(); audio.onended = null; audio = null; }
       if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
     }
-    function close() { ended = true; stopAudio(); document.removeEventListener("keydown", onKey); }
+    function close() { ended = true; stopAudio(); if (g) clearInterval(g.timer); document.removeEventListener("keydown", onKey); }
 
     function head() {
       const dots = list.map((x, i) => `<i class="${i === idx ? "now" : done[i] ? (done[i].ok ? "ok" : "fix") : ""}"></i>`).join("");
@@ -384,12 +413,165 @@
       }
     }
 
+    // ── Part 3·4 세트 화면(2026-12-09 카드 결정) ──
+    //  질문 미리 읽기 15초(바로 듣기 단추) → 음원 한 번(실전처럼 질문 읽기·8초 간격까지, 3문항을 다 고르면 멈춤)
+    //  → 한꺼번에 채점 → 틀린 문항만 힌트(근거 대사 + 다시 듣기) 뒤 한 번 더 → 문항별 해설 + 대본·해석·어휘
+    let g = null; // { items, start, picks[], pickAt[], phase, timer, left, talkEnd }
+    const spkName = (s) => { const m = /^([WM])(\d?)-(\w+)$/.exec(s || ""); return m ? `${m[1] === "W" ? "여자" : "남자"}${m[2] || ""}` : s; };
+    function scriptRows(set, hl) {
+      const en = (set.script || "").split("\n").filter((x) => x.trim());
+      const ko = (set.trans || "").split("\n").filter((x) => x.trim());
+      const paired = ko.length === en.length;
+      const mark = (t) => { let h = esc(t); (hl || []).forEach((s) => { if (s && h.includes(esc(s))) h = h.replace(esc(s), `<mark>${esc(s)}</mark>`); }); return h; };
+      const rows = en.map((line, i) => {
+        const m = /^([^:]{2,8}):\s*(.*)$/.exec(line);
+        const spk = m ? m[1] : "", txt = m ? m[2] : line;
+        const k = paired ? ko[i].replace(/^[^:]{1,4}:\s*/, "") : "";
+        return `<li><small>${esc(spkName(spk))}</small><span class="en">${mark(txt)}</span>${k ? `<span class="ko">${esc(k)}</span>` : ""}</li>`;
+      }).join("");
+      return `<ol class="p34-script">${rows}</ol>${!paired && ko.length ? `<p class="ko p34-ko">${ko.map(esc).join("<br>")}</p>` : ""}`;
+    }
+    function setHtml() {
+      const it0 = g.items[0], set = it0.set, nos = g.items.map((x) => x.no);
+      const st = g.phase;
+      const status = st === "pre" ? `질문을 먼저 읽어 두세요 — <b id="p34left">${g.left}</b>초 뒤 재생`
+        : st === "listen" ? (g.ended ? "다 들었어요 — 남은 문항을 골라 주세요" : "🔊 듣는 중… 고른 답은 3문항을 다 고르면 한꺼번에 채점해요")
+        : st === "retry" ? "틀린 문항은 힌트를 보고 한 번 더 골라 보세요" : "채점을 마쳤어요";
+      const qs = g.items.map((it, k) => {
+        const d = done[g.start + k], pick = g.picks[k];
+        const btns = it.opts.map((o, i) => {
+          let cls = "";
+          if (st === "pre" || st === "listen") cls = pick === L[i] ? "is-pick" : "";
+          else {
+            if (L[i] === it.ans && (d.ok || d.retryOk !== undefined || st === "shown")) cls = "is-ok";
+            else if (L[i] === d.pick || (d.retryPick && L[i] === d.retryPick)) cls = "is-fix";
+          }
+          const dis = st === "shown" || (st === "retry" && (d.ok || d.retryOk !== undefined || L[i] === d.pick));
+          return `<button class="btn q-opt ${cls}" data-q="p34opt" data-g="${k}" data-i="${i}" ${dis ? "disabled" : ""}><span class="k">${L[i]}</span><span class="t">${esc(o)}</span></button>`;
+        }).join("");
+        let after = "";
+        if (st === "retry" && !d.ok && d.retryOk === undefined) {
+          after = `<p class="q-hint">💡 ${it.hint ? `이 부분을 다시 들어 보세요: <span class="en">“${esc(it.hint)}”</span>` : "질문의 핵심어를 떠올리며 다시 들어 보세요."}
+            <button class="btn ghost small" data-q="replay">🔊 다시 듣기</button></p>`;
+        } else if (st === "shown") after = p34Explain(it, d, k);
+        return `<div class="p34-q" data-g="${k}"><p class="q-ask"><b>${it.no}.</b> <span class="en">${esc(it.q)}</span>${st === "shown" && it.qKo ? `<span class="ko">${esc(it.qKo)}</span>` : ""}</p>
+          <div class="q-opts long">${btns}</div>${after}</div>`;
+      }).join("");
+      const img = set.img ? `<figure class="p34-img"><img id="p34img" alt="시각자료(표·그림)"></figure>` : "";
+      const tail = st === "shown" ? `<div class="q-fb p34-tail"><h3>📄 대본·해석</h3>${scriptRows(set, g.items.map((x) => x.hint))}
+          ${set.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(set.vocab)}</p>` : ""}
+          <div class="row"><button class="btn ghost" data-q="replay">🔊 다시 듣기</button></div>
+          <button class="btn primary big q-next" data-q="next">${g.start + g.items.length >= list.length ? "결과 보기" : "다음"} <kbd>Enter</kbd></button></div>` : "";
+      return `<section class="quick p34">${head()}<div class="q-card" data-part="${it0.part}">
+          <p class="q-label">${esc(it0.bookTitle)} · ${it0.test}회 ${nos[0]}~${nos[nos.length - 1]}번 · ${esc(set.kind || NAME[it0.part])}${it0.review ? ` <span class="q-tag">복습</span>` : ""}</p>
+          <div class="listen-box"><p class="mini">${status}</p>
+            ${st === "pre" ? `<button class="btn primary big play" data-q="p34play">▶ 바로 듣기</button>` : ""}
+            <div class="playbar" aria-hidden="true"><i></i></div></div>
+          ${img}<div class="p34-qs">${qs}</div></div>${tail}</section>`;
+    }
+    async function paintSet() {
+      const y = window.scrollY;
+      root.innerHTML = setHtml();
+      window.scrollTo(0, y);
+      const im = root.querySelector("#p34img");
+      if (im) {
+        if (!g.imgUrl) g.imgUrl = await TOEIC.books.audioUrl(g.items[0].book, g.items[0].set.img);
+        if (g.imgUrl && root.querySelector("#p34img")) root.querySelector("#p34img").src = g.imgUrl;
+      }
+    }
+    function showSet() {
+      const it0 = cur(), items = [];
+      for (let k = idx; k < list.length && list[k].setId === it0.setId && (list[k].part === 3 || list[k].part === 4); k++) items.push(list[k]);
+      if (g && g.imgUrl) URL.revokeObjectURL(g.imgUrl);
+      g = { items, start: idx, picks: items.map(() => null), pickAt: items.map(() => 0), phase: "pre", left: PREVIEW, ended: false, talkEnd: 0, imgUrl: null };
+      phase = "set";
+      paintSet();
+      window.scrollTo(0, 0);
+      g.timer = setInterval(() => {
+        if (!g || g.phase !== "pre") return;
+        g.left--;
+        const el = root.querySelector("#p34left");
+        if (el) el.textContent = g.left;
+        if (g.left <= 0) setPlay();
+      }, 1000);
+    }
+    async function setPlay(again) {
+      const gg = g;
+      if (!gg) return;
+      if (!again) { clearInterval(gg.timer); if (gg.phase !== "pre") return; gg.phase = "listen"; paintSet(); }
+      const set = gg.items[0].set;
+      stopAudio();
+      audioUrl = await TOEIC.books.audioUrl(gg.items[0].book, set.audio);
+      if (ended || g !== gg) return;
+      if (!audioUrl) { ET.ui.toast("음원을 찾지 못했어요. 책을 다시 넣어 주세요."); gg.ended = true; return; }
+      audio = new Audio(audioUrl);
+      const t0 = performance.now();
+      audio.ontimeupdate = () => { const bar = root.querySelector(".playbar i"); if (bar && audio && audio.duration) bar.style.transform = `scaleX(${audio.currentTime / audio.duration})`; };
+      audio.onended = () => { if (!again && g === gg) { gg.ended = true; if (gg.phase === "listen") paintSet(); } };
+      try {
+        await audio.play();
+        // 답 시간은 대화가 끝나고 질문을 읽어 주기 시작한 때(qAt)부터 잼
+        if (!again) gg.talkEnd = t0 + (set.qAt || 0) * 1000;
+      } catch (e) {
+        if (!again) { gg.ended = true; gg.talkEnd = performance.now(); paintSet(); ET.ui.toast("소리를 켤 수 없어요. 무음 모드를 확인해 주세요."); }
+      }
+    }
+    function setPick(k, i) {
+      if (!g) return;
+      const it = g.items[k];
+      if (g.phase === "pre" || g.phase === "listen") {
+        g.picks[k] = L[i];
+        g.pickAt[k] = performance.now();
+        if (g.picks.every(Boolean)) return setGrade();
+        return paintSet();
+      }
+      if (g.phase !== "retry") return;
+      const d = done[g.start + k];
+      if (d.ok || d.retryOk !== undefined || L[i] === d.pick) return;
+      d.retryOk = L[i] === it.ans;
+      d.retryPick = L[i];
+      if (done.slice(g.start, g.start + g.items.length).every((x) => x.ok || x.retryOk !== undefined)) { stopAudio(); g.phase = "shown"; phase = "shown"; }
+      paintSet();
+    }
+    function setGrade() {
+      clearInterval(g.timer);
+      stopAudio(); // 3문항을 다 고르면 음원을 멈춤(카드 결정)
+      const from = g.talkEnd || performance.now();
+      g.items.forEach((it, k) => {
+        done[g.start + k] = { it, ok: g.picks[k] === it.ans, ms: Math.max(0, g.pickAt[k] - from), pick: g.picks[k] };
+      });
+      const wrong = g.items.some((_, k) => !done[g.start + k].ok);
+      g.phase = wrong ? "retry" : "shown";
+      phase = wrong ? "retry" : "shown";
+      paintSet();
+    }
+    function p34Explain(it, d, k) {
+      const t = d.ok ? "✓ 처음에 맞혔어요" : d.retryOk ? "✓ 두 번째에 맞혔어요 — 복습에 넣었어요" : `정답은 (${it.ans}) — 복습에 넣었어요`;
+      const ko = (it.optsKo || []).length ? `<ul class="abc-list">${it.opts.map((o, i) => `<li class="${L[i] === it.ans ? "good" : ""}"><span class="en"><b>(${L[i]})</b> ${esc(o)}</span>${it.optsKo[i] ? `<span class="ko">${esc(it.optsKo[i])}</span>` : ""}</li>`).join("")}</ul>` : "";
+      return `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}"><p class="t">${t}</p><div class="ex">${ko}
+        <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl || "")}</p>
+        ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}</div>
+        ${opts.admin ? `<div class="row end"><button class="btn ghost small fix-now" data-q="fixSet" data-g="${k}">✎ ${it.no}번 고치기</button></div>` : ""}</div>`;
+    }
+    // 관리자: 세트 해설에서 ✎ — 정답을 바꾸면 그 문항의 처음 답을 새 정답으로 다시 채점
+    async function fixSet(k) {
+      const it = g && g.items[k], d = it && done[g.start + k];
+      if (!it || g.phase !== "shown") return;
+      if (!(await editItem(pid, it))) return;
+      d.ok = d.pick === it.ans;
+      if (d.ok) delete d.retryOk;
+      else if (d.retryOk === undefined) d.retryOk = false;
+      paintSet();
+    }
+
     function show() {
       stopAudio();
+      if (g) { idx = g.start + g.items.length - 1; clearInterval(g.timer); if (g.imgUrl) URL.revokeObjectURL(g.imgUrl); g = null; }
       idx++;
       if (idx >= list.length) return finish(false);
       phase = "ask"; played = false; heardAt = 0;
       const it = cur();
+      if (it.part === 3 || it.part === 4) return showSet();
       root.innerHTML = it.part === 6
         ? `<section class="quick p6">${head()}<div class="p6-wrap"><article class="p6-pass" lang="en" tabindex="0" aria-label="지문">${passageHtml(it)}</article>
             <div class="p6-side"><div class="q-card" data-part="6">${body(it)}</div><div class="q-after"></div></div></div></section>`
@@ -536,7 +718,7 @@
       const paceRow = Object.keys(entry.parts).map((k) => {
         const [n, ok, msSum] = entry.parts[k], part = +k.slice(1), avg = msSum / n / 1000, goal = PACE[part] / 1000;
         return `<div class="score"><b>${ok}<small>/${n}</small></b><span>${NAME[part]}</span>
-          <span class="mini ${avg <= goal ? "ok-text" : "muted"}">평균 ${avg.toFixed(1)}초 · 실전 목표 ${goal}초${part === 2 ? "(다 듣고 난 뒤)" : ""}</span></div>`;
+          <span class="mini ${avg <= goal ? "ok-text" : "muted"}">평균 ${avg.toFixed(1)}초 · 실전 목표 ${goal}초${part === 2 ? "(다 듣고 난 뒤)" : part === 3 ? "(대화가 끝난 뒤, 한 문항)" : part === 4 ? "(담화가 끝난 뒤, 한 문항)" : ""}</span></div>`;
       }).join("");
       const wrong = answered.filter((d) => !d.ok);
       root.innerHTML = `<section class="quick done">
@@ -567,7 +749,7 @@
       if (ended || e.repeat || (e.target.closest && e.target.closest("input, textarea, dialog"))) return;
       if (e.key === "Enter" && phase === "shown") { e.preventDefault(); show(); return; }
       const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code) || /^Key([A-D])$/.exec(e.code);
-      if (m && (phase === "ask" || phase === "retry")) { e.preventDefault(); answer(/\d/.test(m[1]) ? +m[1] - 1 : L.indexOf(m[1])); }
+      if (m && !g && (phase === "ask" || phase === "retry")) { e.preventDefault(); answer(/\d/.test(m[1]) ? +m[1] - 1 : L.indexOf(m[1])); }
     }
     document.addEventListener("keydown", onKey);
     root.addEventListener("click", function onClick(e) {
@@ -584,8 +766,11 @@
         return;
       }
       if (a === "opt") answer(+b.dataset.i);
+      else if (a === "p34opt") setPick(+b.dataset.g, +b.dataset.i);
+      else if (a === "p34play") setPlay(false);
+      else if (a === "fixSet") fixSet(+b.dataset.g);
       else if (a === "play") play(false);
-      else if (a === "replay") play(true);
+      else if (a === "replay") { if (g) setPlay(true); else play(true); }
       else if (a === "next") show();
       else if (a === "fixNow") fixNow();
       else if (a === "quit") finish(true);
@@ -597,5 +782,5 @@
     show();
   }
 
-  TOEIC.drill = { SECTION, sectionTypes, P6_SETS, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem, origin };
+  TOEIC.drill = { SECTION, sectionTypes, P6_SETS, P34_SETS, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem, origin };
 })();

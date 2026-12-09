@@ -13,7 +13,9 @@
   const PARTS = [
     { part: 5, name: "Part 5", sub: "단문 빈칸 채우기", unit: "문항" },
     { part: 6, name: "Part 6", sub: "장문 빈칸 채우기", unit: "문항" },
-    { part: 2, name: "Part 2", sub: "질의응답(듣기)", unit: "문항" }
+    { part: 2, name: "Part 2", sub: "질의응답(듣기)", unit: "문항" },
+    { part: 3, name: "Part 3", sub: "짧은 대화(듣기)", unit: "문항" },
+    { part: 4, name: "Part 4", sub: "짧은 담화(듣기)", unit: "문항" }
   ];
   let pid = null, actions = {}, books = [];
 
@@ -160,7 +162,7 @@
     const bank = await D.loadBank();
     const list = D.pickAuto(bank, { pid, parts: [part], n: 10, target: target() });
     if (!list.length) return toast("이 파트 문제가 없어요.");
-    drill({ list, type: String(part), mode: "auto", title: part === 6 ? `Part 6 지문 ${list.length / 4}개` : `Part ${part} 10문제`, onAgain: () => startPart(part) });
+    drill({ list, type: String(part), mode: "auto", title: part === 6 ? `Part 6 지문 ${list.length / 4}개` : part === 3 || part === 4 ? `Part ${part} 세트 ${Math.ceil(list.length / 3)}개` : `Part ${part} 10문제`, onAgain: () => startPart(part) });
   }
   async function startTest(book, test, part) {
     const bank = await D.loadBank();
@@ -181,7 +183,7 @@
     const bookRow = (b) => `
       <li class="book">
         <div><b>${esc(b.title)}</b>
-          <span class="muted mini">Part 5 ${b.count.p5 || 0} · Part 6 ${b.count.p6 || 0} · Part 2 ${b.count.p2 || 0}문항 · 음원 ${b.audioCount}개(${fmtMB(b.audioBytes)})${b.count.held ? ` · 고치는 중 ${b.count.held}문항 제외` : ""}</span>
+          <span class="muted mini">Part 5 ${b.count.p5 || 0} · Part 6 ${b.count.p6 || 0} · Part 2 ${b.count.p2 || 0} · Part 3 ${b.count.p3 || 0} · Part 4 ${b.count.p4 || 0}문항 · 음원 ${b.audioCount}개(${fmtMB(b.audioBytes)})${b.count.held ? ` · 고치는 중 ${b.count.held}문항 제외` : ""}</span>
           <span class="muted mini">꾸러미 ${esc(b.made)} · 넣은 날 ${esc((b.importedAt || "").slice(0, 10))}</span></div>
         <div class="row tight">
           <button class="btn" data-act="listen" data-id="${esc(b.id)}">🔊 음원 확인</button>
@@ -204,7 +206,7 @@
       const seen = bank.filter((it) => it.part === P.part && st[it.id]).length;
       return `<div class="part-card"><b>${P.name}</b><span class="muted">${P.sub}</span>
         <span class="muted mini">${n ? `${n}문항 중 ${seen}문항 풀어 봄` : "책을 넣으면 열려요"}</span>
-        ${n ? `<div class="row"><button class="btn primary" data-act="auto" data-p="${P.part}">${P.part === 6 ? `지문 ${D.P6_SETS}개 자동` : "10문제 자동"}</button></div>${tests(P)}` : ""}</div>`;
+        ${n ? `<div class="row"><button class="btn primary" data-act="auto" data-p="${P.part}">${P.part === 6 ? `지문 ${D.P6_SETS}개 자동` : P.part === 3 || P.part === 4 ? `세트 ${D.P34_SETS}개 자동` : "10문제 자동"}</button></div>${tests(P)}` : ""}</div>`;
     };
     shell("study", `
       <section class="panel">
@@ -262,7 +264,7 @@
     const list = inBook.filter((it) => it.test === test && it.part === part && (!only || it.fixed)).sort((a, b) => a.no - b.no);
     const L = "ABCD";
     const row = (it) => `<li class="q-ex fix-row" data-id="${esc(it.id)}"><span class="mini muted">${it.no}번 · 정답 (${it.ans})${it.fixed ? " · 고친 문항" : ""}</span>
-      <span class="en">${it.part === 6 ? `${esc(it.set.kind || "지문")} · 빈칸 ${it.no}${it.no === it.set.nos[0] ? ` — ${esc((it.set.passage || "").slice(0, 60))}…` : ""}` : esc(it.q || "(대본 없음)")}</span> <span class="mini">${it.opts.map((o, i) => `(${L[i]}) ${esc(o)}`).join(" ")}</span>
+      <span class="en">${it.part === 3 || it.part === 4 ? `${it.no === it.set.nos[0] ? `${esc(it.set.kind || "")} · ` : ""}${esc(it.q)}` : it.part === 6 ? `${esc(it.set.kind || "지문")} · 빈칸 ${it.no}${it.no === it.set.nos[0] ? ` — ${esc((it.set.passage || "").slice(0, 60))}…` : ""}` : esc(it.q || "(대본 없음)")}</span> <span class="mini">${it.opts.map((o, i) => `(${L[i]}) ${esc(o)}`).join(" ")}</span>
       <button class="btn ghost small" data-act="fix" data-id="${esc(it.id)}">✎ 고치기</button></li>`;
     const pick = (k, v, label, on) => `<button class="btn ${on ? "primary" : ""}" data-act="sel" data-k="${k}" data-v="${v}">${label}</button>`;
     shell("study", `
@@ -270,7 +272,7 @@
         <h2>✎ 문항 찾아 고치기</h2>
         ${books.length > 1 ? `<div class="row tight">${books.map((b) => pick("book", b.id, esc(b.title), b.id === book)).join("")}</div>` : ""}
         <div class="row tight">${testsOf.map((t) => pick("test", t, `${t}회`, t === test)).join("")}</div>
-        <div class="row tight">${pick("part", 5, "Part 5", part === 5)}${pick("part", 6, "Part 6", part === 6)}${pick("part", 2, "Part 2", part === 2)}${pick("only", only ? 0 : 1, only ? "모두 보기" : "고친 문항만", false)}</div>
+        <div class="row tight">${pick("part", 5, "Part 5", part === 5)}${pick("part", 6, "Part 6", part === 6)}${pick("part", 2, "Part 2", part === 2)}${pick("part", 3, "Part 3", part === 3)}${pick("part", 4, "Part 4", part === 4)}${pick("only", only ? 0 : 1, only ? "모두 보기" : "고친 문항만", false)}</div>
         <ul class="review q-review">${list.map(row).join("") || `<li class="muted">문항이 없어요.</li>`}</ul>
         <div class="row"><button class="btn" data-act="study">학습으로</button></div>
       </section>`, {

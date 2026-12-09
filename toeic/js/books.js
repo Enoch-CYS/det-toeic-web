@@ -4,7 +4,7 @@
 //  · DB "ascend-toeic-books": packs(책 하나 = 글 전체, 열쇠 id) + audio(열쇠 "<책>/audio/t1_07.mp3" → Blob)
 (function () {
   const TOEIC = (window.TOEIC = window.TOEIC || {});
-  const FORMAT = "ascend-toeic-pack", MAX_VER = 2; // 2판(2026-12-09) = Part 6 지문(sets) 더함
+  const FORMAT = "ascend-toeic-pack", MAX_VER = 3; // 2판(2026-12-09) = Part 6 지문(sets), 3판 = Part 3·4 세트(음원·시각자료 그림 img/)
   let dbp = null;
 
   function db() {
@@ -56,25 +56,27 @@
     if (pack.version > MAX_VER) throw new Error("더 새 판의 꾸러미예요. 앱을 새로 고친 뒤 다시 넣어 주세요.");
     const id = String(pack.book.id);
     if (!/^[a-z0-9_-]{1,20}$/i.test(id)) throw new Error("책 이름표가 올바르지 않아요.");
-    const names = z.names().filter((n) => /^audio\/[^/]+\.mp3$/i.test(n));
+    // 음원(audio/*.mp3) + Part 3·4 시각자료 그림(img/*.png) — 같은 보관함(audio)에 "<책>/<경로>" 열쇠로
+    const names = z.names().filter((n) => /^(audio\/[^/]+\.mp3|img\/[^/]+\.(png|jpe?g))$/i.test(n));
+    const mime = (n) => (/\.mp3$/i.test(n) ? "audio/mpeg" : /\.png$/i.test(n) ? "image/png" : "image/jpeg");
     await remove(id); // 같은 책을 다시 넣으면 바꿔 끼움(풀이 기록은 문항 열쇠로 남아 그대로)
     let bytes = 0;
     for (let i = 0; i < names.length; i++) {
-      const blob = await z.blob(names[i], "audio/mpeg");
+      const blob = await z.blob(names[i], mime(names[i]));
       bytes += blob.size;
       await tx("audio", "readwrite", (s) => s.put(blob, id + "/" + names[i]));
       if (onProgress) onProgress(i + 1, names.length);
     }
     const meta = {
       id, title: String(pack.book.title || id), tests: pack.book.tests, parts: pack.parts || [], made: pack.made || "",
-      count: pack.count || {}, audioCount: names.length, audioBytes: bytes, importedAt: new Date().toISOString()
+      count: pack.count || {}, audioCount: names.filter((n) => /\.mp3$/i.test(n)).length, audioBytes: bytes, importedAt: new Date().toISOString()
     };
     await tx("packs", "readwrite", (s) => s.put(Object.assign({}, meta, { items: pack.items, sets: Array.isArray(pack.sets) ? pack.sets : [] })));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // 브라우저가 함부로 지우지 않게
     return meta;
   }
 
-  // 음원 하나 → 재생용 주소(다 쓰면 URL.revokeObjectURL)
+  // 음원(또는 그림) 하나 → 주소(다 쓰면 URL.revokeObjectURL)
   async function audioUrl(bookId, rel) {
     const blob = await tx("audio", "readonly", (s) => req(s.get(bookId + "/" + rel)));
     return blob ? URL.createObjectURL(blob) : null;
