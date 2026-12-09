@@ -4,7 +4,7 @@
 //  · DB "ascend-toeic-books": packs(책 하나 = 글 전체, 열쇠 id) + audio(열쇠 "<책>/audio/t1_07.mp3" → Blob)
 (function () {
   const TOEIC = (window.TOEIC = window.TOEIC || {});
-  const FORMAT = "ascend-toeic-pack", MAX_VER = 3; // 2판(2026-12-09) = Part 6 지문(sets), 3판 = Part 3·4 세트(음원·시각자료 그림 img/)
+  const FORMAT = "ascend-toeic-pack", MAX_VER = 4; // 2판(2026-12-09) = Part 6 지문(sets), 3판 = Part 3·4 세트(음원·시각자료 그림 img/), 4판 = Part 7 세트(책 쪽 그림 img/rc_p*.jpg)
   let dbp = null;
 
   function db() {
@@ -56,7 +56,7 @@
     if (pack.version > MAX_VER) throw new Error("더 새 판의 꾸러미예요. 앱을 새로 고친 뒤 다시 넣어 주세요.");
     const id = String(pack.book.id);
     if (!/^[a-z0-9_-]{1,20}$/i.test(id)) throw new Error("책 이름표가 올바르지 않아요.");
-    // 음원(audio/*.mp3) + Part 3·4 시각자료 그림(img/*.png) — 같은 보관함(audio)에 "<책>/<경로>" 열쇠로
+    // 음원(audio/*.mp3) + Part 3·4 시각자료 그림(img/*.png) + Part 7 책 쪽 그림(img/*.jpg) — 같은 보관함(audio)에 "<책>/<경로>" 열쇠로
     const names = z.names().filter((n) => /^(audio\/[^/]+\.mp3|img\/[^/]+\.(png|jpe?g))$/i.test(n));
     const mime = (n) => (/\.mp3$/i.test(n) ? "audio/mpeg" : /\.png$/i.test(n) ? "image/png" : "image/jpeg");
     await remove(id); // 같은 책을 다시 넣으면 바꿔 끼움(풀이 기록은 문항 열쇠로 남아 그대로)

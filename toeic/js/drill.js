@@ -7,17 +7,20 @@
   const TOEIC = (window.TOEIC = window.TOEIC || {});
   const { esc } = ET.ui;
   const L = "ABCD";
-  const NAME = { 5: "Part 5", 6: "Part 6", 2: "Part 2", 3: "Part 3", 4: "Part 4" };
+  const NAME = { 5: "Part 5", 6: "Part 6", 7: "Part 7", 2: "Part 2", 3: "Part 3", 4: "Part 4" };
   // Reading 10 = Part 5 6문항 + Part 6 지문 1개(빈칸 4) — 2026-12-09 카드 결정. 예전 기록의 type "5"도 오늘 완료로 봄
   // Listening 10 = Part 2 4문항 + Part 3 세트 1 + Part 4 세트 1 — 2026-12-09 카드 결정. 예전 type "2"도 오늘 완료로 봄
-  const SECTION = { r: { name: "Reading", parts: [5, 6], legacy: ["5"] }, l: { name: "Listening", parts: [2, 3, 4], legacy: ["2"] } };
+  // Reading 10 = Part 5 4문항 + Part 6 지문 1 + Part 7 단일 지문 세트 1(2~4문항) — 2026-12-09 Part 7 카드 결정. 예전 "5"·"5+6"도 오늘 완료
+  const SECTION = { r: { name: "Reading", parts: [5, 6, 7], legacy: ["5", "5+6"] }, l: { name: "Listening", parts: [2, 3, 4], legacy: ["2"] } };
   const sectionTypes = (k) => [SECTION[k].parts.join("+")].concat(SECTION[k].legacy);
   // 실전 목표: Part 5 한 문항 약 20초, Part 6 빈칸 하나 약 30초(지문 읽기 포함), Part 2 보기를 다 들은 뒤 약 5초 안에 마킹,
   //  Part 3·4는 대화가 끝난 뒤 질문을 읽어 주는 동안 한 문항 약 8초
-  const PACE = { 5: 20000, 6: 30000, 2: 5000, 3: 8000, 4: 8000 };
+  //  Part 7은 54문항을 약 55분에 → 한 문항 약 60초(지문 읽기 포함)
+  const PACE = { 5: 20000, 6: 30000, 7: 60000, 2: 5000, 3: 8000, 4: 8000 };
   const P6_SETS = 2; // Part 6만 풀 때 지문 수(빈칸 8)
+  const P7_SETS = 2; // Part 7만 풀 때 세트 수(이중·삼중 지문도 나옴)
   const P34_SETS = 3; // Part 3·4만 풀 때 세트 수(9문항)
-  const SET_PARTS = [3, 4, 6]; // 지문·세트로 묶여 나오는 파트
+  const SET_PARTS = [3, 4, 6, 7]; // 지문·세트로 묶여 나오는 파트
   const PREVIEW = 15; // Part 3·4 질문 미리 읽기 초(카드 결정: 15초 뒤 자동 재생 + 바로 듣기)
   const ACC = { Am: "미국", Cn: "캐나다", Br: "영국", Au: "호주" };
   const who = (s) => { const m = /^([WM])-(\w+)$/.exec(s || ""); return m ? `${m[1] === "W" ? "여자" : "남자"}·${ACC[m[2]] || m[2]}` : ""; };
@@ -25,7 +28,9 @@
   // 난이도: 실전 순서대로 뒤로 갈수록 어려움(Part 5 101~110 / 111~120 / 121~130, Part 2 7~14 / 15~23 / 24~31)
   //  Part 6는 지문 순서로(131~134 쉬움 / 135~142 보통 / 143~146 어려움)
   //  Part 3 32~46 / 47~61 / 62~70(시각자료), Part 4 71~82 / 83~91 / 92~100
+  //  Part 7 147~160 단일(짧은 것) / 161~175 단일(긴 것) / 176~200 이중·삼중
   const level = (it) => (it.part === 5 ? (it.no <= 110 ? 1 : it.no <= 120 ? 2 : 3)
+    : it.part === 7 ? (it.no <= 160 ? 1 : it.no <= 175 ? 2 : 3)
     : it.part === 6 ? (it.no <= 134 ? 1 : it.no <= 142 ? 2 : 3)
     : it.part === 3 ? (it.no <= 46 ? 1 : it.no <= 61 ? 2 : 3)
     : it.part === 4 ? (it.no <= 82 ? 1 : it.no <= 91 ? 2 : 3) : it.no <= 14 ? 1 : it.no <= 23 ? 2 : 3);
@@ -118,11 +123,16 @@
     targets.forEach((x) => { if (x.orig) Object.assign(x, x.orig); delete x.orig; delete x.fixed; if (Object.keys(changed).length) applyFix(x, { f: changed, at: new Date().toISOString() }); });
   }
   async function editItem(pid, it) {
-    const p5 = it.part === 5, p6 = it.part === 6, p34 = it.part === 3 || it.part === 4, n = it.part === 2 ? 3 : 4, keys = L.slice(0, n).split("");
+    const p5 = it.part === 5, p6 = it.part === 6, p7 = it.part === 7, p34 = it.part === 3 || it.part === 4, n = it.part === 2 ? 3 : 4, keys = L.slice(0, n).split("");
     const fields = [];
     const add = (k, label, value, extra) => fields.push(Object.assign({ k, label, value: value == null ? "" : String(value) }, extra || {}));
     const ins = p6 && (it.optsKo || []).length > 0; // 문장 넣기 문항만 보기 해석이 있음
-    if (p34) {
+    if (p7) {
+      add("q", `${it.no}번 질문(문장 넣기는 넣을 문장까지)`, it.q, { type: "textarea", edit: true, rows: 2 });
+      add("qKo", "질문 해석", it.qKo, { type: "textarea", edit: true, rows: 2 });
+      keys.forEach((c, i) => add("opts." + i, `보기 (${c})`, it.opts[i]));
+      if ((it.optsKo || []).length) keys.forEach((c, i) => add("optsKo." + i, `보기 (${c}) 해석`, it.optsKo[i]));
+    } else if (p34) {
       add("q", `${it.no}번 질문`, it.q, { type: "textarea", edit: true, rows: 2 });
       add("qKo", "질문 해석", it.qKo, { type: "textarea", edit: true, rows: 2 });
       keys.forEach((c, i) => add("opts." + i, `보기 (${c})`, it.opts[i]));
@@ -152,6 +162,13 @@
       add("set.script", "대본 — 한 줄에 한 사람, 「W-Br: …」처럼 화자로 시작", it.set.script, { type: "textarea", edit: true, rows: 9 });
       add("set.trans", "대본 해석(대본과 줄 수가 같으면 한 줄씩 짝지어 보여요)", it.set.trans, { type: "textarea", edit: true, rows: 6 });
       add("set.vocab", "대본 어휘", it.set.vocab, { type: "textarea", edit: true, rows: 4 });
+    } else if (p7) {
+      add("expl", `${it.no}번 해설`, it.expl, { type: "textarea", edit: true, rows: 5 });
+      add("hint", "힌트(틀렸을 때 지문에 노란 테두리로 보일 근거 문장, 지문 글 그대로 — 여럿이면 「 … 」로 이음)", it.hint, { type: "textarea", edit: true, rows: 2 });
+      add("vocab", `${it.no}번 어휘`, it.vocab, { type: "textarea", edit: true, rows: 2 });
+      add("set.passage", "지문 — 문단은 줄 바꿈, 지문과 지문 사이는 --- 한 줄, 문장 넣기 자리는 [1]~[4]", it.set.passage, { type: "textarea", edit: true, rows: 12 });
+      add("set.trans", "지문 해석(지문 사이는 --- 한 줄)", it.set.trans, { type: "textarea", edit: true, rows: 6 });
+      add("set.vocab", "지문 어휘", it.set.vocab, { type: "textarea", edit: true, rows: 4 });
     } else if (p6) {
       add("expl", `${it.no}번 해설`, it.expl, { type: "textarea", edit: true, rows: 4 });
       add("set.trans", "지문 해석(빈칸 번호는 [131]처럼)", it.set.trans, { type: "textarea", edit: true, rows: 5 });
@@ -160,13 +177,13 @@
       add("head", "해설(요약)", it.head, { type: "textarea", edit: true, rows: 2 });
       keys.forEach((c, i) => add("expl." + i, `보기 (${c}) 해설`, (it.expl || [])[i], { type: "textarea", edit: true, rows: 2 }));
     }
-    if (!p6 && !p34) add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 4 });
+    if (!p6 && !p7 && !p34) add("vocab", "어휘", it.vocab, { type: "textarea", edit: true, rows: 4 });
 
     const v = await ET.ui.modal({ title: `✎ 고치기 · ${it.test}회 ${it.no}번`, message: "책 사진과 다르게 읽힌 글자를 바로잡아 주세요. 고친 글은 다음 풀이부터 나와요.", fields, ok: "저장", cancel: "취소" });
     if (!v) return false;
     const next = { opts: it.opts.slice(), expl: Array.isArray(it.expl) ? it.expl.slice() : it.expl };
     if (!p5) next.optsKo = (it.optsKo || []).slice();
-    const nextSet = p6 || p34 ? {} : null;
+    const nextSet = p6 || p7 || p34 ? {} : null;
     fields.forEach((f, i) => {
       const [k, sub] = f.k.split(".");
       if (k === "set") nextSet[sub] = v[i].replace(/\r/g, "").trim();
@@ -179,13 +196,15 @@
       if (bad.length) { ET.ui.toast(`지문에 빈칸 [${bad.join("], [")}]을 하나씩 넣어 주세요.`); return false; }
     }
     if (p34 && !nextSet.script) { ET.ui.toast("대본이 비어 있어요."); return false; }
+    if (p7 && !nextSet.passage) { ET.ui.toast("지문이 비어 있어요."); return false; }
+    if (p7 && !next.q.trim()) { ET.ui.toast("질문을 적어 주세요."); return false; }
     if (p34 && !next.q.trim()) { ET.ui.toast("질문을 적어 주세요."); return false; }
     if (next.opts.some((o) => !o)) { ET.ui.toast("빈 보기가 있어요. 보기를 모두 채워 주세요."); return false; }
     if (!keys.includes(next.ans)) { ET.ui.toast("정답을 골라 주세요."); return false; }
     const ansChanged = next.ans !== it.ans;
     // 바뀐 칸만 고른 뒤, 원래 책 글 기준으로 다른 칸만 저장. 화면·문제 모음에도 바로 반영(같은 문항 객체가 여럿일 수 있어 bank에서도)
     commitFix(pid, it, next, [it].concat(bank ? bank.filter((x) => x.id === it.id && x !== it) : []));
-    const setTouched = (p6 || p34) && SET_FIELDS.some((k) => nextSet[k] !== undefined && nextSet[k] !== it.set[k]);
+    const setTouched = (p6 || p7 || p34) && SET_FIELDS.some((k) => nextSet[k] !== undefined && nextSet[k] !== it.set[k]);
     if (setTouched) commitFix(pid, it.set, Object.assign({}, it.set, nextSet), [it.set]);
     let tail = "";
     if (await origin.check()) {
@@ -203,15 +222,16 @@
   // 자동 10문제: 복습(최대 절반) → 안 푼 것 → 오래된 것, 최근 정답률·목표 점수로 난이도 비율
   //  Part 6가 들어가면 지문째(빈칸 4개)로: Reading = Part 5 (n−4) + 지문 1개, Part 6만이면 지문 2개
   //  Listening = Part 2 (n−6) + Part 3 세트 1 + Part 4 세트 1, Part 3·4만이면 세트 3개
+  //  Reading(2026-12-09 Part 7) = Part 5 4 + Part 6 지문 1 + Part 7 단일 지문 세트 1(2~4문항), Part 7만이면 세트 2개(이중·삼중도)
   function pickAuto(all, { pid, parts, n = 10, target = 800 }) {
     const grouped = [];
     parts.filter((p) => SET_PARTS.includes(p)).forEach((p) => {
-      const k = parts.length === 1 ? (p === 6 ? P6_SETS : P34_SETS) : 1;
-      grouped.push(...pickSets(all, { pid, part: p, n: k, target }));
+      const k = parts.length === 1 ? (p === 6 ? P6_SETS : p === 7 ? P7_SETS : P34_SETS) : 1;
+      grouped.push(...pickSets(all, { pid, part: p, n: k, target, single: p === 7 && parts.length > 1 }));
     });
     const rest = parts.filter((p) => !SET_PARTS.includes(p));
     if (!rest.length) return grouped;
-    const head = pickSingles(all, { pid, parts: rest, n: n - grouped.length, type: parts.join("+"), target });
+    const head = pickSingles(all, { pid, parts: rest, n: Math.max(4, n - grouped.length), type: parts.join("+"), target });
     return head.concat(grouped);
   }
   function pickSingles(all, { pid, parts, n, type, target }) {
@@ -234,9 +254,10 @@
     return g;
   }
   // 지문·세트 고르기: 복습할 문항이 있는 것 → 안 푼 것(최근 정답률·목표로 쉬운 쪽/어려운 쪽) → 오래전에 푼 것
-  function pickSets(all, { pid, n, part = 6, target = 800 }) {
+  function pickSets(all, { pid, n, part = 6, target = 800, single = false }) {
     const S = TOEIC.store, st = S.itemsOf(pid), today = ET.ui.today();
-    const groups = Object.values(setGroups(all, part));
+    // single: 오늘의 Reading에는 Part 7 단일 지문(2~4문항)만
+    const groups = Object.values(setGroups(all, part)).filter((l) => !single || ((l[0].set.docs || 1) === 1 && l.length <= 4));
     const last = (l) => l.reduce((m, it) => (st[it.id] && st[it.id].last > m ? st[it.id].last : m), "");
     const due = groups.filter((l) => l.some((it) => ET.srs.isDue(st[it.id], today)));
     const acc = ET.picker.recentAcc(S.sessionsOf(pid), String(part));
@@ -253,7 +274,7 @@
     if (SET_PARTS.includes(part)) {
       const sets = Object.values(setGroups(list, part)).sort((a, b) => a[0].no - b[0].no);
       const left = sets.filter((l) => l.some((it) => !st[it.id]));
-      return (left.length ? left : sets).slice(0, part === 6 ? P6_SETS : P34_SETS).flat();
+      return (left.length ? left : sets).slice(0, part === 6 ? P6_SETS : part === 7 ? P7_SETS : P34_SETS).flat();
     }
     const left = list.filter((it) => !st[it.id]);
     return (left.length ? left : list).slice(0, n);
@@ -305,7 +326,7 @@
       if (audio) { audio.pause(); audio.onended = null; audio = null; }
       if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
     }
-    function close() { ended = true; stopAudio(); if (g) clearInterval(g.timer); document.removeEventListener("keydown", onKey); }
+    function close() { ended = true; stopAudio(); if (g) clearInterval(g.timer); p7Reset(null); document.removeEventListener("keydown", onKey); }
 
     function head() {
       const dots = list.map((x, i) => `<i class="${i === idx ? "now" : done[i] ? (done[i].ok ? "ok" : "fix") : ""}"></i>`).join("");
@@ -356,7 +377,7 @@
       const m = p.match(new RegExp(`[^.!?]*\\[${it.no}\\][^.!?]*[.!?]?`));
       return dedot(it.set, esc((m ? m[0] : p).trim())).replace(/\[(\d{3})\]/g, (x, n) => (+n === it.no ? `<span class="q-gap fill">${esc(ansText(it))}</span>` : "_______"));
     }
-    const lastOfSet = (it) => { const nx = list[idx + 1]; return !nx || nx.part !== 6 || nx.setId !== it.setId; };
+    const lastOfSet = (it) => { const nx = list[idx + 1]; return !nx || nx.part !== it.part || nx.setId !== it.setId; };
     function setWrap(set) {
       return `<details class="p6-trans" open><summary>📄 지문 해석·어휘</summary>
         ${set.trans ? `<p class="ko">${esc(set.trans).replace(/\[(\d{3})\]/g, '<b class="p6-no">$1</b>')}</p>` : ""}
@@ -371,8 +392,84 @@
       return "빈칸 앞뒤 낱말의 품사와 문장 뼈대를 먼저 보세요.";
     }
 
+    // ── Part 7 지문(2026-12-09 카드 결정) ──
+    //  글자가 기본 + 「📷 책 그림」 단추(OCR이 표·양식을 흐트러뜨렸을 때 책 쪽 그림으로), 이중·삼중 지문은 위아래로 이어 붙이고 ①②③ 단추로 이동
+    //  첫 오답 → 근거 문장(hint, 「 … 」로 여럿)에 노란 테두리, 해설 때도 그대로 둠
+    const CIRC = "①②③④⑤";
+    let p7v = { set: null, img: false, urls: [] }; // 지금 세트: 보기 방식·책 그림 주소
+    const p7Docs = (set) => (set.passage || "").split(/\n-{3,}\n/);
+    const p7Ev = (it) => (phase === "ask" ? [] : (it.hint || "").split(/\s*…\s*/).map((x) => x.trim()).filter((x) => x.length > 8));
+    function p7Mark(h, ev) {
+      ev.forEach((s) => {
+        let e = esc(s);
+        if (!h.includes(e)) e = esc(s.slice(0, 50)); // 끝이 조금 다르게 읽혔으면 앞부분만
+        if (e.length > 8 && h.includes(e)) h = h.replace(e, `<mark class="p7-ev">${e}</mark>`);
+      });
+      return h;
+    }
+    function p7PassHtml(it) {
+      const set = it.set, docs = p7Docs(set), kinds = (set.kind || "").split(/\s*\+\s*/), ev = p7Ev(it);
+      const top = `<p class="p6-kind">${esc(set.kind || "지문")}${set.kindEn ? ` <span lang="en">· ${esc(set.kindEn)}</span>` : ""} · ${set.nos[0]}~${set.nos[set.nos.length - 1]}번</p>`;
+      const tabs = docs.length > 1 && !p7v.img ? docs.map((_, k) => `<button class="btn ghost small" data-q="p7doc" data-k="${k}">${CIRC[k]} ${esc(kinds[k] || "지문")}</button>`).join("") : "";
+      const imgBtn = (set.imgs || []).length ? `<button class="btn ghost small" data-q="p7img">${p7v.img ? "🔤 글자로 보기" : "📷 책 그림"}</button>` : "";
+      const tools = tabs || imgBtn ? `<div class="p7-tools">${tabs}${imgBtn}</div>` : "";
+      if (p7v.img) return `${top}${tools}<div class="p7-imgs">${set.imgs.map((_, k) => `<img data-k="${k}" alt="책 쪽 그림 ${k + 1}">`).join("")}</div>`;
+      const html = docs.map((d, k) => `<section class="p7-doc" id="p7d${k}">${docs.length > 1 ? `<h4>${CIRC[k]} ${esc(kinds[k] || "")}</h4>` : ""}${d.split("\n").filter((x) => x.trim())
+        .map((x) => `<p>${p7Mark(esc(x), ev).replace(/\[([1-4])\]/g, '<b class="p7-slot">[$1]</b>')}</p>`).join("")}</section>`).join("");
+      return `${top}${tools}${html}`;
+    }
+    async function p7Paint(it, keep) {
+      const box = root.querySelector(".p6-pass");
+      if (!box) return;
+      const y = box.scrollTop;
+      box.innerHTML = p7PassHtml(it);
+      if (keep) box.scrollTop = y;
+      const ev = box.querySelector(".p7-ev");
+      if (ev && !keep) box.scrollTop = Math.max(0, ev.offsetTop - box.clientHeight / 4);
+      if (p7v.img) {
+        const set = it.set;
+        for (let k = 0; k < set.imgs.length; k++) {
+          if (!p7v.urls[k]) p7v.urls[k] = await TOEIC.books.audioUrl(it.book, set.imgs[k]);
+          const im = root.querySelector(`.p7-imgs img[data-k="${k}"]`);
+          if (im && p7v.urls[k]) im.src = p7v.urls[k];
+        }
+      }
+    }
+    function p7Reset(set) {
+      if (p7v.set === set) return;
+      p7v.urls.forEach((u) => u && URL.revokeObjectURL(u));
+      p7v = { set, img: false, urls: [] };
+    }
+    function p7Doc(k) {
+      const box = root.querySelector(".p6-pass"), d = root.querySelector("#p7d" + k);
+      const bar = root.querySelector(".p7-tools"); // 위에 붙어 있는 단추 줄만큼 덜 내림
+      if (box && d) box.scrollTop = Math.max(0, d.offsetTop - (bar ? bar.offsetHeight : 0) - 8);
+    }
+    function p7Clue(tag) {
+      if (/주제|목적/.test(tag)) return "글을 쓴 이유는 대개 첫 문단, 특히 첫 한두 문장에 있어요.";
+      if (/동의어/.test(tag)) return "그 낱말이 든 문장을 읽고, 그 자리에 넣어도 뜻이 통하는 보기를 고르세요.";
+      if (/삽입/.test(tag)) return "넣을 문장의 this·also·however 같은 말이 무엇을 이어 받는지, [1]~[4] 앞 문장과 맞춰 보세요.";
+      if (/사실/.test(tag)) return "보기를 하나씩 지문과 맞춰 보며 지워 가세요(NOT 문제는 지문에 없는 것이 정답).";
+      if (/연계/.test(tag)) return "두 지문에 함께 나오는 이름·날짜·값을 이어 보세요.";
+      if (/추론|암시/.test(tag)) return "직접 쓰여 있지 않아도 근거 문장에서 알 수 있는 것을 고르세요.";
+      if (/의도/.test(tag)) return "따옴표 속 말 바로 앞뒤 대화를 보세요.";
+      return "질문의 핵심어(이름·날짜·숫자)를 지문에서 찾아 그 문장을 읽어 보세요.";
+    }
+    function p7Wrap(set) {
+      const tr = (set.trans || "").split(/\n-{3,}\n/), docs = p7Docs(set), kinds = (set.kind || "").split(/\s*\+\s*/);
+      const body = tr.map((t, k) => `${tr.length > 1 ? `<h4>${CIRC[k]} ${esc(kinds[k] || "")}</h4>` : ""}<p class="ko">${esc(t).replace(/\[(\d{3})\]/g, '<b class="p6-no">$1</b>')}</p>`).join("");
+      return `<details class="p6-trans" open><summary>📄 지문 해석·어휘${docs.length > 1 ? ` (지문 ${docs.length}개)` : ""}</summary>${body}
+        ${set.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(set.vocab)}</p>` : ""}</details>`;
+    }
+
     function body(it) {
       const tagLine = `<p class="q-label">${esc(it.bookTitle)} · ${it.test}회 ${it.no}번${it.review ? ` <span class="q-tag">복습</span>` : ""}</p>`;
+      if (it.part === 7) {
+        const k = it.set.nos.indexOf(it.no) + 1;
+        return `${tagLine}
+          <p class="q-ask p7-ask"><b>${it.no}.</b> <span class="en">${esc(it.q)}</span> <span class="muted mini">문항 ${k}/${it.set.nos.length}</span></p>
+          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => optBtn(esc(o), i)).join("")}</div>`;
+      }
       if (it.part === 6) {
         const k = it.set.nos.indexOf(it.no) + 1;
         return `${tagLine}
@@ -572,12 +669,16 @@
       phase = "ask"; played = false; heardAt = 0;
       const it = cur();
       if (it.part === 3 || it.part === 4) return showSet();
-      root.innerHTML = it.part === 6
-        ? `<section class="quick p6">${head()}<div class="p6-wrap"><article class="p6-pass" lang="en" tabindex="0" aria-label="지문">${passageHtml(it)}</article>
-            <div class="p6-side"><div class="q-card" data-part="6">${body(it)}</div><div class="q-after"></div></div></div></section>`
+      // Part 7: 같은 세트의 다음 문항이면 지문 스크롤 자리·보기 방식(글자/책 그림)을 이어 감
+      const prevBox = root.querySelector(".p6-pass"), sameP7 = it.part === 7 && p7v.set === it.set, y7 = prevBox ? prevBox.scrollTop : 0;
+      if (it.part === 7) p7Reset(it.set);
+      root.innerHTML = it.part === 6 || it.part === 7
+        ? `<section class="quick p6 ${it.part === 7 ? "p7" : ""}">${head()}<div class="p6-wrap"><article class="p6-pass" lang="en" tabindex="0" aria-label="지문">${it.part === 6 ? passageHtml(it) : ""}</article>
+            <div class="p6-side"><div class="q-card" data-part="${it.part}">${body(it)}</div><div class="q-after"></div></div></div></section>`
         : `<section class="quick">${head()}<div class="q-card" data-part="${it.part}">${body(it)}</div><div class="q-after"></div></section>`;
       window.scrollTo(0, 0);
       if (it.part === 6) focusGap();
+      if (it.part === 7) { p7Paint(it, true); if (sameP7) root.querySelector(".p6-pass").scrollTop = y7; }
       startAt = performance.now();
       if (it.part === 2) play(false);
     }
@@ -585,6 +686,7 @@
     function hint(it) {
       if (it.part === 5) return `💡 유형: <b>${esc(it.tag || "문장 구조")}</b> — 빈칸 앞뒤 낱말의 품사와 문장 뼈대를 먼저 보세요.`;
       if (it.part === 6) return `💡 유형: <b>${esc(it.tag || "문맥")}</b> — ${p6Clue(it.tag || "")}`;
+      if (it.part === 7) return `💡 유형: <b>${esc(it.tag || "세부 사항")}</b> — ${p7Clue(it.tag || "")}${p7Ev(it).length ? `<br><span class="mini">지문에 <span class="p7-ev-key">노란 테두리</span>로 표시한 곳이 근거예요.</span>` : ""}`;
       return `💡 질문 대본: <span class="en">${esc(it.q || "(대본 없음)")}</span> <button class="btn ghost small" data-q="replay">🔊 다시 듣기</button>`;
     }
 
@@ -602,6 +704,7 @@
           btns[i].classList.add("is-fix"); btns[i].disabled = true;
           phase = "retry";
           root.querySelector(".q-after").innerHTML = `<p class="q-hint">${hint(it)}</p><p class="mini muted">괜찮아요. 힌트를 보고 한 번 더 골라 보세요.</p>`;
+          if (it.part === 7) { p7v.img = false; p7Paint(it, false); } // 근거 문장은 글자 화면에 표시
           paintHead();
           return;
         }
@@ -618,6 +721,14 @@
     function paintHead() { const h = root.querySelector(".q-head"); if (h) h.outerHTML = head(); }
 
     function explain(it) {
+      if (it.part === 7) {
+        const rows = `<ul class="abc-list">${it.opts.map((o, k) => `<li class="${L[k] === it.ans ? "good" : ""}"><span class="en"><b>(${L[k]})</b> ${esc(o)}</span>
+            ${(it.optsKo || [])[k] ? `<span class="ko">${esc(it.optsKo[k])}</span>` : ""}</li>`).join("")}</ul>`;
+        return `${it.qKo ? `<p class="q-line"><span class="ko">${it.no}. ${esc(it.qKo)}</span></p>` : ""}${rows}
+          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl || "")}</p>
+          ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
+          ${lastOfSet(it) ? p7Wrap(it.set) : ""}`;
+      }
       if (it.part === 6) {
         const ins = (it.optsKo || []).length > 0; // 문장 넣기: 보기 4개 + 해석
         const rows = ins ? `<ul class="abc-list">${it.opts.map((o, k) => `<li class="${L[k] === it.ans ? "good" : ""}"><span class="en"><b>(${L[k]})</b> ${esc(o)}</span>
@@ -656,6 +767,7 @@
       paintHead();
       const it = cur(), d = done[idx];
       if (it.part === 6) { const box = root.querySelector(".p6-pass"); if (box) { box.innerHTML = passageHtml(it); focusGap(); } }
+      if (it.part === 7) p7Paint(it, !done[idx] || done[idx].ok);
       const good = ["좋아요!", "정확해요!", "바로 그거예요!", "잘했어요!"][Math.floor(Math.random() * 4)];
       const t = d.ok ? `✓ ${good}` : d.retryOk ? "✓ 두 번째에 맞혔어요 — 복습에 넣었어요" : `정답은 (${it.ans}) — 복습에 넣었어요`;
       root.querySelector(".q-after").innerHTML = `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}" aria-live="polite"><p class="t">${t}</p>
@@ -675,8 +787,9 @@
       d.ok = d.pick === it.ans;
       if (d.ok) d.retryOk = false;
       const card = root.querySelector(".q-card");
-      if (card && (it.part === 5 || it.part === 6)) {
+      if (card && (it.part === 5 || it.part === 6 || it.part === 7)) {
         const s = card.querySelector(".q-sent"); if (s) s.innerHTML = sentence(it.q);
+        const q7 = card.querySelector(".p7-ask .en"); if (q7) q7.textContent = it.q;
         card.querySelectorAll('[data-q="opt"] .t').forEach((t, k) => { t.textContent = it.opts[k] || ""; });
       }
       root.querySelectorAll('[data-q="opt"]').forEach((b, k) => {
@@ -702,6 +815,7 @@
       const line = it.part === 5
         ? `<span class="en">${sentence(it.q, a)}</span> <small>${esc(it.tag)}</small>`
         : it.part === 6 ? `<span class="en">${sentenceOf(it)}</span> <small>${esc(it.tag)}</small>`
+        : it.part === 7 ? `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)} <small>${esc(it.tag || "")}</small>`
         : `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)}`;
       return `<li class="q-ex fix-row" data-id="${esc(it.id)}"><span class="mini muted">${it.test}회 ${it.no}번 ${d.ok ? "✓" : "✗"}${it.fixed ? " · 고친 문항" : ""}</span>
         ${line} <button class="btn ghost small" data-q="fix" data-id="${esc(it.id)}">✎ 고치기</button></li>`;
@@ -718,7 +832,7 @@
       const paceRow = Object.keys(entry.parts).map((k) => {
         const [n, ok, msSum] = entry.parts[k], part = +k.slice(1), avg = msSum / n / 1000, goal = PACE[part] / 1000;
         return `<div class="score"><b>${ok}<small>/${n}</small></b><span>${NAME[part]}</span>
-          <span class="mini ${avg <= goal ? "ok-text" : "muted"}">평균 ${avg.toFixed(1)}초 · 실전 목표 ${goal}초${part === 2 ? "(다 듣고 난 뒤)" : part === 3 ? "(대화가 끝난 뒤, 한 문항)" : part === 4 ? "(담화가 끝난 뒤, 한 문항)" : ""}</span></div>`;
+          <span class="mini ${avg <= goal ? "ok-text" : "muted"}">평균 ${avg.toFixed(1)}초 · 실전 목표 ${goal}초${part === 2 ? "(다 듣고 난 뒤)" : part === 7 ? "(지문 읽기 포함, 한 문항)" : part === 3 ? "(대화가 끝난 뒤, 한 문항)" : part === 4 ? "(담화가 끝난 뒤, 한 문항)" : ""}</span></div>`;
       }).join("");
       const wrong = answered.filter((d) => !d.ok);
       root.innerHTML = `<section class="quick done">
@@ -769,6 +883,8 @@
       else if (a === "p34opt") setPick(+b.dataset.g, +b.dataset.i);
       else if (a === "p34play") setPlay(false);
       else if (a === "fixSet") fixSet(+b.dataset.g);
+      else if (a === "p7doc") p7Doc(+b.dataset.k);
+      else if (a === "p7img") { p7v.img = !p7v.img; p7Paint(cur(), false); }
       else if (a === "play") play(false);
       else if (a === "replay") { if (g) setPlay(true); else play(true); }
       else if (a === "next") show();
@@ -782,5 +898,5 @@
     show();
   }
 
-  TOEIC.drill = { SECTION, sectionTypes, P6_SETS, P34_SETS, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem, origin };
+  TOEIC.drill = { SECTION, sectionTypes, P6_SETS, P7_SETS, P34_SETS, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem, origin };
 })();

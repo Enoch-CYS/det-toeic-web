@@ -199,6 +199,23 @@ html:not(.dev-phone) .wrap.quick-wrap:has(.quick.p6) { max-width: 1240px; }
 }
 html.dev-phone .p6-pass { font-size: 1rem; line-height: 1.7; padding: .7rem .85rem; max-height: 42vh; }
 
+/* ── Part 7 지문(2026-12-09 카드 결정): Part 6 틀(PC 좌우·핸드폰 위아래)을 그대로 쓰고,
+   지문 번호 단추 ①②③ · 「책 그림」 단추 · 근거 문장 = 노란 테두리(색 채움 없음) ── */
+.p7-tools { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .7rem; font-family: var(--font); position: sticky; top: -.9rem; z-index: 1;
+  background: var(--bg); padding: .3rem 0; }
+.p7-tools .btn { min-height: 44px; }
+.p7-doc + .p7-doc { border-top: 1px dashed var(--line-strong); margin-top: 1rem; padding-top: .9rem; }
+.p7-doc h4, .p6-trans h4 { font-family: var(--font); color: var(--accent); font-size: .92rem; margin: 0 0 .4rem; }
+.p7-slot { font-size: .85em; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 .25em; }
+mark.p7-ev, .p7-ev-key { background: none; color: inherit; border: 2px solid #f2d04b; border-radius: 6px; padding: 0 .15em;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.p7-imgs { display: grid; gap: .6rem; }
+.p7-imgs img { width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; }
+.p7-ask { margin: 0 0 .8rem; line-height: 1.55; font-size: 1.05rem; }
+.p7-ask .en { font-family: var(--font-en); }
+.p7 .q-why { white-space: pre-line; }
+html.dev-phone .p7 .p6-pass { max-height: 48vh; }
+
 /* ── Part 3·4 세트 화면(2026-12-09): 질문 3개를 한 화면에, 고른 답은 금색 테두리(채점 전), 시각자료 그림, 대본·해석 ── */
 .q-opt.is-pick { border-color: var(--accent); border-width: 2px; color: var(--accent); }
 .p34-qs { display: grid; gap: 1.1rem; margin-top: 1rem; }
