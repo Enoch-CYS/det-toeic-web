@@ -76,6 +76,8 @@
       });
       (p ? p.items : []).forEach((it) => {
         const x = Object.assign({ book: m.id, bookTitle: m.title, lv: level(it) }, it);
+        // 책 쪽 바닥글 찌꺼기(해설·번역·어휘 끝의 「TEST 3 45」) 숨기기 — 2026-12-09 점검
+        ["expl", "trans", "vocab"].forEach((k) => { if (typeof x[k] === "string") x[k] = x[k].replace(/\s*TEST\s*\d{1,2}\s+\d{1,3}\s*$/, ""); });
         if (SET_PARTS.includes(x.part)) { // Part 6 지문·Part 3·4 세트
           x.setId = it.set;
           x.set = sets[it.set];
@@ -676,7 +678,7 @@
       const t = d.ok ? "✓ 처음에 맞혔어요" : d.retryOk ? "✓ 두 번째에 맞혔어요 — 복습에 넣었어요" : `정답은 (${it.ans}) — 복습에 넣었어요`;
       const ko = (it.optsKo || []).length ? `<ul class="abc-list">${it.opts.map((o, i) => `<li class="${L[i] === it.ans ? "good" : ""}"><span class="en"><b>(${L[i]})</b> ${esc(o)}</span>${it.optsKo[i] ? `<span class="ko">${esc(it.optsKo[i])}</span>` : ""}</li>`).join("")}</ul>` : "";
       return `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}"><p class="t">${t}</p><div class="ex">${ko}
-        <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl || "")}</p>
+        <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl || "")}</p>
         ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}</div>
         ${opts.admin ? `<div class="row end"><button class="btn ghost small fix-now" data-q="fixSet" data-g="${k}">✎ ${it.no}번 고치기</button></div>` : ""}</div>`;
     }
@@ -763,12 +765,12 @@
     }
 
     function hint(it) {
-      if (it.part === 5) return `💡 유형: <b>${esc(it.tag || "문장 구조")}</b> — 빈칸 앞뒤 낱말의 품사와 문장 뼈대를 먼저 보세요.`;
-      if (it.part === 6) return `💡 유형: <b>${esc(it.tag || "문맥")}</b> — ${p6Clue(it.tag || "")}`;
-      if (it.part === 7) return `💡 유형: <b>${esc(it.tag || "세부 사항")}</b> — ${p7Clue(it.tag || "")}${p7Ev(it).length ? `<br><span class="mini">지문에 <span class="p7-ev-key">노란 테두리</span>로 표시한 곳이 근거예요.</span>` : ""}`;
+      if (it.part === 5) return `💡 유형: <b>${esc(TOEIC.tags.label(it) || "문장 구조")}</b> — 빈칸 앞뒤 낱말의 품사와 문장 뼈대를 먼저 보세요.`;
+      if (it.part === 6) return `💡 유형: <b>${esc(TOEIC.tags.label(it) || "문맥")}</b> — ${p6Clue(it.tag || "")}`;
+      if (it.part === 7) return `💡 유형: <b>${esc(TOEIC.tags.label(it) || "세부 사항")}</b> — ${p7Clue(it.tag || "")}${p7Ev(it).length ? `<br><span class="mini">지문에 <span class="p7-ev-key">노란 테두리</span>로 표시한 곳이 근거예요.</span>` : ""}`;
       if (it.part === 1) {
         const k = L.indexOf(done[idx].pick);
-        return `💡 유형: <b>${esc(it.tag || "사진 묘사")}</b> — ${p1Clue(it.tag || "")}<br>내가 고른 <b>(${L[k]})</b> <span class="en">${esc(it.opts[k] || "")}</span>
+        return `💡 유형: <b>${esc(TOEIC.tags.label(it) || "사진 묘사")}</b> — ${p1Clue(it.tag || "")}<br>내가 고른 <b>(${L[k]})</b> <span class="en">${esc(it.opts[k] || "")}</span>
           — 사진과 어디가 다른지 보고 다시 들어 보세요. <button class="btn ghost small" data-q="replay">🔊 다시 듣기</button>`;
       }
       return `💡 질문 대본: <span class="en">${esc(it.q || "(대본 없음)")}</span> <button class="btn ghost small" data-q="replay">🔊 다시 듣기</button>`;
@@ -809,7 +811,7 @@
         const rows = `<ul class="abc-list">${it.opts.map((o, k) => `<li class="${L[k] === it.ans ? "good" : ""}"><span class="en"><b>(${L[k]})</b> ${esc(o)}</span>
             ${(it.optsKo || [])[k] ? `<span class="ko">${esc(it.optsKo[k])}</span>` : ""}</li>`).join("")}</ul>`;
         return `${it.qKo ? `<p class="q-line"><span class="ko">${it.no}. ${esc(it.qKo)}</span></p>` : ""}${rows}
-          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl || "")}</p>
+          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl || "")}</p>
           ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
           ${lastOfSet(it) ? p7Wrap(it.set) : ""}`;
       }
@@ -818,13 +820,13 @@
         const rows = ins ? `<ul class="abc-list">${it.opts.map((o, k) => `<li class="${L[k] === it.ans ? "good" : ""}"><span class="en"><b>(${L[k]})</b> ${esc(o)}</span>
             ${it.optsKo[k] ? `<span class="ko">${esc(it.optsKo[k])}</span>` : ""}</li>`).join("")}</ul>` : `<p class="q-line"><span class="en">${sentenceOf(it)}</span></p>`;
         return `${rows}
-          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl)}</p>
+          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl)}</p>
           ${lastOfSet(it) ? setWrap(it.set) : ""}`;
       }
       if (it.part === 5) {
         const a = it.opts[L.indexOf(it.ans)];
         return `<p class="q-line"><span class="en">${sentence(it.q, a)}</span>${it.trans ? `<span class="ko">${esc(it.trans)}</span>` : ""}</p>
-          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(it.tag)}</span>` : ""}${esc(it.expl)}</p>
+          <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl)}</p>
           ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}`;
       }
       if (it.part === 1) {
@@ -838,7 +840,7 @@
         }).join("");
         return `<p class="mini muted">${esc(who(it.spk[0]))} 목소리 · 🔊을 누르면 그 문장만 다시 들려줘요</p>
           <ul class="abc-list">${rows1}</ul>
-          <p class="q-why"><span class="q-tag">${esc(it.tag || "사진 묘사")}</span>${esc(p1Clue(it.tag || ""))}</p>
+          <p class="q-why"><span class="q-tag">${esc(TOEIC.tags.label(it) || "사진 묘사")}</span>${esc(p1Clue(it.tag || ""))}</p>
           ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
           <button class="btn ghost" data-q="replay">🔊 네 문장 모두 다시 듣기</button>`;
       }
@@ -856,7 +858,7 @@
           <p class="mini muted">대답 ${esc(who(it.spk[1]))}</p>
           <ul class="abc-list">${rows}</ul>
         </div>
-        ${it.head ? `<p class="q-why"><span class="q-tag">${esc(it.tag)}</span>${esc(it.head)}</p>` : ""}
+        ${it.head ? `<p class="q-why"><span class="q-tag">${esc(TOEIC.tags.label(it))}</span>${esc(it.head)}</p>` : ""}
         ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
         <button class="btn ghost" data-q="replay">🔊 다시 듣기</button>`;
     }
@@ -914,10 +916,10 @@
     function reviewRow(d) {
       const it = d.it, a = it.opts[L.indexOf(it.ans)] || "";
       const line = it.part === 5
-        ? `<span class="en">${sentence(it.q, a)}</span> <small>${esc(it.tag)}</small>`
-        : it.part === 6 ? `<span class="en">${sentenceOf(it)}</span> <small>${esc(it.tag)}</small>`
-        : it.part === 7 ? `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)} <small>${esc(it.tag || "")}</small>`
-        : it.part === 1 ? `📷 <b>(${it.ans})</b> <span class="en">${esc(a)}</span> <small>${esc(it.tag || "")}</small>`
+        ? `<span class="en">${sentence(it.q, a)}</span> <small>${esc(TOEIC.tags.label(it))}</small>`
+        : it.part === 6 ? `<span class="en">${sentenceOf(it)}</span> <small>${esc(TOEIC.tags.label(it))}</small>`
+        : it.part === 7 ? `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)} <small>${esc(TOEIC.tags.label(it) || "")}</small>`
+        : it.part === 1 ? `📷 <b>(${it.ans})</b> <span class="en">${esc(a)}</span> <small>${esc(TOEIC.tags.label(it) || "")}</small>`
         : `<span class="en">${esc(it.q)}</span> → <b>(${it.ans})</b> ${esc(a)}`;
       return `<li class="q-ex fix-row" data-id="${esc(it.id)}"><span class="mini muted">${it.test}회 ${it.no}번 ${d.ok ? "✓" : "✗"}${it.fixed ? " · 고친 문항" : ""}</span>
         ${line} <button class="btn ghost small" data-q="fix" data-id="${esc(it.id)}">✎ 고치기</button></li>`;

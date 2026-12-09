@@ -40,6 +40,14 @@ code { font-family: var(--font-en); font-size: .9em; color: var(--text); }
 .how summary { cursor: pointer; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
 .diag-result .score-range { font-size: 1.05rem; }
 .part-card-panel h2 { margin-top: 0; }
+/* 유형별 실력(기록 탭) */
+.type-part { border-top: 1px solid var(--line); padding: .3rem 0; }
+.type-part summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.type-list { list-style: none; padding: 0; margin: .2rem 0 .6rem; display: grid; gap: .55rem; }
+.type-line { display: flex; gap: .6rem; align-items: center; }
+.type-line .bar { flex: 1; margin-top: 0; }
+.type-line .btn { min-width: 64px; justify-content: center; }
+.type-row.weak b { color: var(--fix); }
 .lr-row .score span { display: block; }
 .today-card { border-color: var(--accent); }
 .today-go { width: 100%; min-height: 64px; font-size: 1.25rem; }

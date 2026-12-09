@@ -157,8 +157,15 @@
     const bank = await D.loadBank();
     const { list, tags } = TOEIC.diag.pickFocus(bank, { pid, part, target: target() });
     if (!list.length) return toast("이 파트 문제가 없어요.");
-    if (tags.length) toast(`약한 유형부터: ${tags.slice(0, 2).map((t) => t.tag).join(" · ")}`);
+    if (tags.length) toast(`약한 유형부터: ${tags.slice(0, 2).map((t) => `${t.tag} ${t.acc}%`).join(" · ")}`);
     drill({ list, type: String(part), mode: "focus", title: `집중 연습 · Part ${part} ${list.length}문제`, onAgain: () => startFocus(part) });
+  }
+  // 유형 묶음 연습(기록 탭 「연습」): 그 묶음 문제만(모자라면 있는 만큼)
+  async function startGroup(part, group) {
+    const bank = await D.loadBank();
+    const list = TOEIC.diag.pickGroups(bank, { pid, part, groups: [group], target: target(), onlyGroup: true });
+    if (!list.length) return toast("이 유형 문제가 없어요.");
+    drill({ list, type: String(part), mode: "type", title: `Part ${part} · ${group} ${list.length}문제`, onHome: stats, onAgain: () => startGroup(part, group) });
   }
   async function startPart(part) {
     const bank = await D.loadBank();
@@ -355,6 +362,7 @@
   // ── 기록: 날마다 파트별 정답률 + 최근 풀이 ──
   async function stats() {
     books = await B.list().catch(() => []);
+    const bank = books.length ? await D.loadBank().catch(() => []) : [];
     const days = S.daysOf(pid), sess = S.sessionsOf(pid);
     const dates = Object.keys(days).sort().reverse().slice(0, 14);
     const tot = (part) => Object.values(days).reduce((a, d) => { const r = d["p" + part]; if (r) { a.n += r.n; a.ok += r.ok; a.ms += r.msSum; } return a; }, { n: 0, ok: 0, ms: 0 });
@@ -370,8 +378,9 @@
         ${dates.length ? `<ul class="hist">${dates.map((d) => `<li><span>${d}</span><span class="muted">${PARTS.map((P) => `${P.name} ${cell(days[d]["p" + P.part])}`).join(" · ")}</span></li>`).join("")}</ul>`
           : `<p class="muted">아직 기록이 없어요. 오늘의 학습을 하면 날마다 푼 문제·정답률이 여기에 쌓여요.</p>`}
       </section>
+      ${TOEIC.diag.typesHtml(pid, bank, PARTS)}
       ${sess.length ? `<section class="panel"><h2>최근 풀이</h2><ul class="hist">${sess.slice(-10).reverse().map((s) => `<li><span>${s.date.slice(5)} ${esc(s.title || "")}</span><span class="muted">${s.ok}/${s.n} · 평균 ${(s.ms / 1000).toFixed(1)}초</span></li>`).join("")}</ul></section>` : ""}`,
-      { diag: () => startDiag() });
+      { diag: () => startDiag(), grp: (b) => startGroup(+b.dataset.p, b.dataset.g) });
   }
 
   // ── 설정 ──

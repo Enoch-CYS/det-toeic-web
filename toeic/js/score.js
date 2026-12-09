@@ -98,21 +98,30 @@
       parts: P, weak, diag, since, recommend: !diag || since >= RECOMMEND };
   }
 
-  // 파트 안의 약한 유형(유형 이름표별 처음 답 정답률이 75% 아래, 2번 이상 푼 것) — 진단 + 최근 30일
-  function weakTags(pid, part, bank) {
+  // 유형 묶음(js/tags.js)별 처음 답 [푼 수, 맞힌 수] — days: 최근 며칠(없으면 남은 기록 전부), diag: 마지막 진단도 넣기
+  //  복습 회차는 뺌(이미 틀린 문제라 실력보다 낮게 나옴)
+  function groupStats(pid, part, bank, { days = null, diag = true } = {}) {
     const tagOf = {};
     (bank || []).forEach((it) => { tagOf[it.id] = it.tag || ""; });
     const t = {};
     const add = (id, ok, tag) => {
       if (partOfId(id) !== part) return;
-      const k = tag || tagOf[id];
-      if (!k) return;
-      const r = (t[k] = t[k] || [0, 0]); r[0]++; r[1] += ok ? 1 : 0;
+      const g = TOEIC.tags.of(part, tag || tagOf[id] || "").group;
+      const r = (t[g] = t[g] || [0, 0]); r[0]++; r[1] += ok ? 1 : 0;
     };
-    const d = lastDiag(pid);
-    if (d) d.ans.forEach((a) => add(a[0], a[1], ""));
-    recentAnswers(pid).forEach((a) => add(a.id, a.ok, a.tag));
-    return Object.keys(t).filter((k) => t[k][0] >= 2 && t[k][1] / t[k][0] < 0.75)
+    const since = days ? ET.ui.addDays(ET.ui.today(), -(days - 1)) : "";
+    const d = diag && lastDiag(pid);
+    if (d) d.ans.forEach((a) => add(a[0], a[1], "")); // 그 진단 회차 기록은 아래에서 빼서 두 번 세지 않음
+    TOEIC.store.sessionsOf(pid).forEach((s) => {
+      if (s.date < since || s.mode === "review" || (d && s.mode === "diag" && s.at === d.at) || !s.ans) return;
+      s.ans.forEach((a) => add(a[0], a[1], a[4]));
+    });
+    return t;
+  }
+  // 파트 안의 약한 유형 묶음(처음 답 정답률 75% 아래, 2번 이상 푼 것) — 진단 + 최근 30일
+  function weakTags(pid, part, bank) {
+    const t = groupStats(pid, part, bank, { days: DAYS });
+    return Object.keys(t).filter((k) => k !== "기타" && t[k][0] >= 2 && t[k][1] / t[k][0] < 0.75)
       .sort((a, b) => t[a][1] / t[a][0] - t[b][1] / t[b][0]).map((k) => ({ tag: k, n: t[k][0], acc: Math.round((t[k][1] / t[k][0]) * 100) }));
   }
 
@@ -120,5 +129,5 @@
     실전 문항 수 비율(LC: Part 1 6·2 25·3 39·4 30 / RC: Part 5 30·6 16·7 54)로 섞은 뒤, 널리 알려진 일반 환산표의 가운데 값으로 LC·RC 각 5~495점으로 바꿔요.
     실제 시험은 회차마다 환산이 달라서, 푼 문항이 적을수록 범위를 넓게 보여 드려요. 기록이 쌓이면 진단보다 평소 실력 쪽으로 옮겨 가요.`;
 
-  TOEIC.score = { summary, weakTags, conv, inv, split, partOfId, HOW, RECOMMEND, W };
+  TOEIC.score = { summary, weakTags, groupStats, conv, inv, split, partOfId, HOW, RECOMMEND, W };
 })();

@@ -62,24 +62,42 @@
     </section>`;
   }
 
-  // ── 집중 연습: 약한 파트에서 약한 유형(유형 이름표) 먼저 ──
-  //  Part 1·2·5 = 복습(최대 절반) → 약한 유형 안 푼 것 → 약한 유형 오래된 것 → 다른 유형. 세트 파트는 평소 자동 고르기 그대로
-  function pickFocus(bank, { pid, part, target }) {
-    const D = TOEIC.drill;
-    if (SET_PARTS.includes(part)) return { list: D.pickAuto(bank, { pid, parts: [part], target }), tags: [] };
-    const n = part === 1 ? D.P1_N : 10, today = ET.ui.today();
-    const tags = TOEIC.score.weakTags(pid, part, bank);
-    const names = tags.map((t) => t.tag), weak = (it) => names.includes(it.tag);
-    const st = TOEIC.store.itemsOf(pid);
+  // ── 유형 묶음 연습(2026-12-09, js/tags.js): 고른 묶음(들)의 문제 먼저 ──
+  //  Part 1·2·5 = 복습(최대 절반) → 그 묶음 안 푼 것 → 그 묶음 오래된 것 → 다른 유형
+  //  지문·세트 파트(3·4·6·7) = 그 묶음 문항이 든 세트를 같은 순서로(복습 세트 먼저), 세트 수는 파트별 연습과 같음
+  function pickGroups(bank, { pid, part, groups, target, onlyGroup = false }) {
+    const D = TOEIC.drill, today = ET.ui.today(), st = TOEIC.store.itemsOf(pid);
+    const inG = (it) => groups.includes(TOEIC.tags.groupOf(it));
     const pool = bank.filter((it) => it.part === part);
-    const due = pool.filter((it) => ET.srs.isDue(st[it.id], today)).slice(0, Math.ceil(n / 2));
+    const old = (l) => l.filter((it) => st[it.id] && !ET.srs.isDue(st[it.id], today)).sort((a, b) => (st[a.id].last || "").localeCompare(st[b.id].last || ""));
+    if (SET_PARTS.includes(part)) {
+      const g = {};
+      pool.forEach((it) => { (g[it.setId] = g[it.setId] || []).push(it); });
+      const sets = Object.values(g).map((l) => l.sort((a, b) => a.no - b.no));
+      const k = part === 6 ? D.P6_SETS : part === 7 ? D.P7_SETS : D.P34_SETS;
+      const due = sets.filter((l) => l.some((it) => ET.srs.isDue(st[it.id], today)));
+      const fresh = (w) => rnd(sets.filter((l) => !l.some((it) => st[it.id]) && l.some(inG) === w));
+      const lastOf = (l) => l.reduce((m, it) => (st[it.id] && st[it.id].last > m ? st[it.id].last : m), "");
+      const oldS = (w) => sets.filter((l) => l.some((it) => st[it.id]) && !due.includes(l) && l.some(inG) === w).sort((a, b) => lastOf(a).localeCompare(lastOf(b)));
+      const order = due.filter((l) => l.some(inG)).concat(fresh(true), oldS(true), onlyGroup ? [] : due.filter((l) => !l.some(inG)), onlyGroup ? [] : fresh(false));
+      const out = [];
+      order.forEach((l) => { if (out.length < k && !out.includes(l)) out.push(l); });
+      return out.flat();
+    }
+    const n = part === 1 ? D.P1_N : 10;
+    const due = pool.filter((it) => ET.srs.isDue(st[it.id], today)).sort((a, b) => inG(b) - inG(a)).slice(0, Math.ceil(n / 2));
     const fresh = rnd(pool.filter((it) => !st[it.id]));
-    const old = pool.filter((it) => st[it.id] && !ET.srs.isDue(st[it.id], today)).sort((a, b) => (st[a.id].last || "").localeCompare(st[b.id].last || ""));
     const seen = new Set(), out = [];
-    due.concat(fresh.filter(weak), old.filter(weak), fresh.filter((it) => !weak(it)), old.filter((it) => !weak(it))).forEach((it) => {
+    due.concat(fresh.filter(inG), old(pool.filter(inG)), onlyGroup ? [] : fresh.filter((it) => !inG(it)), onlyGroup ? [] : old(pool.filter((it) => !inG(it)))).forEach((it) => {
       if (out.length < n && !seen.has(it.id)) { seen.add(it.id); out.push(it); }
     });
-    return { list: out, tags };
+    return out;
+  }
+  // 집중 연습(홈): 약한 파트에서 약한 유형 묶음 먼저(약한 묶음을 모르면 평소 자동 고르기)
+  function pickFocus(bank, { pid, part, target }) {
+    const tags = TOEIC.score.weakTags(pid, part, bank);
+    if (!tags.length) return { list: TOEIC.drill.pickAuto(bank, { pid, parts: [part], target }), tags };
+    return { list: pickGroups(bank, { pid, part, groups: tags.map((t) => t.tag), target }), tags };
   }
 
   // ── 홈 첫 화면 칸(카드 결정: 숫자 + 범위 + LC·RC, 파트 막대에 목표선, 약한 파트 집중 연습, 14일 뒤 다시 진단) ──
@@ -139,5 +157,34 @@
     </section>`;
   }
 
-  TOEIC.diag = { pick, record, pickFocus, homeHtml, statsHtml };
+  // ── 기록 탭: 유형별 실력(카드 결정) — 파트마다 접는 칸, 묶음마다 정답률 막대 + 「연습」 ──
+  //  남은 풀이 기록 전부의 처음 답(복습 회차 제외) + 마지막 진단
+  function typesHtml(pid, bank, PARTS) {
+    const parts = PARTS.map((P) => {
+      const have = {};
+      bank.filter((it) => it.part === P.part).forEach((it) => { const g = TOEIC.tags.groupOf(it); have[g] = (have[g] || 0) + 1; });
+      const groups = TOEIC.tags.GROUPS[P.part].filter((g) => have[g]);
+      if (!groups.length) return "";
+      const t = TOEIC.score.groupStats(pid, P.part, bank);
+      const solved = groups.reduce((a, g) => a + (t[g] ? t[g][0] : 0), 0);
+      const rows = groups.map((g) => {
+        const r = t[g], acc = r ? Math.round((r[1] / r[0]) * 100) : null, weak = r && r[0] >= 2 && acc < 75 && g !== "기타";
+        return `<li class="type-row ${weak ? "weak" : ""}">
+          <div class="pbar-top"><b>${esc(g)}</b><span class="pbar-val muted">${r ? `${acc}% · ${r[0]}문항` : "아직 안 풀어 봄"} <small>(책 ${have[g]}문항)</small></span></div>
+          <div class="type-line"><div class="bar"><i style="width:${acc || 0}%"></i><u style="left:75%"></u></div>
+            <button class="btn small" data-act="grp" data-p="${P.part}" data-g="${esc(g)}">연습</button></div>
+        </li>`;
+      }).join("");
+      return `<details class="type-part" ${solved ? "open" : ""}><summary><b>${P.name}</b> <span class="muted">${esc(P.sub)} · ${solved}문항 풀어 봄</span></summary>
+        <ul class="type-list">${rows}</ul></details>`;
+    }).join("");
+    return `<section class="panel">
+      <h2>유형별 실력</h2>
+      <p class="muted mini">책 해설의 유형 이름을 묶음으로 정리해 처음 답 정답률을 보여 줘요(복습은 빼고, 진단은 넣음). 세로선 = 75%, 주황 = 더 다질 유형.
+        「연습」은 그 유형 문제만 골라 내요.</p>
+      ${parts || `<p class="muted">책을 넣으면 유형별 실력이 보여요.</p>`}
+    </section>`;
+  }
+
+  TOEIC.diag = { pick, record, pickFocus, pickGroups, typesHtml, homeHtml, statsHtml };
 })();
