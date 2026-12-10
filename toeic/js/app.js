@@ -121,10 +121,13 @@
         ${has ? `<div class="go-grid">${go("r", "📖")}${go("l", "🎧")}</div>` : `<button class="btn primary big today-go" data-act="study">책 넣으러 가기</button>`}
         <p class="muted mini center-text">${has ? "복습할 문제가 먼저 나오고, 틀린 문제는 1·3·7일 뒤에 다시 나와요." : "먼저 「학습」에서 책 꾸러미를 넣어 주세요."}</p>
       </section>
+      ${TOEIC.mock.cardHtml(pid, has)}
       ${sc.detail}`, {
       today: (b) => startSection(b.dataset.k, "today"),
       diag: () => startDiag(),
-      focus: (b) => startFocus(+b.dataset.p)
+      focus: (b) => startFocus(+b.dataset.p),
+      mock: (b) => startMock(b.dataset.k),
+      mockResume: () => startMock(null)
     });
   }
 
@@ -151,6 +154,21 @@
     const T = target();
     drill({ list, type: "diag", mode: "diag", title: `진단 테스트 ${list.length}문제`,
       afterSave: (entry, answered) => TOEIC.diag.record(pid, T, entry, answered) });
+  }
+  // 실전 모의고사(2026-12-10, js/mock.js): kind = "half"|"full"(새로), null = 이어 풀기
+  //  틀린 문제 「해설 보며 다시 풀기」 = drill.run noSave(기록·복습 일정은 모의고사 때 이미 넣음)
+  const mockReview = (back) => (list, title) => drill({ list, type: "review", mode: "mockReview", title, noSave: true, onHome: back });
+  async function startMock(kind) {
+    const bank = await D.loadBank();
+    const run = S.mockRunOf(pid);
+    if (kind && run && run.started && !(await confirmBox("새 모의고사", "푸는 중인 모의고사가 있어요. 그것을 버리고 새로 시작할까요?", "새로 시작"))) return;
+    view(`<main class="wrap quick-wrap mk-wrap"><div id="mock"></div></main>`);
+    TOEIC.mock.start(document.getElementById("mock"), { pid, bank, kind, target: target(), onHome: home, onReview: mockReview(home) });
+  }
+  async function openMock(id) {
+    const bank = await D.loadBank();
+    view(`<main class="wrap quick-wrap mk-wrap"><div id="mock"></div></main>`);
+    TOEIC.mock.result(document.getElementById("mock"), { pid, id, bank, target: target(), onHome: stats, onReview: mockReview(stats) });
   }
   // 약한 파트 집중 연습(약한 유형 먼저)
   async function startFocus(part) {
@@ -515,6 +533,7 @@
     const cell = (r) => (r ? `${r.ok}/${r.n}` : "—");
     shell("stats", `
       ${TOEIC.diag.statsHtml(pid, target(), books.length > 0)}
+      ${TOEIC.mock.statsHtml(pid)}
       <section class="panel">
         <h2>모두 합쳐</h2>
         <div class="score-row">${PARTS.map((P) => { const t = tot(P.part); return `<div class="score"><b>${t.n ? ET.ui.pct(t.ok, t.n) + "%" : "—"}</b><span>${P.name} · ${t.n}문항${t.n ? ` · 평균 ${(t.ms / t.n / 1000).toFixed(1)}초` : ""}</span></div>`; }).join("")}</div>
@@ -526,7 +545,7 @@
       </section>
       ${TOEIC.diag.typesHtml(pid, bank, PARTS)}
       ${sess.length ? `<section class="panel"><h2>최근 풀이</h2><ul class="hist">${sess.slice(-10).reverse().map((s) => `<li><span>${s.date.slice(5)} ${esc(s.title || "")}</span><span class="muted">${s.ok}/${s.n} · 평균 ${(s.ms / 1000).toFixed(1)}초</span></li>`).join("")}</ul></section>` : ""}`,
-      { diag: () => startDiag(), grp: (b) => startGroup(+b.dataset.p, b.dataset.g) });
+      { diag: () => startDiag(), grp: (b) => startGroup(+b.dataset.p, b.dataset.g), mockOpen: (b) => openMock(b.dataset.id) });
   }
 
   // ── 설정 ──

@@ -128,7 +128,7 @@
         <button class="btn primary" data-act="focus" data-p="${w}">집중 연습</button></div>`
       : s.total !== null ? `<p class="mini ok-text">모든 파트가 목표 ${T}점 선 위에 있어요.</p>` : "";
     const again = s.diag && s.recommend && hasBooks
-      ? `<p class="mini again-diag">마지막 진단 ${s.since}일 전 · <button class="btn small" data-act="diag">다시 진단해 볼까요?</button></p>` : "";
+      ? `<p class="mini again-diag">마지막 ${s.baseName} ${s.since}일 전 · <button class="btn small" data-act="diag">다시 진단해 볼까요?</button></p>` : "";
     // 핸드폰 첫 화면 = 예상 점수 → 오늘의 학습 → 파트별 실력(app.js가 그 순서로 놓음)
     return { top: `<section class="panel score-card">
       <p class="eyebrow">예상 점수 <span class="not-official">공식 점수 아님</span></p>
@@ -138,7 +138,7 @@
       <h2>파트별 실력</h2>
       ${weakBox}
       <div class="pbars">${bars}</div>
-      <p class="muted mini">막대 = 파트별 정답률(진단 + 최근 30일 처음 답) · 세로선 = 목표 ${T}점에 필요한 정답률. 목표는 설정에서 바꿔요.</p>
+      <p class="muted mini">막대 = 파트별 정답률(진단·모의고사 + 최근 30일 처음 답) · 세로선 = 목표 ${T}점에 필요한 정답률. 목표는 설정에서 바꿔요.</p>
       <details class="how"><summary>이 점수는 어떻게 계산하나요?</summary><p class="mini">${TOEIC.score.HOW}</p></details>
     </section>` };
   }

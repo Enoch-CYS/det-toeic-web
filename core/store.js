@@ -33,7 +33,7 @@
       return true;
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag", "mockrun"];
 
     return {
       onWrite(fn) { hooks.push(fn); },
@@ -167,6 +167,11 @@
         const list = this.mocksOf(pid).map((m) => (m.id === id ? Object.assign({}, m, patch) : m));
         return write(`mocks.${pid}`, list);
       },
+
+      // ── 토익 모의고사 진행 중(2026-12-10): 이어 풀기용 한 개 { id, kind, ids, picks, ms, sec, lcPos, rcLeft, rcPage, … } ──
+      mockRunOf(pid) { return read(`mockrun.${pid}`, null); },
+      saveMockRun(pid, run) { return write(`mockrun.${pid}`, run); },
+      clearMockRun(pid) { remove(`mockrun.${pid}`); },
 
       // ── 5분 빠른 한 판(2026-12-02, 핸드폰): 판마다 { date, at, n, ok, ms, parts: { rs: [n, ok], … } } (최근 200판) ──
       quickOf(pid) { return read(`quick.${pid}`, []); },

@@ -311,21 +311,25 @@
   }
 
   // ── 기록 ──
-  function save(pid, done, meta) {
-    const S = TOEIC.store, today = ET.ui.today();
-    const st = S.itemsOf(pid);
+  // 회차 요약(기록에 넣지 않고 결과 화면만 그릴 때도: 모의고사 「해설 보며 다시 풀기」 noSave)
+  function entryOf(done, meta) {
     const parts = {};
     done.forEach((d) => {
-      st[d.it.id] = ET.srs.answer(st[d.it.id], d.ok, today);
       const p = (parts["p" + d.it.part] = parts["p" + d.it.part] || [0, 0, 0]);
       p[0]++; p[1] += d.ok ? 1 : 0; p[2] += d.ms;
     });
-    S.saveItems(pid, st);
-    Object.keys(parts).forEach((k) => S.addDay(pid, today, k, { n: parts[k][0], ok: parts[k][1], msSum: parts[k][2] }));
-    const prev = S.sessionsOf(pid).filter((s) => s.type === meta.type).slice(-1)[0] || null;
     const n = done.length, ok = done.filter((d) => d.ok).length, msSum = done.reduce((a, d) => a + d.ms, 0);
-    const entry = { date: today, at: new Date().toISOString(), mode: meta.mode, type: meta.type, title: meta.title, n, ok, msSum, ms: n ? msSum / n : 0, parts,
+    return { date: ET.ui.today(), at: new Date().toISOString(), mode: meta.mode, type: meta.type, title: meta.title, n, ok, msSum, ms: n ? msSum / n : 0, parts,
       ans: done.map((d) => [d.it.id, d.ok ? 1 : 0, Math.round(d.ms), d.retryOk ? 1 : 0, d.it.tag || ""]) };
+  }
+  function save(pid, done, meta) {
+    const S = TOEIC.store, today = ET.ui.today();
+    const st = S.itemsOf(pid);
+    done.forEach((d) => { st[d.it.id] = ET.srs.answer(st[d.it.id], d.ok, today); });
+    S.saveItems(pid, st);
+    const entry = Object.assign(entryOf(done, meta), meta.at ? { at: meta.at } : {});
+    Object.keys(entry.parts).forEach((k) => S.addDay(pid, today, k, { n: entry.parts[k][0], ok: entry.parts[k][1], msSum: entry.parts[k][2] }));
+    const prev = S.sessionsOf(pid).filter((s) => s.type === meta.type).slice(-1)[0] || null;
     S.addSession(pid, entry);
     return { entry, prev };
   }
@@ -906,7 +910,10 @@
       close();
       const answered = done.filter(Boolean);
       if (!answered.length) return opts.onHome();
-      const { entry, prev } = save(pid, answered, { mode: opts.mode, type: opts.type, title });
+      // noSave(2026-12-10): 모의고사 틀린 문제를 해설 보며 다시 풀 때 — 기록·복습 일정은 모의고사 때 이미 넣었음
+      const meta = { mode: opts.mode, type: opts.type, title };
+      const { entry, prev } = opts.noSave ? { entry: entryOf(answered, meta), prev: null } : save(pid, answered, meta);
+      if (quit && opts.noSave) return opts.onHome();
       if (quit) { ET.ui.toast(`푼 ${answered.length}문제는 기록했어요.`); return opts.onHome(); }
       // 진단 테스트(2026-12-09): 끝까지 풀었을 때만 진단 기록 + 결과 화면 맨 위에 예상 점수 칸
       const top = opts.afterSave ? opts.afterSave(entry, answered) : "";
@@ -1004,5 +1011,5 @@
     show();
   }
 
-  TOEIC.drill = { SECTION, sectionTypes, P1_N, P6_SETS, P7_SETS, P34_SETS, loadBank, resetBank, pickAuto, pickTest, pickDue, run, level, editItem, origin };
+  TOEIC.drill = { SECTION, sectionTypes, P1_N, P6_SETS, P7_SETS, P34_SETS, PACE, NAME, SET_PARTS, loadBank, resetBank, pickAuto, pickTest, pickDue, setGroups, save, run, level, editItem, origin };
 })();
