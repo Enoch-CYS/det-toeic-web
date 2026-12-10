@@ -360,10 +360,11 @@
       <section class="panel">
         <h2>📝 ${esc(bookName(book))} · ${esc(heldLabel(e.id))} <small class="muted">${i + 1} / ${items.length}${e.confirmed ? " · ✔ 확인함" : ""}</small></h2>
         <p class="mini muted">${e.again.map((x) => `<b class="warn-text">다시 확인: ${esc(x)}</b> · `).join("")}이유: ${esc(e.why.join(" · ") || "-")} · 쪽: ${esc(e.page || "-")}</p>
+        <p class="mini held-auto-msg" id="autoMsg">✨ 오타 자동 고침을 찾는 중…</p>
         <div class="held-wrap">
           <div class="held-pics">${e.pics.map(pic).join("") || `<p class="muted">쪽 그림이 없어요.</p>`}</div>
           <form class="held-form" onsubmit="return false">
-            ${e.fields.map(([k, v], j) => `<label><span>${esc(k)}</span><textarea data-j="${j}" rows="${rows(v)}" spellcheck="false">${esc(v)}</textarea></label>`).join("")}
+            ${e.fields.map(([k, v], j) => `<label><span>${esc(k)}</span><textarea data-j="${j}" rows="${rows(v)}" spellcheck="false">${esc(v)}</textarea></label><div class="held-auto" data-auto="${j}" hidden></div>`).join("")}
             <p class="mini muted">정답은 A~D(Part 2는 A~C) 한 글자, Part 5 빈칸은 _______(밑줄 7개), 줄 바꿈은 그대로 두면 돼요.</p>
           </form>
         </div>
@@ -381,6 +382,7 @@
       save: async () => { if (await send(false)) toast("저장했어요."); },
       ok: async () => { if (await send(true)) { toast(`${heldLabel(e.id)} 확인했어요.`); heldEdit(book, items, i + 1 < items.length ? i + 1 : i); } }
     });
+    heldAuto(book, e);
     async function send(confirm) {
       const fields = e.fields.map(([k], j) => [k, document.querySelector(`.held-form textarea[data-j="${j}"]`).value]);
       try {
@@ -390,6 +392,37 @@
         return true;
       } catch (err) { modal({ title: "저장하지 못했어요", message: err.message, ok: "확인" }); return false; }
     }
+  }
+  // 자동 오타 고침(2026-12-10): 서버(tools/ocr_suggest.py)가 칸마다 고친 값을 주면, 아직 손대지 않은 칸에 넣고
+  // 아래에 「전 → 후」 목록과 「원래대로」 단추. 저장·확인 때 고친 값이 그대로 고침 파일에 들어감
+  async function heldAuto(book, e) {
+    const msg = document.getElementById("autoMsg");
+    let r;
+    try { r = await api(`/api/toeic/heldauto?book=${encodeURIComponent(book)}&id=${encodeURIComponent(e.id)}`); }
+    catch (err) { if (msg) msg.textContent = "자동 고침을 쓰지 못했어요: " + err.message; return; }
+    if (!document.body.contains(msg)) return; // 그새 다른 문항으로 넘어감
+    let n = 0;
+    r.auto.forEach(([k, fixed, ch]) => {
+      const j = e.fields.findIndex(([kk]) => kk === k);
+      const ta = document.querySelector(`.held-form textarea[data-j="${j}"]`);
+      const box = document.querySelector(`.held-auto[data-auto="${j}"]`);
+      if (!ta || !box || ta.value !== e.fields[j][1]) return; // 이미 손댄 칸은 그대로
+      const orig = ta.value;
+      ta.value = fixed; ta.classList.add("auto-fixed"); n += ch.length;
+      box.hidden = false;
+      box.innerHTML = `<span>✨ 자동 고침 ${ch.length}곳: ${ch.map(([a, b]) => `<s>${esc(a)}</s> → <b>${esc(b)}</b>`).join(" · ")}</span>
+        <button type="button" class="btn ghost mini-btn">원래대로</button>`;
+      const btn = box.querySelector("button");
+      btn.onclick = () => {
+        const back = ta.value === fixed;
+        ta.value = back ? orig : fixed;
+        ta.classList.toggle("auto-fixed", !back);
+        btn.textContent = back ? "다시 고치기" : "원래대로";
+      };
+    });
+    msg.textContent = r.error ? "자동 고침을 쓰지 못했어요(책 글 통계): " + r.error
+      : n ? `✨ 오타 ${n}곳을 자동으로 고쳤어요. 주황 테두리 칸 아래 「전 → 후」를 보고, 틀린 고침은 「원래대로」를 눌러 주세요.`
+      : "✨ 자동으로 고칠 오타는 찾지 못했어요.";
   }
   async function heldBuild(book) {
     const msg = document.getElementById("buildMsg");

@@ -301,3 +301,11 @@ html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }
 .held-btns { margin-top: .8rem; flex-wrap: wrap; gap: .5rem; }
 .warn-text { color: #f2a65a; }
 @media (max-width: 900px) { .held-wrap { grid-template-columns: 1fr; } .held-pics { position: static; max-height: none; } }
+
+/* 확인 기다리는 문항 — 자동 오타 고침(2026-12-10) */
+.held-auto-msg { color: var(--accent, #3cc); }
+.held-form textarea.auto-fixed { border-color: #e9a23b; }
+.held-auto { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; font-size: .85rem; margin: -4px 0 10px; line-height: 1.5; }
+.held-auto s { opacity: .65; }
+.held-auto b { color: #e9a23b; font-weight: 600; }
+.held-auto .mini-btn { min-height: 44px; padding: 2px 10px; font-size: .8rem; flex: none; }
