@@ -26,7 +26,8 @@
   const P1_LOOK = 5; // Part 1 사진 먼저 보기 초(카드 결정: 5초 뒤 자동 재생 + 바로 듣기)
   const PREVIEW = 15; // Part 3·4 질문 미리 읽기 초(카드 결정: 15초 뒤 자동 재생 + 바로 듣기)
   const ACC = { Am: "미국", Cn: "캐나다", Br: "영국", Au: "호주" };
-  const who = (s) => { const m = /^([WM])-(\w+)$/.exec(s || ""); return m ? `${m[1] === "W" ? "여자" : "남자"}·${ACC[m[2]] || m[2]}` : ""; };
+  // X = 책 글자가 깨져 성별을 모르는 화자(1000제 2) → 발음만
+  const who = (s) => { const m = /^([WMX])-(\w+)$/.exec(s || ""); return m ? `${m[1] === "X" ? "" : m[1] === "W" ? "여자·" : "남자·"}${ACC[m[2]] || m[2]}` : ""; };
 
   // 난이도: 실전 순서대로 뒤로 갈수록 어려움(Part 5 101~110 / 111~120 / 121~130, Part 2 7~14 / 15~23 / 24~31)
   //  Part 6는 지문 순서로(131~134 쉬움 / 135~142 보통 / 143~146 어려움)
@@ -70,12 +71,12 @@
       // Part 6 지문: 빈칸 문항마다 같은 지문 객체를 가리킴(지문을 한 번 고치면 빈칸 4개에 모두 반영)
       const sets = {};
       ((p && p.sets) || []).forEach((s) => {
-        const x = Object.assign({ book: m.id, bookTitle: m.title }, s);
+        const x = Object.assign({ book: m.id, bookTitle: m.short || m.title }, s);
         if (fixes[x.id]) applyFix(x, fixes[x.id]);
         sets[x.id] = x;
       });
       (p ? p.items : []).forEach((it) => {
-        const x = Object.assign({ book: m.id, bookTitle: m.title, lv: level(it) }, it);
+        const x = Object.assign({ book: m.id, bookTitle: m.short || m.title, lv: level(it) }, it);
         // 책 쪽 바닥글 찌꺼기(해설·번역·어휘 끝의 「TEST 3 45」) 숨기기 — 2026-12-09 점검
         ["expl", "trans", "vocab"].forEach((k) => { if (typeof x[k] === "string") x[k] = x[k].replace(/\s*TEST\s*\d{1,2}\s+\d{1,3}\s*$/, ""); });
         if (SET_PARTS.includes(x.part)) { // Part 6 지문·Part 3·4 세트

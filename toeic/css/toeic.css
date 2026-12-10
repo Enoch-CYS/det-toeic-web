@@ -181,6 +181,8 @@ html.dev-phone .quick .sticky-actions { bottom: 0; }
 .go-btn.done { border-color: var(--ok); }
 .go-btn.done small { color: var(--ok); }
 .part-card .row { margin-top: .5rem; gap: .5rem; }
+/* 학습 탭 책 고르기(2026-12-10): 고르지 않은 책도 단추로 보이게 */
+.book-pick .btn.ghost { border: 1px solid var(--line-strong); }
 .test-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; margin-top: .4rem; }
 .test-grid .btn { flex-direction: column; justify-content: center; min-height: 56px; padding: .3rem; font-family: var(--font-en); }
 .test-grid .btn small { font-family: var(--font); font-size: .75rem; color: var(--muted); }

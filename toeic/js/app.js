@@ -19,7 +19,7 @@
     { part: 3, name: "Part 3", sub: "짧은 대화(듣기)", unit: "문항" },
     { part: 4, name: "Part 4", sub: "짧은 담화(듣기)", unit: "문항" }
   ];
-  let pid = null, actions = {}, books = [];
+  let pid = null, actions = {}, books = [], studyBook = null;
 
   // ── 공통 ──
   function view(html, acts = {}) {
@@ -201,13 +201,17 @@
       </li>`;
     const bank = books.length ? await D.loadBank() : [];
     const st = S.itemsOf(pid);
-    // 회차 칸: 책마다 1~5회, 푼 수/전체
-    const tests = (P) => books.map((bk) => {
+    // 회차 칸(2026-12-10 카드 결정): 책이 여럿이면 위에 책 고르기 단추, 파트마다 고른 책의 회차만(1000제는 1~10회)
+    if (!books.some((b) => b.id === studyBook)) studyBook = books.length ? books[0].id : null;
+    const bookPick = books.length > 1 ? `<div class="row tight book-pick" role="group" aria-label="회차를 볼 책">
+        ${books.map((b) => `<button class="btn ${b.id === studyBook ? "primary" : "ghost"}" data-act="pickBook" data-id="${esc(b.id)}" aria-pressed="${b.id === studyBook}">${esc(b.short || b.title)}</button>`).join("")}</div>
+        <p class="mini muted">「자동」은 모든 책에서 고르게, 회차 단추는 고른 책에서 골라요.</p>` : "";
+    const tests = (P) => books.filter((bk) => bk.id === studyBook).map((bk) => {
       const by = {};
       bank.filter((it) => it.book === bk.id && it.part === P.part).forEach((it) => { const t = (by[it.test] = by[it.test] || [0, 0]); t[1]++; if (st[it.id]) t[0]++; });
       const ks = Object.keys(by).map(Number).sort((a, b) => a - b);
-      if (!ks.length) return "";
-      return `<p class="mini muted">${esc(bk.title)} · 회차 골라 풀기(번호 순, 안 푼 것부터)</p>
+      if (!ks.length) return `<p class="mini muted">${esc(bk.short || bk.title)}에는 이 파트 문제가 아직 없어요.</p>`;
+      return `<p class="mini muted">${esc(bk.short || bk.title)} · 회차 골라 풀기(번호 순, 안 푼 것부터)</p>
         <div class="test-grid">${ks.map((t) => `<button class="btn ${by[t][0] >= by[t][1] ? "full" : ""}" data-act="test" data-book="${esc(bk.id)}" data-t="${t}" data-p="${P.part}">${t}회<small>${by[t][0]}/${by[t][1]}</small></button>`).join("")}</div>`;
     }).join("");
     const partCard = (P) => {
@@ -220,6 +224,7 @@
     shell("study", `
       <section class="panel">
         <h2>파트별 연습</h2>
+        ${bookPick}
         <div class="part-grid">${PARTS.map(partCard).join("")}</div>
       </section>
       <section class="panel">
@@ -228,13 +233,14 @@
         <div class="row">
           <label class="btn primary big file-btn">책 가져오기(.zip)<input type="file" id="packFile" accept=".zip,application/zip" hidden></label>
         </div>
-        <p class="muted mini">책 꾸러미는 아빠 컴퓨터의 <code>Books/_pack/</code> 폴더에 있어요(예: s5.zip). 가족 기기에만 넣고, 다른 곳에 올리거나 보내지 말아 주세요.</p>
+        <p class="muted mini">책 꾸러미는 아빠 컴퓨터의 <code>Books/_pack/</code> 폴더에 있어요(s5.zip = 실전 5세트, k1.zip·k2.zip = 1000제 1·2). 가족 기기에만 넣고, 다른 곳에 올리거나 보내지 말아 주세요.</p>
         <p class="muted mini">온라인(잠긴 저장소)에서 받기는 다음 단계에서 열려요.</p>
         <div id="importMsg" class="import-msg" aria-live="polite"></div>
       </section>
       <section class="panel" id="originBox" hidden></section>`, {
       auto: (b) => startPart(+b.dataset.p),
       test: (b) => startTest(b.dataset.book, +b.dataset.t, +b.dataset.p),
+      pickBook: (b) => { studyBook = b.dataset.id; study(); },
       listen: (b) => listenSample(b.dataset.id),
       del: (b) => delBook(b.dataset.id),
       finder: () => finder(),
@@ -279,7 +285,7 @@
     shell("study", `
       <section class="panel">
         <h2>✎ 문항 찾아 고치기</h2>
-        ${books.length > 1 ? `<div class="row tight">${books.map((b) => pick("book", b.id, esc(b.title), b.id === book)).join("")}</div>` : ""}
+        ${books.length > 1 ? `<div class="row tight">${books.map((b) => pick("book", b.id, esc(b.short || b.title), b.id === book)).join("")}</div>` : ""}
         <div class="row tight">${testsOf.map((t) => pick("test", t, `${t}회`, t === test)).join("")}</div>
         <div class="row tight">${pick("part", 5, "Part 5", part === 5)}${pick("part", 6, "Part 6", part === 6)}${pick("part", 7, "Part 7", part === 7)}${pick("part", 1, "Part 1", part === 1)}${pick("part", 2, "Part 2", part === 2)}${pick("part", 3, "Part 3", part === 3)}${pick("part", 4, "Part 4", part === 4)}${pick("only", only ? 0 : 1, only ? "모두 보기" : "고친 문항만", false)}</div>
         <ul class="review q-review">${list.map(row).join("") || `<li class="muted">문항이 없어요.</li>`}</ul>

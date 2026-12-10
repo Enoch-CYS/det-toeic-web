@@ -68,7 +68,7 @@
       if (onProgress) onProgress(i + 1, names.length);
     }
     const meta = {
-      id, title: String(pack.book.title || id), tests: pack.book.tests, parts: pack.parts || [], made: pack.made || "",
+      id, title: String(pack.book.title || id), short: String(pack.book.short || pack.book.title || id), tests: pack.book.tests, parts: pack.parts || [], made: pack.made || "",
       count: pack.count || {}, audioCount: names.filter((n) => /\.mp3$/i.test(n)).length, audioBytes: bytes, importedAt: new Date().toISOString()
     };
     await tx("packs", "readwrite", (s) => s.put(Object.assign({}, meta, { items: pack.items, sets: Array.isArray(pack.sets) ? pack.sets : [] })));
