@@ -244,7 +244,8 @@
       listen: (b) => listenSample(b.dataset.id),
       del: (b) => delBook(b.dataset.id),
       finder: () => finder(),
-      pushLocal: () => pushLocal()
+      pushLocal: () => pushLocal(),
+      held: async (b) => { if (await adminOk("확인 기다리는 문항은 관리자만 고칠 수 있어요.")) heldPage(b.dataset.book); }
     });
     // 컴퓨터(DET 훈련 시작.bat 서버)에서만: 원본 꾸러미 고치기
     D.origin.check().then((st) => {
@@ -258,7 +259,10 @@
         <div class="row">
           <button class="btn primary" data-act="finder">✎ 문항 찾아 고치기</button>
           ${localN ? `<button class="btn" data-act="pushLocal">이 기기에서 고친 ${localN}문항을 원본에도 저장</button>` : ""}
-        </div>`;
+        </div>
+        ${(st.held || []).some((h) => h.held) ? `<h3>📝 확인 기다리는 문항</h3>
+        <p class="mini muted">글자가 깨졌거나 정답이 의심스러워 아직 꾸러미에 넣지 않은 문항이에요. 책 그림을 보며 고치고 「확인」하면 꾸러미에 들어가요.</p>
+        <div class="row">${st.held.filter((h) => h.held).map((h) => `<button class="btn" data-act="held" data-book="${esc(h.book)}">${esc(bookName(h.book))} ${h.held}${h.yes ? ` <small>(확인 ${h.yes})</small>` : ""}</button>`).join("")}</div>` : ""}`;
     });
     const inp = document.getElementById("packFile");
     inp.addEventListener("click", async (e) => {
@@ -311,6 +315,109 @@
     D.origin.state = null;
     toast(`원본 꾸러미에 ${ok}문항을 저장했어요.${fail ? ` ${fail}문항은 저장하지 못했어요.` : ""}`);
     study();
+  }
+  // ── 확인 기다리는 문항(2026-12-10, 컴퓨터 관리자만): <책> 고침.txt를 앱에서 고치기 ──
+  //  서버(tools/serve.py + toeic_held.py)가 고침 파일을 읽고·고쳐 쓰고, 「꾸러미에 반영」 = toeic-import.py <책> --no-audio.
+  //  반영되면 그 문항은 고침 파일에서 빠져 「<책> 고침 완료.txt」로 옮겨지고, 새 zip을 이 컴퓨터 앱에 바로 다시 넣음
+  const bookName = (id) => { const b = books.find((x) => x.id === id); return b ? b.short || b.title : id; };
+  const heldLabel = (id) => { const m = /:t(\d+):(\d+)(?:-(\d+))?$/.exec(id); return m ? `${m[1]}회 ${m[2]}${m[3] ? `~${m[3]}` : ""}번` : id; };
+  const api = async (url, body) => {
+    const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+    const j = await r.json().catch(() => ({ ok: false, error: "서버 답을 읽지 못했어요. DET 훈련 시작.bat 창을 닫고 다시 열어 주세요." }));
+    if (!j.ok) throw new Error(j.error || "서버가 답하지 않았어요.");
+    return j;
+  };
+  async function heldPage(book) {
+    let data;
+    try { data = await api(`/api/toeic/held?book=${encodeURIComponent(book)}`); }
+    catch (e) { return modal({ title: "고침 파일을 열지 못했어요", message: e.message, ok: "확인" }); }
+    const yes = data.items.filter((e) => e.confirmed).length;
+    const row = (e, i) => `<li class="held-row ${e.confirmed ? "yes" : ""}">
+        <button class="btn ghost held-open" data-act="open" data-i="${i}">
+          <b>${e.confirmed ? "✔ " : ""}${esc(heldLabel(e.id))}</b>
+          <span class="mini muted">${esc([...e.again.map((x) => "다시 확인: " + x), ...e.why].join(" · "))}</span></button></li>`;
+    shell("study", `
+      <section class="panel">
+        <h2>📝 확인 기다리는 문항 · ${esc(bookName(book))}</h2>
+        <p class="muted">남은 ${data.items.length}곳 · 확인함 ${yes}곳 · 이미 꾸러미에 들어간 것 ${data.done}곳</p>
+        <p class="mini muted">문항을 열어 책 그림과 비교해 고친 뒤 「✔ 확인」을 누르세요. 다 하셨으면 아래 「꾸러미에 반영」을 누르면 확인한 문항이 꾸러미에 들어가고 이 목록에서 빠져요.</p>
+        <div class="row"><button class="btn primary" data-act="build" ${yes ? "" : "disabled"}>꾸러미에 반영 (확인 ${yes}곳)</button>
+          <button class="btn" data-act="study">학습으로</button></div>
+        <div id="buildMsg" class="import-msg" aria-live="polite"></div>
+        <ul class="held-list">${data.items.map(row).join("") || `<li class="muted">확인할 문항이 없어요. 수고하셨어요!</li>`}</ul>
+      </section>`, {
+      open: (b) => heldEdit(book, data.items, +b.dataset.i),
+      build: () => heldBuild(book)
+    });
+  }
+  function heldEdit(book, items, i) {
+    const e = items[i];
+    if (!e) return heldPage(book);
+    const rows = (v) => Math.min(14, Math.max(1, Math.ceil(v.length / 60) + (v.match(/\n/g) || []).length));
+    const pic = (f) => `<a href="/api/toeic/heldpic?book=${encodeURIComponent(book)}&f=${encodeURIComponent(f)}" target="_blank" rel="noopener" title="크게 보기">
+        <img src="/api/toeic/heldpic?book=${encodeURIComponent(book)}&f=${encodeURIComponent(f)}" alt="${esc(f)}" loading="lazy"><span class="mini muted">${esc(f)}</span></a>`;
+    shell("study", `
+      <section class="panel">
+        <h2>📝 ${esc(bookName(book))} · ${esc(heldLabel(e.id))} <small class="muted">${i + 1} / ${items.length}${e.confirmed ? " · ✔ 확인함" : ""}</small></h2>
+        <p class="mini muted">${e.again.map((x) => `<b class="warn-text">다시 확인: ${esc(x)}</b> · `).join("")}이유: ${esc(e.why.join(" · ") || "-")} · 쪽: ${esc(e.page || "-")}</p>
+        <div class="held-wrap">
+          <div class="held-pics">${e.pics.map(pic).join("") || `<p class="muted">쪽 그림이 없어요.</p>`}</div>
+          <form class="held-form" onsubmit="return false">
+            ${e.fields.map(([k, v], j) => `<label><span>${esc(k)}</span><textarea data-j="${j}" rows="${rows(v)}" spellcheck="false">${esc(v)}</textarea></label>`).join("")}
+            <p class="mini muted">정답은 A~D(Part 2는 A~C) 한 글자, Part 5 빈칸은 _______(밑줄 7개), 줄 바꿈은 그대로 두면 돼요.</p>
+          </form>
+        </div>
+        <div class="row held-btns">
+          <button class="btn" data-act="prev" ${i ? "" : "disabled"}>← 이전</button>
+          <button class="btn" data-act="save">저장(아직 확인 전)</button>
+          <button class="btn primary" data-act="ok">✔ 확인하고 다음</button>
+          <button class="btn" data-act="next" ${i < items.length - 1 ? "" : "disabled"}>다음 →</button>
+          <button class="btn ghost" data-act="list">목록으로</button>
+        </div>
+      </section>`, {
+      prev: () => heldEdit(book, items, i - 1),
+      next: () => heldEdit(book, items, i + 1),
+      list: () => heldPage(book),
+      save: async () => { if (await send(false)) toast("저장했어요."); },
+      ok: async () => { if (await send(true)) { toast(`${heldLabel(e.id)} 확인했어요.`); heldEdit(book, items, i + 1 < items.length ? i + 1 : i); } }
+    });
+    async function send(confirm) {
+      const fields = e.fields.map(([k], j) => [k, document.querySelector(`.held-form textarea[data-j="${j}"]`).value]);
+      try {
+        await api("/api/toeic/held", { book, id: e.id, fields, confirm });
+        e.fields = fields; e.confirmed = confirm;
+        D.origin.state = null;
+        return true;
+      } catch (err) { modal({ title: "저장하지 못했어요", message: err.message, ok: "확인" }); return false; }
+    }
+  }
+  async function heldBuild(book) {
+    const msg = document.getElementById("buildMsg");
+    const say = (t) => { if (msg) msg.textContent = t; };
+    try { await api("/api/toeic/build", { book }); }
+    catch (e) { return modal({ title: "반영을 시작하지 못했어요", message: e.message, ok: "확인" }); }
+    document.querySelectorAll("[data-act=build],[data-act=open]").forEach((b) => (b.disabled = true));
+    let st, sec = 0;
+    do {
+      await new Promise((r) => setTimeout(r, 2000)); sec += 2;
+      say(`꾸러미를 다시 만드는 중… ${sec}초 (책에 따라 몇 분 걸려요. 이 화면을 그대로 두세요)`);
+      try { st = await api("/api/toeic/build"); } catch (e) { st = null; }
+    } while (!st || st.running);
+    if (!st.success) {
+      return modal({ title: "반영하지 못했어요", message: "가져오기 도구가 멈췄어요. 고친 글은 고침 파일에 그대로 있어요.\n\n" + (st.tail || ""), ok: "확인" }).then(() => heldPage(book));
+    }
+    say("새 꾸러미를 이 컴퓨터 앱에 넣는 중…");
+    try {
+      const r = await fetch(`/api/toeic/zip?book=${encodeURIComponent(book)}`, { cache: "no-store" });
+      if (!r.ok) throw new Error("새 zip을 받지 못했어요.");
+      await B.importZip(new File([await r.blob()], book + ".zip"), (a, n) => say(`음원 넣는 중… ${a} / ${n}`));
+      D.resetBank();
+      D.origin.state = null;
+      toast(`반영했어요. 남은 확인 ${st.held ? st.held.held : "?"}곳. 핸드폰은 새 ${book}.zip을 다시 「책 가져오기」 해 주세요.`);
+    } catch (e) {
+      modal({ title: "꾸러미는 만들었지만 이 앱에 넣지 못했어요", message: e.message + `\n학습 탭에서 Books/_pack/${book}.zip을 「책 가져오기」 해 주세요.`, ok: "확인" });
+    }
+    heldPage(book);
   }
   async function importPack(file) {
     const msg = document.getElementById("importMsg");
