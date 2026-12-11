@@ -331,7 +331,9 @@
     Object.keys(entry.parts).forEach((k) => S.addDay(pid, today, k, { n: entry.parts[k][0], ok: entry.parts[k][1], msSum: entry.parts[k][2] }));
     const prev = S.sessionsOf(pid).filter((s) => s.type === meta.type).slice(-1)[0] || null;
     S.addSession(pid, entry);
-    return { entry, prev };
+    // 토익 단어장(2026-12-10): 처음 답이 틀린 문제의 어휘 → 내 단어(모의고사 기록도 이 길로)
+    const words = TOEIC.words ? TOEIC.words.fromWrong(pid, done) : 0;
+    return { entry, prev, words };
   }
 
   // ── 풀이 진행 ──
@@ -403,7 +405,7 @@
     function setWrap(set) {
       return `<details class="p6-trans" open><summary>📄 지문 해석·어휘</summary>
         ${set.trans ? `<p class="ko">${esc(set.trans).replace(/\[(\d{3})\]/g, '<b class="p6-no">$1</b>')}</p>` : ""}
-        ${set.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(set.vocab)}</p>` : ""}</details>`;
+        ${set.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(set.vocab)}</div>` : ""}</details>`;
     }
     // 첫 오답 힌트(카드 결정): 유형 이름표 + 어디를 볼지
     function p6Clue(tag) {
@@ -481,7 +483,7 @@
       const tr = (set.trans || "").split(/\n-{3,}\n/), docs = p7Docs(set), kinds = (set.kind || "").split(/\s*\+\s*/);
       const body = tr.map((t, k) => `${tr.length > 1 ? `<h4>${CIRC[k]} ${esc(kinds[k] || "")}</h4>` : ""}<p class="ko">${esc(t).replace(/\[(\d{3})\]/g, '<b class="p6-no">$1</b>')}</p>`).join("");
       return `<details class="p6-trans" open><summary>📄 지문 해석·어휘${docs.length > 1 ? ` (지문 ${docs.length}개)` : ""}</summary>${body}
-        ${set.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(set.vocab)}</p>` : ""}</details>`;
+        ${set.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(set.vocab)}</div>` : ""}</details>`;
     }
 
     function body(it) {
@@ -593,7 +595,7 @@
       }).join("");
       const img = set.img ? `<figure class="p34-img"><img id="p34img" alt="시각자료(표·그림)"></figure>` : "";
       const tail = st === "shown" ? `<div class="q-fb p34-tail"><h3>📄 대본·해석</h3>${scriptRows(set, g.items.map((x) => x.hint))}
-          ${set.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(set.vocab)}</p>` : ""}
+          ${set.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(set.vocab)}</div>` : ""}
           <div class="row"><button class="btn ghost" data-q="replay">🔊 다시 듣기</button></div>
           <button class="btn primary big q-next" data-q="next">${g.start + g.items.length >= list.length ? "결과 보기" : "다음"} <kbd>Enter</kbd></button></div>` : "";
       return `<section class="quick p34">${head()}<div class="q-card" data-part="${it0.part}">
@@ -684,7 +686,7 @@
       const ko = (it.optsKo || []).length ? `<ul class="abc-list">${it.opts.map((o, i) => `<li class="${L[i] === it.ans ? "good" : ""}"><span class="en"><b>(${L[i]})</b> ${esc(o)}</span>${it.optsKo[i] ? `<span class="ko">${esc(it.optsKo[i])}</span>` : ""}</li>`).join("")}</ul>` : "";
       return `<div class="q-fb ${d.ok ? "is-ok" : "is-fix"}"><p class="t">${t}</p><div class="ex">${ko}
         <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl || "")}</p>
-        ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}</div>
+        ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}</div>
         ${opts.admin ? `<div class="row end"><button class="btn ghost small fix-now" data-q="fixSet" data-g="${k}">✎ ${it.no}번 고치기</button></div>` : ""}</div>`;
     }
     // 관리자: 세트 해설에서 ✎ — 정답을 바꾸면 그 문항의 처음 답을 새 정답으로 다시 채점
@@ -817,7 +819,7 @@
             ${(it.optsKo || [])[k] ? `<span class="ko">${esc(it.optsKo[k])}</span>` : ""}</li>`).join("")}</ul>`;
         return `${it.qKo ? `<p class="q-line"><span class="ko">${it.no}. ${esc(it.qKo)}</span></p>` : ""}${rows}
           <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl || "")}</p>
-          ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
+          ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}
           ${lastOfSet(it) ? p7Wrap(it.set) : ""}`;
       }
       if (it.part === 6) {
@@ -832,7 +834,7 @@
         const a = it.opts[L.indexOf(it.ans)];
         return `<p class="q-line"><span class="en">${sentence(it.q, a)}</span>${it.trans ? `<span class="ko">${esc(it.trans)}</span>` : ""}</p>
           <p class="q-why">${it.tag ? `<span class="q-tag">${esc(TOEIC.tags.label(it))}</span>` : ""}${esc(it.expl)}</p>
-          ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}`;
+          ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}`;
       }
       if (it.part === 1) {
         const rows1 = it.opts.map((o, k) => {
@@ -846,7 +848,7 @@
         return `<p class="mini muted">${esc(who(it.spk[0]))} 목소리 · 🔊을 누르면 그 문장만 다시 들려줘요</p>
           <ul class="abc-list">${rows1}</ul>
           <p class="q-why"><span class="q-tag">${esc(TOEIC.tags.label(it) || "사진 묘사")}</span>${esc(p1Clue(it.tag || ""))}</p>
-          ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
+          ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}
           <button class="btn ghost" data-q="replay">🔊 네 문장 모두 다시 듣기</button>`;
       }
       const rows = [0, 1, 2].map((k) => {
@@ -864,7 +866,7 @@
           <ul class="abc-list">${rows}</ul>
         </div>
         ${it.head ? `<p class="q-why"><span class="q-tag">${esc(TOEIC.tags.label(it))}</span>${esc(it.head)}</p>` : ""}
-        ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
+        ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}
         <button class="btn ghost" data-q="replay">🔊 다시 듣기</button>`;
     }
 
@@ -912,12 +914,12 @@
       if (!answered.length) return opts.onHome();
       // noSave(2026-12-10): 모의고사 틀린 문제를 해설 보며 다시 풀 때 — 기록·복습 일정은 모의고사 때 이미 넣었음
       const meta = { mode: opts.mode, type: opts.type, title };
-      const { entry, prev } = opts.noSave ? { entry: entryOf(answered, meta), prev: null } : save(pid, answered, meta);
+      const { entry, prev, words } = opts.noSave ? { entry: entryOf(answered, meta), prev: null, words: 0 } : save(pid, answered, meta);
       if (quit && opts.noSave) return opts.onHome();
       if (quit) { ET.ui.toast(`푼 ${answered.length}문제는 기록했어요.`); return opts.onHome(); }
       // 진단 테스트(2026-12-09): 끝까지 풀었을 때만 진단 기록 + 결과 화면 맨 위에 예상 점수 칸
       const top = opts.afterSave ? opts.afterSave(entry, answered) : "";
-      result(entry, prev, answered, top);
+      result(entry, prev, answered, top, words);
     }
 
     // 결과 화면 한 줄: 정답 문장(또는 대본 → 정답) + ✎ 고치기
@@ -934,7 +936,7 @@
     }
     let shown = []; // 결과 화면에 그린 문항(고치기에서 찾음)
 
-    function result(entry, prev, answered, top = "") {
+    function result(entry, prev, answered, top = "", words = 0) {
       shown = answered;
       const acc = ET.ui.pct(entry.ok, entry.n);
       const pr = ET.praise.pick({ acc, ms: entry.ms }, prev && { acc: ET.ui.pct(prev.ok, prev.n), ms: prev.ms }, title);
@@ -956,6 +958,7 @@
           ${bothDone ? `<p class="accent">오늘의 Reading·Listening을 모두 마쳤어요. 오늘은 여기까지 — 쉬어 가는 것도 실력입니다.</p>` : ""}
         </section>
         ${wrong.length ? `<section class="panel"><h3>다시 볼 것 ${wrong.length}개 <small>— 1·3·7일 뒤 다시 나와요</small></h3>
+          ${words ? `<p class="mini accent">★ 틀린 문제의 어휘 ${words}개를 내 단어에 담았어요. 오늘의 단어에 먼저 나와요.</p>` : ""}
           <ul class="review q-review">${wrong.map((d) => reviewRow(d)).join("")}</ul></section>`
           : `<section class="panel center-text"><h3>모두 처음에 맞혔어요 👏</h3></section>`}
         <section class="panel">

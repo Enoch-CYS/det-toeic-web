@@ -590,7 +590,7 @@
     return `<details class="mk-ex"><summary><b>${d.qn}번</b> <span class="muted">${mine} → 정답 (${it.ans})</span> <small>${esc(TOEIC.tags.label(it) || "")}</small></summary>
       ${q}${it.part === 5 ? "" : opts}
       ${typeof expl === "string" && expl ? `<p class="q-why">${esc(expl)}</p>` : ""}${it.head ? `<p class="q-why">${esc(it.head)}</p>` : ""}
-      ${it.vocab ? `<p class="q-vocab"><b>어휘</b> ${esc(it.vocab)}</p>` : ""}
+      ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}
       <p class="mini muted">${esc(it.bookTitle)} · ${it.test}회 ${it.no}번</p></details>`;
   }
 

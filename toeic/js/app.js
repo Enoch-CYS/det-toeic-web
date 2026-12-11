@@ -89,6 +89,7 @@
     }
     pid = id;
     S.setLastProfile(id);
+    TOEIC.words.setPid(id); // 해설 어휘 줄의 ☆가 이 사용자의 내 단어에 담김
     home();
   }
   // 관리자가 있는 기기에서는 책 넣기·지우기에 관리자 PIN(아이 혼자 쓰는 기기는 관리자가 없을 수 있음)
@@ -121,14 +122,43 @@
         ${has ? `<div class="go-grid">${go("r", "📖")}${go("l", "🎧")}</div>` : `<button class="btn primary big today-go" data-act="study">책 넣으러 가기</button>`}
         <p class="muted mini center-text">${has ? "복습할 문제가 먼저 나오고, 틀린 문제는 1·3·7일 뒤에 다시 나와요." : "먼저 「학습」에서 책 꾸러미를 넣어 주세요."}</p>
       </section>
+      ${TOEIC.words.cardHtml(pid, has)}
+      ${TOEIC.dict.cardHtml(pid, has)}
       ${TOEIC.mock.cardHtml(pid, has)}
       ${sc.detail}`, {
       today: (b) => startSection(b.dataset.k, "today"),
+      words: (b) => startWords(+b.dataset.n),
+      wordBook: () => wordBook(),
+      dict: (b) => startDict(+b.dataset.n),
       diag: () => startDiag(),
       focus: (b) => startFocus(+b.dataset.p),
       mock: (b) => startMock(b.dataset.k),
       mockResume: () => startMock(null)
     });
+    if (has) D.loadBank().then((bank) => { TOEIC.words.fillCard(pid, bank); TOEIC.dict.fillCard(pid, bank); }).catch(() => {});
+  }
+
+  // ── 토익 단어장(2026-12-10, js/words.js): 오늘의 단어 20개 · 단어장(내 단어·다시 볼 단어·찾기) ──
+  async function startWords(n) {
+    const bank = await D.loadBank();
+    view(`<main class="wrap quick-wrap"><div id="words"></div></main>`);
+    TOEIC.words.run(document.getElementById("words"), { pid, bank, n: n || TOEIC.words.DAILY, onHome: home, onBook: () => wordBook() });
+  }
+  async function wordBook(tab = "mine") {
+    const bank = await D.loadBank();
+    if (!bank.length) { toast("먼저 책을 넣어 주세요."); return study(); }
+    shell("study", TOEIC.words.bookHtml(pid, bank, tab), {
+      words: (b) => startWords(+b.dataset.n),
+      wtab: (b) => wordBook(b.dataset.k)
+    });
+    if (tab === "find") TOEIC.words.mountFind(pid, bank);
+  }
+
+  // ── 토익 받아쓰기(2026-12-10, js/dictation.js): 푼 LC 문항의 음원을 문장 하나씩 ──
+  async function startDict(n, parts) {
+    const bank = await D.loadBank();
+    view(`<main class="wrap quick-wrap"><div id="dict"></div></main>`);
+    TOEIC.dict.run(document.getElementById("dict"), { pid, bank, n: n || TOEIC.dict.DAILY, parts, onHome: home, onStudy: study });
   }
 
   // ── 풀이 시작(drill.js) ──
@@ -240,6 +270,10 @@
         ${n ? `<div class="row"><button class="btn primary" data-act="auto" data-p="${P.part}">${P.part === 6 ? `지문 ${D.P6_SETS}개 자동` : P.part === 7 ? `세트 ${D.P7_SETS}개 자동` : P.part === 3 || P.part === 4 ? `세트 ${D.P34_SETS}개 자동` : P.part === 1 ? `${D.P1_N}문제 자동` : "10문제 자동"}</button></div>${tests(P)}` : ""}</div>`;
     };
     shell("study", `
+      ${books.length ? `<section class="panel words-entry"><div class="row between"><div><h2>★ 토익 단어장</h2>
+          <p class="muted mini">책 해설의 어휘를 자주 나온 것부터 · 내 단어 ${TOEIC.words.summary(pid).mine}개</p></div>
+          <button class="btn primary" data-act="wordBook">단어장 열기</button></div></section>` : ""}
+      ${books.length ? TOEIC.dict.studyHtml(pid, bank) : ""}
       <section class="panel">
         <h2>파트별 연습</h2>
         ${bookPick}
@@ -257,6 +291,9 @@
       </section>
       <section class="panel" id="originBox" hidden></section>`, {
       auto: (b) => startPart(+b.dataset.p),
+      wordBook: () => wordBook(),
+      dict: (b) => startDict(+b.dataset.n),
+      dictPart: (b) => startDict(TOEIC.dict.DAILY, [+b.dataset.p]),
       test: (b) => startTest(b.dataset.book, +b.dataset.t, +b.dataset.p),
       pickBook: (b) => { studyBook = b.dataset.id; study(); },
       listen: (b) => listenSample(b.dataset.id),
@@ -513,6 +550,7 @@
     const due = (part) => bank.filter((it) => it.part === part && ET.srs.isDue(st[it.id], today)).length;
     const later = bank.filter((it) => st[it.id] && st[it.id].due && st[it.id].due > today && !st[it.id].mastered).length;
     const total = PARTS.reduce((a, P) => a + due(P.part), 0);
+    const wsm = TOEIC.words.summary(pid), dsm = TOEIC.dict.summary(pid);
     shell("review", `
       <section class="panel">
         <h2>오늘의 복습</h2>
@@ -520,7 +558,16 @@
         <div class="score-row">${PARTS.map((P) => `<div class="score"><b>${due(P.part)}</b><span>${P.name} · ${P.sub}</span></div>`).join("")}</div>
         ${total ? `<div class="row"><button class="btn primary big" data-act="rev">복습 시작(최대 10문제)</button></div>` : `<p class="muted">오늘 복습할 문제가 없어요. 잘하고 있어요!</p>`}
         <p class="muted mini">처음 답이 틀린 문제는 <b>1·3·7일 뒤</b>에 여기에 다시 나와요. 앞으로 나올 복습 ${later}문제.</p>
-      </section>`, { rev: () => startReview(PARTS.map((P) => P.part)) });
+      </section>
+      ${bank.length ? `<section class="panel"><h2>단어 복습</h2>
+        <p class="big-num">${wsm.due}<small> 개</small></p>
+        <div class="row">${wsm.due ? `<button class="btn primary" data-act="words" data-n="${TOEIC.words.DAILY}">📚 오늘의 단어(복습 먼저)</button>` : ""}<button class="btn" data-act="wordBook">★ 단어장</button></div>
+        <p class="muted mini">틀린 단어는 1·3·7일 뒤 책 문장의 빈칸으로 다시 나와요.</p></section>` : ""}
+      ${bank.length && dsm.seen ? `<section class="panel"><h2>받아쓰기 복습</h2>
+        <p class="big-num">${dsm.due}<small> 문장</small></p>
+        <div class="row">${dsm.due ? `<button class="btn primary" data-act="dict" data-n="${TOEIC.dict.DAILY}">✍ 오늘의 받아쓰기(복습 먼저)</button>` : `<p class="muted">오늘 복습할 문장이 없어요.</p>`}</div>
+        <p class="muted mini">90점이 안 된 문장은 1·3·7일 뒤, 빈칸을 다 맞힌 문장은 3일 뒤 문장 전체로 다시 나와요.</p></section>` : ""}`,
+      { rev: () => startReview(PARTS.map((P) => P.part)), words: (b) => startWords(+b.dataset.n), wordBook: () => wordBook(), dict: (b) => startDict(+b.dataset.n) });
   }
 
   // ── 기록: 날마다 파트별 정답률 + 최근 풀이 ──
@@ -544,6 +591,8 @@
           : `<p class="muted">아직 기록이 없어요. 오늘의 학습을 하면 날마다 푼 문제·정답률이 여기에 쌓여요.</p>`}
       </section>
       ${TOEIC.diag.typesHtml(pid, bank, PARTS)}
+      ${TOEIC.words.statsHtml(pid)}
+      ${TOEIC.dict.statsHtml(pid)}
       ${sess.length ? `<section class="panel"><h2>최근 풀이</h2><ul class="hist">${sess.slice(-10).reverse().map((s) => `<li><span>${s.date.slice(5)} ${esc(s.title || "")}</span><span class="muted">${s.ok}/${s.n} · 평균 ${(s.ms / 1000).toFixed(1)}초</span></li>`).join("")}</ul></section>` : ""}`,
       { diag: () => startDiag(), grp: (b) => startGroup(+b.dataset.p, b.dataset.g), mockOpen: (b) => openMock(b.dataset.id) });
   }

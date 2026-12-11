@@ -33,7 +33,7 @@
       return true;
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag", "mockrun"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag", "mockrun", "words", "dict"];
 
     return {
       onWrite(fn) { hooks.push(fn); },
@@ -198,6 +198,14 @@
         list.push(entry);
         return write(`diag.${pid}`, list.slice(-20));
       },
+
+      // ── 토익 단어장(2026-12-10): { items: {열쇠: srs 상태}, mine: {열쇠: {at, how}}, days: {날짜: {n, ok}}, recent: [{date, n, ok}] } ──
+      wordsOf(pid) { return read(`words.${pid}`, null) || {}; },
+      saveWords(pid, w) { return write(`words.${pid}`, w); },
+
+      // ── 토익 받아쓰기(2026-12-10): { items: {열쇠: srs 상태 + mode·best}, days: {날짜: {n, ok}}, recent: [{date, n, ok, avg}] } ──
+      dictOf(pid) { return read(`dict.${pid}`, null) || {}; },
+      saveDict(pid, d) { return write(`dict.${pid}`, d); },
 
       // ── 백업 ──
       // list: 사용자 목록(토익은 사용자를 DET 저장 칸에서 빌려 쓰므로 그 목록을 넘김, 2026-12-09)

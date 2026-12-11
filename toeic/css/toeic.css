@@ -309,3 +309,65 @@ html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }
 .held-auto s { opacity: .65; }
 .held-auto b { color: #e9a23b; font-weight: 600; }
 .held-auto .mini-btn { min-height: 44px; padding: 2px 10px; font-size: .8rem; flex: none; }
+
+/* 토익 단어장(2026-12-10, js/words.js) — 금색 테두리 강조, 색 채운 상자 없음 */
+.words-card { border-color: var(--accent); }
+.words-card .words-book { border-color: var(--line-strong); }
+.wstar { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 44px; min-height: 44px; padding: 0; background: none; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font: inherit; font-size: 1.15rem; cursor: pointer; vertical-align: middle; }
+.wstar.on { color: var(--accent); border-color: var(--accent); }
+.wstar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.q-vocab .v-line { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; white-space: normal; }
+.q-vocab > b { display: block; margin-bottom: .2rem; }
+.w-big { font-family: var(--font-en); font-size: 2.1rem; font-weight: 700; margin: .4rem 0 1rem; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; overflow-wrap: anywhere; }
+.w-big.ko { font-family: var(--font); font-size: 1.6rem; }
+.w-sent { font-size: 1.2rem; line-height: 1.7; margin: .4rem 0 1rem; }
+.w-mark { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.w-ans { font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .4rem 0; }
+.w-ans b { font-family: var(--font-en); font-size: 1.3rem; }
+.w-from { font-family: var(--font-en); line-height: 1.6; margin: .4rem 0 .2rem; }
+.w-list { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .45rem; }
+.w-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: .5rem; row-gap: .1rem; align-items: center; padding: .45rem .5rem; border: 1px solid var(--line); border-radius: 10px; }
+.w-row.fix { border-color: var(--fix); }
+.w-row .w-en { font-family: var(--font-en); font-weight: 700; font-size: 1.08rem; overflow-wrap: anywhere; }
+.w-row .w-ko, .w-row .w-ex, .w-row .w-meta { grid-column: 3; }
+.w-row .w-ex { font-family: var(--font-en); color: var(--muted); }
+.w-row .w-ex b { color: var(--text); }
+.w-find input { width: 100%; min-height: 48px; font-size: 1.1rem; margin-top: .6rem; padding: .4rem .8rem; background: none; color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; }
+.w-find input:focus { outline: none; border-color: var(--accent); }
+.words-entry h2 { margin: 0; }
+.words-entry .row.between { align-items: center; flex-wrap: wrap; gap: .6rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── 받아쓰기 1판(2026-12-10, js/dictation.js) ── */
+.go-grid.one { grid-template-columns: 1fr; }
+.dict-card { border-color: var(--accent); }
+.dict-entry h2 { margin: 0 0 .6rem; }
+.dict-entry .btn small { color: var(--muted); margin-left: .2em; }
+.d-play { flex-wrap: wrap; gap: .5rem; margin: .4rem 0 1rem; }
+.d-play .btn { min-height: 44px; }
+.d-listen { min-width: 9em; justify-content: center; }
+.d-sent { font-family: var(--font-en); font-size: 1.35rem; line-height: 2.3; margin: .6rem 0 1rem; overflow-wrap: anywhere; }
+.d-gap { font: inherit; font-size: 1.15rem; color: var(--text); background: transparent; border: 0; border-bottom: 2px solid var(--accent); padding: 0 .2em; margin: 0 .15em; min-height: 40px; max-width: 100%; text-align: center; }
+.d-gap:focus { outline: none; border-bottom-width: 3px; box-shadow: 0 2px 0 0 var(--accent); }
+.d-gap.is-fix { border-bottom-color: var(--fix); }
+.d-gap[readonly] { border-bottom-color: var(--ok); color: var(--ok); }
+.d-gap::placeholder { color: var(--muted); letter-spacing: .08em; }
+.d-gap-ans { padding: 0 .15em; border-bottom: 2px solid var(--ok); color: var(--ok); }
+.d-gap-ans.fix { border-bottom-color: var(--fix); color: var(--fix); }
+.d-gap-ans sub { color: var(--muted); font-size: .62em; margin-left: .15em; }
+.d-skel { font-family: var(--font-en); font-size: 1.15rem; line-height: 1.9; color: var(--muted); margin: .2rem 0 .7rem; overflow-wrap: anywhere; }
+.d-mask { color: var(--fix); font-weight: 600; letter-spacing: .06em; }
+.d-input { min-height: 110px; }
+.d-script { font-family: var(--font-en); font-size: 1.2rem; line-height: 1.7; margin: .5rem 0 .3rem; }
+.d-keys { margin-top: 1rem; }
+.d-list { list-style: none; padding: 0; margin: 0; }
+.d-row { display: grid; grid-template-columns: auto 3em 1fr; gap: .3rem .7rem; align-items: center; padding: .6rem .2rem; border-bottom: 1px solid var(--line); }
+.d-row .d-sc { font-family: var(--font-en); font-weight: 700; text-align: right; }
+.d-row.ok .d-sc { color: var(--ok); }
+.d-row.fix .d-sc { color: var(--fix); }
+.d-row .d-tx { font-family: var(--font-en); overflow-wrap: anywhere; }
+.d-row .d-meta { grid-column: 3; }
+.d-trim { flex-wrap: wrap; gap: .4rem; align-items: center; margin: -.4rem 0 1rem; padding: .5rem .6rem; border: 1px dashed var(--line-strong); border-radius: 10px; }
+.d-trim .btn { min-height: 44px; }
+.d-side { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.d-padnote { flex-basis: 100%; }
