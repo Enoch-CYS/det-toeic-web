@@ -126,6 +126,11 @@
       S().saveMockRun(pid, run);
     }
     const K = KINDS[run.kind];
+    // 2026-12-16 실전 도구: 다시 볼 문제(flags), 지운 보기(x), Reading 시계 숨김(hideClock) — 모두 이어 풀기 저장에 함께
+    if (!Array.isArray(run.flags)) run.flags = [];
+    if (!Array.isArray(run.x)) run.x = [];
+    const ex = TOEIC.elim.create(root, run.x);
+    ex.onChange(() => save());
     const byId = {};
     bank.forEach((it) => { byId[it.id] = it; });
     const list = run.ids.map((id) => byId[id]).filter(Boolean);
@@ -148,6 +153,7 @@
       if (au) { au.pause(); au.onended = null; au.ontimeupdate = null; }
       revoke();
       if (wake) { wake.release().catch(() => {}); wake = null; }
+      ex.off();
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVis);
       document.body.classList.remove("mk-on");
@@ -227,7 +233,10 @@
         if (left <= 0) root._introNext();
       }, 1000);
     }
-    const optBtn = (it, i, text) => `<button class="btn q-opt ${run.picks[it.id] === L[i] ? "is-pick" : ""}" data-mk="pick" data-id="${esc(it.id)}" data-i="${i}"><span class="k">${L[i]}</span>${text != null ? `<span class="t">${esc(text)}</span>` : ""}</button>`;
+    const optBtn = (it, i, text) => ex.wrap(it, i, `<button class="btn q-opt ${run.picks[it.id] === L[i] ? "is-pick" : ""}" data-mk="pick" data-id="${esc(it.id)}" data-i="${i}"><span class="k">${L[i]}</span>${text != null ? `<span class="t">${esc(text)}</span>` : ""}</button>`);
+    // 다시 볼 문제 깃발(2026-12-16) — 번호판에 금색 테두리, 결과 화면에 「표시한 문제 n개」
+    const flagged = (id) => run.flags.includes(id);
+    const flagBtn = (it) => { const on = flagged(it.id); return `<button type="button" class="mk-fl ${on ? "on" : ""}" data-mk="flag" data-id="${esc(it.id)}" aria-pressed="${on}" aria-label="${qn[it.id]}번 다시 볼 문제${on ? " 표시 끄기" : "로 표시"}">${on ? "⚑ 표시함" : "⚐ 다시 볼 문제"}</button>`; };
     async function lcShow(pos) {
       const my = tok, u = lcUnits[pos], it = u.items[0];
       const status = `<div class="listen-box mk-status"><p class="mini" id="mkst">🔊 듣는 중…</p><button class="btn primary big play" data-mk="play" hidden>▶ 듣기</button><div class="playbar" aria-hidden="true"><i></i></div></div>`;
@@ -235,14 +244,14 @@
       let body;
       if (u.part === 1) {
         body = `<div class="p1-wrap"><figure class="p1-photo"><img id="mkimg" alt="${nos[0]}번 사진"></figure>
-          <div class="p1-side"><p class="mk-qno">No. ${nos[0]}</p>${status}<div class="q-opts abc four">${[0, 1, 2, 3].map((i) => optBtn(it, i)).join("")}</div></div></div>`;
+          <div class="p1-side"><p class="mk-qno">No. ${nos[0]} ${flagBtn(it)}</p>${status}<div class="q-opts abc four">${[0, 1, 2, 3].map((i) => optBtn(it, i)).join("")}</div></div></div>`;
       } else if (u.part === 2) {
-        body = `<div class="mk-p2"><p class="mk-qno">No. ${nos[0]}</p><p class="mk-mark en">Mark your answer on your answer sheet.</p>${status}
+        body = `<div class="mk-p2"><p class="mk-qno">No. ${nos[0]} ${flagBtn(it)}</p><p class="mk-mark en">Mark your answer on your answer sheet.</p>${status}
           <div class="q-opts abc">${[0, 1, 2].map((i) => optBtn(it, i)).join("")}</div></div>`;
       } else {
         body = `<div class="mk-p34"><p class="mk-qno">No. ${nos[0]}~${nos[nos.length - 1]} <small class="muted">${esc(it.set.kind || SUB[u.part])}</small></p>${status}
           ${it.set.img ? `<figure class="p34-img"><img id="mkimg" alt="시각자료(표·그림)"></figure>` : ""}
-          <div class="p34-qs">${u.items.map((x) => `<div class="p34-q"><p class="q-ask"><b>${qn[x.id]}.</b> <span class="en">${esc(x.q)}</span></p>
+          <div class="p34-qs">${u.items.map((x) => `<div class="p34-q"><p class="q-ask"><b>${qn[x.id]}.</b> <span class="en">${esc(x.q)}</span> ${flagBtn(x)}</p>
             <div class="q-opts long">${x.opts.map((o, i) => optBtn(x, i, o)).join("")}</div></div>`).join("")}</div></div>`;
       }
       root.innerHTML = `${head(`<b>Listening</b> · ${NAME[u.part]} <small class="pc-only">${SUB[u.part]}</small>`, `${nos[0]} / ${list.length}`)}<section class="mk-body ${u.part === 1 ? "quick p1" : "quick"}">${body}</section>`;
@@ -310,10 +319,25 @@
       const now = performance.now();
       if (!paused && !document.hidden) run.rcLeft -= now - lastTick;
       lastTick = now;
-      const el = root.querySelector(".mk-clock");
-      if (el) { el.textContent = `⏱ ${mmss(run.rcLeft)}`; el.classList.toggle("warn", run.rcLeft < 5 * 60000); }
+      if (run.hideClock && run.rcLeft < 5 * 60000) { run.hideClock = false; toast("5분 남았어요 — 남은 시간을 다시 보여 드려요."); }
+      paintClock();
       if (++saveTick % 5 === 0) save();
       if (run.rcLeft <= 0) { toast("시간이 다 됐어요. 고른 답으로 채점해요."); submit(); }
+    }
+    // Reading 남은 시간: 누르면 숨김/보임(5분 남으면 저절로 다시 보임, 2026-12-16 — 실전 모의고사만)
+    function clockHtml() {
+      const low = run.rcLeft < 5 * 60000, hide = run.hideClock && !low;
+      return `<button type="button" class="mk-clock ${low ? "warn" : ""} ${hide ? "off" : ""}" data-mk="clock" aria-pressed="${!!hide}" aria-label="${hide ? "남은 시간 보이기" : "남은 시간 숨기기"}" title="${hide ? "누르면 남은 시간을 보여요" : "누르면 숨겨요(5분 남으면 다시 보여요)"}">${hide ? "⏱ 시간 보기" : `⏱ ${mmss(run.rcLeft)}`}</button>`;
+    }
+    function paintClock() { const el = root.querySelector(".mk-clock"); if (el) el.outerHTML = clockHtml(); }
+    function toggleFlag(id) {
+      const at = run.flags.indexOf(id);
+      if (at >= 0) run.flags.splice(at, 1); else run.flags.push(id);
+      save();
+      const b = root.querySelector(`.mk-fl[data-id="${CSS.escape(id)}"]`), it = list.find((x) => x.id === id);
+      if (b && it) b.outerHTML = flagBtn(it);
+      const nb = root.querySelector('[data-mk="board"] .fl');
+      if (nb) nb.textContent = run.flags.length ? ` · ⚑ ${run.flags.length}` : "";
     }
     // 그 쪽에 머문 시간을 문항마다 나눠 더함(결과의 「한 문항 평균」)
     function leavePage() {
@@ -352,20 +376,20 @@
       if (pg.part === 5) {
         const p = run.picks[it.id];
         const sent = esc(it.q).replace("_______", `<span class="q-gap ${p ? "fill mk-picked" : ""}" id="mkgap5">${p ? esc(it.opts[L.indexOf(p)]) : "<u>_______</u>"}</span>`);
-        body = `<section class="quick mk-p5"><p class="mk-qno">No. ${nos[0]}</p><p class="q-sent">${sent}</p>
+        body = `<section class="quick mk-p5"><p class="mk-qno">No. ${nos[0]} ${flagBtn(it)}</p><p class="q-sent">${sent}</p>
           <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => optBtn(it, i, o)).join("")}</div></section>`;
       } else {
-        const qs = pg.items.map((x) => `<div class="p34-q mk-q"><p class="q-ask"><b>${qn[x.id]}.</b> ${pg.part === 6 ? `<span class="muted mini">지문의 ${qn[x.id]}번 빈칸</span>` : `<span class="en">${esc(x.q)}</span>`}</p>
+        const qs = pg.items.map((x) => `<div class="p34-q mk-q"><p class="q-ask"><b>${qn[x.id]}.</b> ${pg.part === 6 ? `<span class="muted mini">지문의 ${qn[x.id]}번 빈칸</span>` : `<span class="en">${esc(x.q)}</span>`} ${flagBtn(x)}</p>
           <div class="q-opts ${pg.part === 7 || x.opts.some((o) => o.length > 18) ? "long" : ""}">${x.opts.map((o, i) => optBtn(x, i, o)).join("")}</div></div>`).join("");
         body = `<section class="quick p6 ${pg.part === 7 ? "p7" : ""}"><div class="p6-wrap"><article class="p6-pass" lang="en" tabindex="0" aria-label="지문">${passHtml(pg)}</article>
           <div class="p6-side"><div class="p34-qs">${qs}</div></div></div></section>`;
       }
       const left = rcPages.reduce((a, p) => a + p.items.filter((x) => !run.picks[x.id]).length, 0);
-      root.innerHTML = `${head(`<b>Reading</b> · ${NAME[pg.part]}`, `<span class="mk-clock ${run.rcLeft < 300000 ? "warn" : ""}">⏱ ${mmss(run.rcLeft)}</span>`)}
+      root.innerHTML = `${head(`<b>Reading</b> · ${NAME[pg.part]}`, clockHtml())}
         <div class="mk-body">${body}</div>
         <nav class="mk-nav">
           <button class="btn" data-mk="prev" ${k ? "" : "disabled"}>← 이전</button>
-          <button class="btn" data-mk="board">번호판 <small>${nos.length > 1 ? `${nos[0]}~${nos[nos.length - 1]}` : nos[0]} · 남은 ${left}</small></button>
+          <button class="btn" data-mk="board">번호판 <small>${nos.length > 1 ? `${nos[0]}~${nos[nos.length - 1]}` : nos[0]} · 남은 ${left}<span class="fl">${run.flags.length ? ` · ⚑ ${run.flags.length}` : ""}</span></small></button>
           <button class="btn primary" data-mk="next">${last ? "제출" : "다음 →"}</button>
         </nav>${boardOpen ? boardHtml() : ""}`;
       window.scrollTo(0, 0);
@@ -375,11 +399,12 @@
     function boardHtml() {
       const cell = (it) => {
         const lc = isLC(it.part), on = rcPages[run.rcPage] && rcPages[run.rcPage].items.includes(it);
-        return `<button class="mk-cell ${run.picks[it.id] ? "done" : ""} ${on ? "now" : ""}" ${lc || run.sec !== "rc" ? "disabled" : `data-mk="jump" data-id="${esc(it.id)}"`}>${qn[it.id]}</button>`;
+        const fl = flagged(it.id);
+        return `<button class="mk-cell ${run.picks[it.id] ? "done" : ""} ${on ? "now" : ""} ${fl ? "flag" : ""}" ${lc || run.sec !== "rc" ? "disabled" : `data-mk="jump" data-id="${esc(it.id)}"`} ${fl ? `aria-label="${qn[it.id]}번 · 다시 볼 문제"` : ""}>${qn[it.id]}${fl ? "<i>⚑</i>" : ""}</button>`;
       };
       const blank = list.filter((it) => !isLC(it.part) && !run.picks[it.id]).length;
       return `<div class="mk-board" role="dialog" aria-label="번호판"><div class="mk-board-in panel">
-        <div class="row between"><h3>번호판 <small class="muted">테두리 = 고른 문항 · 금색 = 지금 보는 곳</small></h3><button class="btn ghost small" data-mk="board">닫기</button></div>
+        <div class="row between"><h3>번호판 <small class="muted">테두리 = 고른 문항 · 흰 굵은 테두리 = 지금 보는 곳 · <span class="accent">금색 ⚑ = 다시 볼 문제 ${run.flags.length}개</span></small></h3><button class="btn ghost small" data-mk="board">닫기</button></div>
         <p class="mini muted">Reading — 누르면 그 문항으로</p><div class="mk-cells">${list.filter((it) => !isLC(it.part)).map(cell).join("")}</div>
         <details class="mk-lc-cells"><summary class="mini muted">Listening(이미 지나감) 고른 답 ${answered(list.filter((it) => isLC(it.part)))}/${nLC}</summary><div class="mk-cells">${list.filter((it) => isLC(it.part)).map(cell).join("")}</div></details>
         <div class="row end"><span class="muted mini">안 고른 Reading ${blank}문항</span><button class="btn primary" data-mk="submit">제출하기</button></div>
@@ -392,6 +417,7 @@
       if (!it) return;
       const lc = isLC(it.part);
       if (lc ? run.sec !== "lc" : run.sec !== "rc") return;
+      ex.unstrike(it, i);
       run.picks[id] = L[i];
       if (lc) run.ms[id] = run._from ? Math.max(0, performance.now() - run._from) : 0;
       root.querySelectorAll(`[data-mk="pick"][data-id="${CSS.escape(id)}"]`).forEach((b) => b.classList.toggle("is-pick", +b.dataset.i === i));
@@ -482,6 +508,8 @@
       else if (a === "board") { boardOpen = !boardOpen; const bd = root.querySelector(".mk-board"); if (bd) bd.remove(); if (boardOpen) root.insertAdjacentHTML("beforeend", boardHtml()); }
       else if (a === "jump") { boardOpen = false; const k = rcPages.findIndex((p) => p.items.some((x) => x.id === b.dataset.id)); if (k >= 0) rcPage(k); }
       else if (a === "submit") submit(true);
+      else if (a === "flag") toggleFlag(b.dataset.id);
+      else if (a === "clock") { run.hideClock = !run.hideClock && run.rcLeft >= 5 * 60000; save(); paintClock(); }
       else if (a === "img") { imgOn = !imgOn; const y = (root.querySelector(".p6-pass") || {}).scrollTop; rcPage(run.rcPage); const box = root.querySelector(".p6-pass"); if (box && !imgOn) box.scrollTop = y || 0; }
     });
     document.addEventListener("keydown", onKey);
@@ -510,7 +538,8 @@
     const rec = { id: run.id, kind: run.kind, date: ET.ui.today(), at, startedAt: run.at, n: done.length, ok: done.filter((d) => d.ok).length, parts, lc, rc,
       rcUsed: Math.round(K.rcMin * 60000 - Math.max(0, run.rcLeft)), rcLimit: K.rcMin * 60000, blank: done.filter((d) => !d.pick).length,
       est: el && er ? { total: el.score + er.score, lo: el.lo + er.lo, hi: el.hi + er.hi, lc: el.score, rc: er.score, lcLo: el.lo, lcHi: el.hi, rcLo: er.lo, rcHi: er.hi } : null,
-      ans: done.map((d) => [d.it.id, d.ok ? 1 : 0, d.it.lv || 0, d.pick, d.ms]) };
+      ans: done.map((d) => [d.it.id, d.ok ? 1 : 0, d.it.lv || 0, d.pick, d.ms]),
+      flags: (run.flags || []).filter((id) => list.some((it) => it.id === id)) };
     S().addMock(pid, rec);
     return rec;
   }
@@ -541,6 +570,7 @@
     rows.forEach((d) => { const k = `${d.it.part}|${TOEIC.tags.groupOf(d.it)}`; const r = (g[k] = g[k] || [0, 0]); r[0]++; r[1] += d.ok ? 1 : 0; });
     const weak = Object.keys(g).filter((k) => !k.endsWith("|기타") && g[k][0] >= 2 && g[k][1] / g[k][0] < 0.75).sort((a, b) => g[a][1] / g[a][0] - g[b][1] / g[b][0]).slice(0, 4);
     const wrong = rows.filter((d) => !d.ok);
+    const marked = rows.filter((d) => (rec.flags || []).includes(d.it.id)); // 다시 볼 문제(깃발) — 맞힌 것도 함께
     const rcUsed = rec.rcUsed;
     root.innerHTML = `<section class="quick done mk-result">
       <section class="panel score-card center-text">
@@ -560,6 +590,10 @@
         ${weak.length ? `<p>더 다질 유형: ${weak.map((k) => { const [p, gg] = k.split("|"); return `<b>${NAME[p]} · ${esc(gg)}</b> ${g[k][1]}/${g[k][0]}`; }).join(" · ")}</p>
           <p class="mini muted">기록 탭 「유형별 실력」의 「연습」으로 그 유형만 골라 풀 수 있어요.</p>` : ""}
       </section>
+      ${marked.length ? `<section class="panel mk-marked"><h2>⚑ 표시한 문제 ${marked.length}개 <small class="muted">— 시험 중에 다시 보려고 표시한 문제(맞힌 것 ${marked.filter((d) => d.ok).length}개)</small></h2>
+        ${opts.onReview ? `<div class="row"><button class="btn primary" data-mr="marked">⚑ 표시한 문제 다시 보기 (${marked.length}문제)</button></div>
+          <p class="mini muted">해설·힌트가 있는 풀이 화면으로 다시 풀어요. 기록·복습 일정은 바뀌지 않아요.</p>` : ""}
+        <div class="mk-exs">${marked.map((d) => exHtml(d, true)).join("")}</div></section>` : ""}
       <section class="panel"><h2>틀린 문제 ${wrong.length}개 <small class="muted">— 1·3·7일 뒤 복습에 나와요</small></h2>
         ${wrong.length && opts.onReview ? `<div class="row"><button class="btn primary" data-mr="review">해설 보며 다시 풀기 (${wrong.length}문제)</button></div>
           <p class="mini muted">힌트·음원 다시 듣기·대본이 있는 풀이 화면으로 틀린 문제만 다시 풀어요. 기록·복습 일정은 바뀌지 않아요.</p>` : ""}
@@ -574,11 +608,12 @@
       if (!b) return;
       root.onclick = null;
       if (b.dataset.mr === "home") opts.onHome();
+      else if (b.dataset.mr === "marked") opts.onReview(marked.map((d) => d.it), `${K.short} 모의고사 표시한 문제 ${marked.length}개`);
       else opts.onReview(wrong.map((d) => d.it), `${K.short} 모의고사 틀린 문제 ${wrong.length}개`);
     };
   }
   // 틀린 문항 한 줄(펼치면 해설) — 자세한 풀이 화면은 「해설 보며 다시 풀기」
-  function exHtml(d) {
+  function exHtml(d, mark) {
     const it = d.it, a = L.indexOf(it.ans), mine = d.pick ? `내 답 (${d.pick})` : "고르지 않음";
     const expl = it.expl;
     const opts = `<ul class="abc-list">${it.opts.map((o, k) => `<li class="${k === a ? "good" : L[k] === d.pick ? "mk-bad" : ""}"><span class="en"><b>(${L[k]})</b> ${esc(o)}</span>
@@ -587,7 +622,7 @@
     if (it.part === 5) q = `<p class="q-line"><span class="en">${esc(it.q).replace("_______", `<span class="q-gap fill">${esc(it.opts[a] || "")}</span>`)}</span>${it.trans ? `<span class="ko">${esc(it.trans)}</span>` : ""}</p>`;
     else if (it.part === 6) q = `<p class="mini muted">${esc(it.set.kind || "지문")}의 빈칸(책 ${it.no}번)</p>`;
     else if (it.part !== 1) q = `<p class="q-line"><span class="en">${esc(it.q || "")}</span>${it.qKo ? `<span class="ko">${esc(it.qKo)}</span>` : ""}</p>`;
-    return `<details class="mk-ex"><summary><b>${d.qn}번</b> <span class="muted">${mine} → 정답 (${it.ans})</span> <small>${esc(TOEIC.tags.label(it) || "")}</small></summary>
+    return `<details class="mk-ex"><summary>${mark ? `<b class="${d.ok ? "ok-t" : "fix-t"}">${d.ok ? "✓" : "✗"}</b> ` : ""}<b>${d.qn}번</b> <span class="muted">${mine} → 정답 (${it.ans})</span> <small>${esc(TOEIC.tags.label(it) || "")}</small></summary>
       ${q}${it.part === 5 ? "" : opts}
       ${typeof expl === "string" && expl ? `<p class="q-why">${esc(expl)}</p>` : ""}${it.head ? `<p class="q-why">${esc(it.head)}</p>` : ""}
       ${it.vocab ? `<div class="q-vocab"><b>어휘</b>${TOEIC.words.vocabHtml(it.vocab)}</div>` : ""}

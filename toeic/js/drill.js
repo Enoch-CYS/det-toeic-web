@@ -341,6 +341,7 @@
   function run(root, opts) {
     const { pid, list, title } = opts;
     const done = [];
+    const ex = TOEIC.elim.create(root); // 보기 지우기(Part 3~7, 이 판 안에서만 기억)
     let idx = -1, phase = "ask", startAt = 0, ended = false, audio = null, audioUrl = null, played = false, heardAt = 0;
     let look = null, p1Url = null; // Part 1: 사진 먼저 보기 타이머 · 사진 주소
     const stopLook = () => { if (look) { clearInterval(look); look = null; } };
@@ -350,7 +351,7 @@
       if (audio) { audio.pause(); audio.onended = null; audio = null; }
       if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
     }
-    function close() { ended = true; stopAudio(); stopLook(); if (p1Url) { URL.revokeObjectURL(p1Url); p1Url = null; } if (g) clearInterval(g.timer); p7Reset(null); document.removeEventListener("keydown", onKey); }
+    function close() { ended = true; stopAudio(); stopLook(); if (p1Url) { URL.revokeObjectURL(p1Url); p1Url = null; } if (g) clearInterval(g.timer); p7Reset(null); ex.off(); document.removeEventListener("keydown", onKey); }
 
     function head() {
       const dots = list.map((x, i) => `<i class="${i === idx ? "now" : done[i] ? (done[i].ok ? "ok" : "fix") : ""}"></i>`).join("");
@@ -492,13 +493,13 @@
         const k = it.set.nos.indexOf(it.no) + 1;
         return `${tagLine}
           <p class="q-ask p7-ask"><b>${it.no}.</b> <span class="en">${esc(it.q)}</span> <span class="muted mini">문항 ${k}/${it.set.nos.length}</span></p>
-          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => optBtn(esc(o), i)).join("")}</div>`;
+          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => ex.wrap(it, i, optBtn(esc(o), i))).join("")}</div>`;
       }
       if (it.part === 6) {
         const k = it.set.nos.indexOf(it.no) + 1;
         return `${tagLine}
           <p class="p6-ask">지문의 <b>${it.no}번</b> 빈칸에 알맞은 것을 고르세요. <span class="muted mini">빈칸 ${k}/${it.set.nos.length}</span></p>
-          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => optBtn(esc(o), i)).join("")}</div>`;
+          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => ex.wrap(it, i, optBtn(esc(o), i))).join("")}</div>`;
       }
       if (it.part === 5) {
         return `${tagLine}
@@ -583,7 +584,7 @@
             else if (L[i] === d.pick || (d.retryPick && L[i] === d.retryPick)) cls = "is-fix";
           }
           const dis = st === "shown" || (st === "retry" && (d.ok || d.retryOk !== undefined || L[i] === d.pick));
-          return `<button class="btn q-opt ${cls}" data-q="p34opt" data-g="${k}" data-i="${i}" ${dis ? "disabled" : ""}><span class="k">${L[i]}</span><span class="t">${esc(o)}</span></button>`;
+          return ex.wrap(it, i, `<button class="btn q-opt ${cls}" data-q="p34opt" data-g="${k}" data-i="${i}" ${dis ? "disabled" : ""}><span class="k">${L[i]}</span><span class="t">${esc(o)}</span></button>`);
         }).join("");
         let after = "";
         if (st === "retry" && !d.ok && d.retryOk === undefined) {
@@ -655,6 +656,7 @@
     function setPick(k, i) {
       if (!g) return;
       const it = g.items[k];
+      ex.unstrike(it, i);
       if (g.phase === "pre" || g.phase === "listen") {
         g.picks[k] = L[i];
         g.pickAt[k] = performance.now();
@@ -788,6 +790,7 @@
       const it = cur();
       const btns = root.querySelectorAll('[data-q="opt"]');
       if (!btns[i] || btns[i].disabled) return;
+      ex.unstrike(it, i);
       const ok = L[i] === it.ans;
       if (phase === "ask") {
         const from = it.part === 2 || it.part === 1 ? (heardAt || performance.now()) : startAt;
@@ -1006,8 +1009,8 @@
       else if (a === "next") show();
       else if (a === "fixNow") fixNow();
       else if (a === "quit") finish(true);
-      else if (a === "home") { root.removeEventListener("click", onClick); opts.onHome(); }
-      else if (a === "again") { root.removeEventListener("click", onClick); opts.onAgain(); }
+      else if (a === "home") { root.removeEventListener("click", onClick); ex.off(); opts.onHome(); }
+      else if (a === "again") { root.removeEventListener("click", onClick); ex.off(); opts.onAgain(); }
     });
 
     if (!list.length) { close(); ET.ui.toast("풀 문제가 없어요."); return opts.onHome(); }

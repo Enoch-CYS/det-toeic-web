@@ -12,8 +12,9 @@
   <link rel="icon" href="ascend/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="ascend/icons/apple-touch-icon.png">
   <!-- Ascend 베이스캠프(2026-12-07, 옛 이름 「입구」): DET·TOEIC 카드 두 장 + 마지막 시험 열기. 기기마다 「바로 열기」를 켜면 이 화면을 건너뜀 -->
-  <script src="ascend/ascend.js?v=202612111607"></script>
-  <link rel="stylesheet" href="ascend/ascend.css?v=202612111607">
+  <script src="core/store.js?v=202612161551"></script>
+  <script src="ascend/ascend.js?v=202612161551"></script>
+  <link rel="stylesheet" href="ascend/ascend.css?v=202612161551">
 </head>
 <body>
   <main class="entry" id="entry">
@@ -42,6 +43,15 @@
 
     <section class="last" id="last" hidden>
       <a class="btn primary big" id="lastBtn" href="#">마지막 시험 열기</a>
+    </section>
+
+    <section class="setting">
+      <h2 class="set-h">글자 크기 <small class="muted">이 기기의 DET·TOEIC 모든 화면에 함께 적용돼요</small></h2>
+      <div class="fs-pick" role="radiogroup" aria-label="글자 크기">
+        <button type="button" role="radio" data-fs="m" class="fs-m" aria-label="보통 17">가 <span>보통</span></button>
+        <button type="button" role="radio" data-fs="l" class="fs-l" aria-label="크게 19">가 <span>크게</span></button>
+        <button type="button" role="radio" data-fs="xl" class="fs-xl" aria-label="아주 크게 21">가 <span>아주 크게</span></button>
+      </div>
     </section>
 
     <section class="setting">

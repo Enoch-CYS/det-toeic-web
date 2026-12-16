@@ -33,7 +33,7 @@
 html.dev-phone .q-opts { grid-template-columns: 1fr; gap: .6rem; }
 html.dev-phone .q-opt { min-height: 56px; }
 .q-yn .q-opt { justify-content: center; font-family: var(--font); font-weight: 700; font-size: 1.2rem; min-height: 72px; }
-.q-opt .k { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: .8rem; color: var(--muted); margin-right: .5rem; }
+.q-opt .k { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: .9rem; color: var(--muted); margin-right: .5rem; }
 .q-opts.long .q-opt { font-size: 1.02rem; line-height: 1.4; }
 .q-opt.is-ok { border-color: var(--ok); color: var(--ok); }
 .q-opt.is-fix { border-color: var(--fix); color: var(--fix); }
@@ -58,12 +58,12 @@ html.dev-phone .q-opt { min-height: 56px; }
 .q-line .en { font-family: var(--font-en); font-size: 1.05rem; }
 .q-line .ko, .q-why { display: block; color: var(--muted); font-size: .98rem; margin-top: .15rem; }
 .q-line .ib, .q-word-line .ib { margin-right: .35rem; }
-.q-tag { display: inline-block; font-size: .85rem; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-right: .4rem; vertical-align: middle; }
+.q-tag { display: inline-block; font-size: .9rem; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-right: .4rem; vertical-align: middle; }
 .q-review li.q-ex { padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .q-fb .ex b.good { color: var(--ok); }
 .q-next { width: 100%; justify-content: center; }
 .q-big { font-family: var(--font-en); font-size: 3.4rem; font-weight: 700; line-height: 1.1; margin: .4rem 0 .8rem; }
-.q-big small { font-size: .45em; }
+.q-big small { font-size: max(.9rem, .45em); }
 .praise.left { text-align: left; margin-bottom: .6rem; }
 .q-review li { display: block; }
 
@@ -72,7 +72,7 @@ html.dev-phone .q-opt { min-height: 56px; }
 
 /* ── 핸드폰(좁은 화면) ── */
 html.dev-phone { -webkit-text-size-adjust: 100%; }
-html.dev-phone body { font-size: 16px; overflow-x: hidden; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+html.dev-phone body { font-size: .94rem; overflow-x: hidden; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 html.dev-phone .wrap { padding: .8rem 16px 2rem; }
 html.dev-phone .panel { padding: 1rem 1rem; margin-bottom: .9rem; }
 html.dev-phone .panel.narrow { margin-top: 3vh; }
@@ -105,7 +105,7 @@ html.dev-phone .topbar nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
   padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line-strong);
 }
-html.dev-phone .topbar nav .tab, html.dev-phone .topbar nav .who { min-height: 52px; padding: .2rem .1rem; font-size: .8rem; line-height: 1.2; border-radius: 8px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.dev-phone .topbar nav .tab, html.dev-phone .topbar nav .who { min-height: 52px; padding: .2rem .1rem; font-size: .9rem; line-height: 1.2; border-radius: 8px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.dev-phone body:not(:has(.topbar)) { padding-bottom: 0; }
 
 /* 훈련 화면(핸드폰) */
@@ -138,3 +138,7 @@ html.dev-fold .q-card .q-opts, html.dev-fold .q-card .q-yn { grid-column: 2; gri
 html.dev-fold .q-card[data-kind="rs"] .q-yn { grid-row: 3; }
 html.dev-fold .q-card .q-opts { grid-template-columns: 1fr; }
 html.dev-fold .q-opt { min-height: 58px; }
+
+/* 글자 크기 크게·아주 크게(2026-12-16): 핸드폰 아래 탭 막대는 두 줄까지 허용(잘림 대신 줄 바꿈) */
+html.dev-phone[data-fs] .topbar nav .tab, html.dev-phone[data-fs] .topbar nav .who { white-space: normal; word-break: keep-all; line-height: 1.15; padding: .15rem 0; }
+html.dev-phone[data-fs] .topbar nav .who { overflow-wrap: anywhere; max-height: 52px; overflow: hidden; }

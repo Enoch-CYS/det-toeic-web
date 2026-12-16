@@ -6,24 +6,24 @@
 .topbar .tabs { grid-column: 1 / -1; display: flex; gap: .3rem; }
 .top-right { display: inline-flex; gap: .4rem; align-items: center; }
 .tab .ti { margin-right: .35rem; }
-.soon-tag { display: inline-block; font-size: .78rem; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-left: .2rem; }
+.soon-tag { display: inline-block; font-size: .9rem; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-left: .2rem; }
 .mini { font-size: .9rem; }
 .center-text { text-align: center; }
 code { font-family: var(--font-en); font-size: .9em; color: var(--text); }
 
 /* 홈 */
 .score-card .big-score { font-family: var(--font-en); font-size: 3.2rem; font-weight: 700; line-height: 1.1; margin: .3rem 0 .4rem; color: var(--accent); }
-.score-card .big-score small { font-size: .4em; color: var(--muted); }
+.score-card .big-score small { font-size: max(.9rem, .4em); color: var(--muted); }
 .pbars { display: grid; gap: .8rem; margin: 1rem 0 .4rem; }
 .pbar-top { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
-.pbar-val { margin-left: auto; font-size: .88rem; }
+.pbar-val { margin-left: auto; font-size: .9rem; }
 .bar { height: 10px; border: 1px solid var(--line-strong); border-radius: 6px; margin-top: .3rem; overflow: hidden; }
 .bar i { display: block; height: 100%; border-right: 2px solid var(--accent); }
 /* 예상 점수·진단(2026-12-09): 목표선 = 세로 점선, 약한 파트 = 주황 테두리 */
 .bar { position: relative; }
 .bar u { position: absolute; top: -1px; bottom: -1px; width: 0; border-left: 2px dotted var(--text); opacity: .7; }
 .pbar.weak b { color: var(--fix); }
-.not-official { display: inline-block; font-size: .75rem; letter-spacing: 0; text-transform: none; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-left: .3rem; vertical-align: middle; }
+.not-official { display: inline-block; font-size: .9rem; letter-spacing: 0; text-transform: none; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-left: .3rem; vertical-align: middle; }
 .score-range { margin: 0 0 .5rem; }
 .score-range b { font-family: var(--font-en); }
 .lr-row { grid-template-columns: 1fr 1fr; margin: .6rem 0; }
@@ -33,7 +33,7 @@ code { font-family: var(--font-en); font-size: .9em; color: var(--text); }
 .weak-box b { font-family: var(--font-en); font-size: 1.15rem; }
 .weak-box p { margin: .2rem 0 0; }
 .weak-box .btn { min-width: 120px; justify-content: center; }
-.today-go small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+.today-go small { display: block; font-size: .9rem; font-weight: 400; color: var(--muted); }
 .score-card .today-go { margin-top: .4rem; }
 .again-diag { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .6rem 0 0; color: var(--muted); }
 .how { margin-top: .6rem; }
@@ -52,7 +52,7 @@ code { font-family: var(--font-en); font-size: .9em; color: var(--text); }
 .today-card { border-color: var(--accent); }
 .today-go { width: 100%; min-height: 64px; font-size: 1.25rem; }
 .big-num { font-family: var(--font-en); font-size: 2.4rem; font-weight: 700; margin: .2rem 0; }
-.big-num small { font-size: .45em; color: var(--muted); }
+.big-num small { font-size: max(.9rem, .45em); color: var(--muted); }
 
 /* 학습 */
 .part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
@@ -70,7 +70,7 @@ code { font-family: var(--font-en); font-size: .9em; color: var(--text); }
 .goal-grid .btn { justify-content: center; font-family: var(--font-en); }
 
 /* ── 핸드폰: 아래 탭 막대(홈·학습·복습·기록) ── */
-html.dev-phone body { font-size: 16px; overflow-x: hidden; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+html.dev-phone body { font-size: .94rem; overflow-x: hidden; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
 html.dev-phone body:not(:has(.tabs)) { padding-bottom: 0; }
 html.dev-phone .wrap { padding: .8rem 16px 2rem; }
 html.dev-phone .panel { padding: 1rem; margin-bottom: .9rem; }
@@ -78,14 +78,14 @@ html.dev-phone .panel.narrow { margin-top: 3vh; }
 html.dev-phone h1 { font-size: 1.35rem; }
 html.dev-phone .topbar { padding: .3rem 12px; gap: .3rem; }
 html.dev-phone .brand { font-size: .98rem; padding-right: .2rem; }
-html.dev-phone .home-link { padding: .3rem .45rem; font-size: .8rem; }
+html.dev-phone .home-link { padding: .3rem .45rem; font-size: .9rem; }
 html.dev-phone .pc-only { display: none; }
 html.dev-phone .who { padding: .3rem .5rem; font-size: .9rem; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.dev-phone .topbar .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
   padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line-strong);
 }
-html.dev-phone .topbar .tabs .tab { display: grid; justify-items: center; min-height: 56px; padding: .2rem; font-size: .8rem; line-height: 1.2; }
+html.dev-phone .topbar .tabs .tab { display: grid; justify-items: center; min-height: 56px; padding: .2rem; font-size: .9rem; line-height: 1.2; }
 html.dev-phone .topbar .tabs .ti { margin: 0; font-size: 1.2rem; }
 html.dev-phone .people { grid-template-columns: repeat(2, 1fr); }
 html.dev-phone .part-grid { grid-template-columns: 1fr; }
@@ -124,7 +124,7 @@ html.dev-phone #toast { bottom: calc(76px + env(safe-area-inset-bottom)); max-wi
 .q-opts.abc .q-opt { justify-content: center; min-height: 72px; font-size: 1.4rem; }
 .q-opts.abc .q-opt .k { width: auto; height: auto; border: 0; font-size: 1.4rem; color: inherit; margin: 0; }
 .q-opt { min-height: 60px; justify-content: flex-start; text-align: left; font-size: 1.12rem; border-width: 2px; font-family: var(--font-en); padding: .6rem .9rem; overflow-wrap: break-word; }
-.q-opt .k { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: .8rem; color: var(--muted); margin-right: .5rem; }
+.q-opt .k { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: .9rem; color: var(--muted); margin-right: .5rem; }
 .q-opts.long .q-opt { font-size: 1.02rem; line-height: 1.4; }
 .q-opt.is-ok { border-color: var(--ok); color: var(--ok); }
 .q-opt.is-fix { border-color: var(--fix); color: var(--fix); }
@@ -150,7 +150,7 @@ html.dev-phone #toast { bottom: calc(76px + env(safe-area-inset-bottom)); max-wi
 .q-line small { color: var(--accent); margin-right: .3rem; }
 .q-vocab { font-size: .92rem; color: var(--muted); white-space: pre-line; }  /* 어휘는 낱말마다 줄 바꿈(OCR 자동 교정) */
 .q-vocab b { color: var(--text); margin-right: .3rem; }
-.q-tag { display: inline-block; font-size: .85rem; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-right: .4rem; vertical-align: middle; }
+.q-tag { display: inline-block; font-size: .9rem; color: var(--accent); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 .4rem; margin-right: .4rem; vertical-align: middle; }
 .abc-list { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .5rem; }
 .abc-list li { display: grid; gap: .1rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
 .abc-list li.good { border-color: var(--ok); }
@@ -159,7 +159,7 @@ html.dev-phone #toast { bottom: calc(76px + env(safe-area-inset-bottom)); max-wi
 .abc-list li.good .why { color: var(--ok); }
 .q-next { width: 100%; justify-content: center; margin-top: .4rem; }
 .q-big { font-family: var(--font-en); font-size: 3.4rem; font-weight: 700; line-height: 1.1; margin: .4rem 0 .8rem; }
-.q-big small { font-size: .45em; color: var(--muted); }
+.q-big small { font-size: max(.9rem, .45em); color: var(--muted); }
 .praise.left { text-align: left; margin-bottom: .6rem; }
 .q-review { list-style: none; padding: 0; margin: 0; }
 .q-review li.q-ex { padding: .7rem 0; border-bottom: 1px solid var(--line); font-family: var(--font-en); line-height: 1.55; }
@@ -177,7 +177,7 @@ html.dev-phone .quick .sticky-actions { bottom: 0; }
 /* 홈·학습의 풀이 단추 */
 .go-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
 .go-btn { display: grid; gap: .2rem; justify-items: center; min-height: 92px; padding: .8rem; border: 2px solid var(--accent); border-radius: 14px; font-size: 1.15rem; font-weight: 700; }
-.go-btn small { font-weight: 400; font-size: .85rem; color: var(--muted); }
+.go-btn small { font-weight: 400; font-size: .9rem; color: var(--muted); }
 .go-btn.done { border-color: var(--ok); }
 .go-btn.done small { color: var(--ok); }
 .part-card .row { margin-top: .5rem; gap: .5rem; }
@@ -185,7 +185,7 @@ html.dev-phone .quick .sticky-actions { bottom: 0; }
 .book-pick .btn.ghost { border: 1px solid var(--line-strong); }
 .test-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; margin-top: .4rem; }
 .test-grid .btn { flex-direction: column; justify-content: center; min-height: 56px; padding: .3rem; font-family: var(--font-en); }
-.test-grid .btn small { font-family: var(--font); font-size: .75rem; color: var(--muted); }
+.test-grid .btn small { font-family: var(--font); font-size: .9rem; color: var(--muted); }
 .test-grid .btn.full { border-color: var(--ok); }
 .hist { list-style: none; padding: 0; margin: .4rem 0 0; }
 .hist li { display: flex; justify-content: space-between; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -212,7 +212,7 @@ dialog.modal input:not([type=radio]) { width: 100%; }
 .p6-pass p:last-child { margin-bottom: 0; }
 .p6-kind { font-family: var(--font); color: var(--accent); font-size: .9rem; margin: 0 0 .5rem; }
 .p6-gap { white-space: nowrap; }
-.p6-gap b, .p6-no { font-family: var(--font-en); font-size: .78em; font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong);
+.p6-gap b, .p6-no { font-family: var(--font-en); font-size: max(.9rem, .78em); font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong);
   border-radius: 6px; padding: 0 .3em; margin-right: .15em; }
 .p6-gap u { text-decoration: none; letter-spacing: .04em; color: var(--muted); }
 .p6-gap.now { border: 2px solid var(--accent); border-radius: 8px; padding: .05em .35em; }
@@ -229,7 +229,7 @@ html:not(.dev-phone) .wrap.quick-wrap:has(.quick.p6) { max-width: 1240px; }
   html:not(.dev-phone) .p6-wrap { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
   html:not(.dev-phone) .p6-pass { position: sticky; top: .6rem; max-height: calc(100vh - 6.5rem); font-size: 1.12rem; }
 }
-html.dev-phone .p6-pass { font-size: 1rem; line-height: 1.7; padding: .7rem .85rem; max-height: 42vh; }
+html.dev-phone .p6-pass { font-size: 1rem; line-height: 1.75; padding: .7rem .85rem; max-height: 42vh; }
 
 /* ── Part 7 지문(2026-12-09 카드 결정): Part 6 틀(PC 좌우·핸드폰 위아래)을 그대로 쓰고,
    지문 번호 단추 ①②③ · 「책 그림」 단추 · 근거 문장 = 노란 테두리(색 채움 없음) ── */
@@ -238,7 +238,7 @@ html.dev-phone .p6-pass { font-size: 1rem; line-height: 1.7; padding: .7rem .85r
 .p7-tools .btn { min-height: 44px; }
 .p7-doc + .p7-doc { border-top: 1px dashed var(--line-strong); margin-top: 1rem; padding-top: .9rem; }
 .p7-doc h4, .p6-trans h4 { font-family: var(--font); color: var(--accent); font-size: .92rem; margin: 0 0 .4rem; }
-.p7-slot { font-size: .85em; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 .25em; }
+.p7-slot { font-size: max(.9rem, .85em); color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 .25em; }
 mark.p7-ev, .p7-ev-key { background: none; color: inherit; border: 2px solid #f2d04b; border-radius: 6px; padding: 0 .15em;
   -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .p7-imgs { display: grid; gap: .6rem; }
@@ -295,7 +295,7 @@ html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }
 .held-pics img { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; }
 .held-form { display: grid; gap: .55rem; }
 .held-form label { display: grid; gap: .2rem; }
-.held-form label span { font-size: .85rem; color: var(--muted); }
+.held-form label span { font-size: .9rem; color: var(--muted); }
 .held-form textarea { width: 100%; font-family: var(--font-en); font-size: .95rem; line-height: 1.45; padding: .45rem .55rem; resize: vertical;
   background: transparent; color: inherit; border: 1px solid var(--line-strong); border-radius: 8px; }
 .held-btns { margin-top: .8rem; flex-wrap: wrap; gap: .5rem; }
@@ -305,10 +305,10 @@ html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }
 /* 확인 기다리는 문항 — 자동 오타 고침(2026-12-10) */
 .held-auto-msg { color: var(--accent, #3cc); }
 .held-form textarea.auto-fixed { border-color: #e9a23b; }
-.held-auto { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; font-size: .85rem; margin: -4px 0 10px; line-height: 1.5; }
+.held-auto { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; font-size: .9rem; margin: -4px 0 10px; line-height: 1.5; }
 .held-auto s { opacity: .65; }
 .held-auto b { color: #e9a23b; font-weight: 600; }
-.held-auto .mini-btn { min-height: 44px; padding: 2px 10px; font-size: .8rem; flex: none; }
+.held-auto .mini-btn { min-height: 44px; padding: 2px 10px; font-size: .9rem; flex: none; }
 
 /* 토익 단어장(2026-12-10, js/words.js) — 금색 테두리 강조, 색 채운 상자 없음 */
 .words-card { border-color: var(--accent); }
@@ -354,7 +354,7 @@ html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }
 .d-gap::placeholder { color: var(--muted); letter-spacing: .08em; }
 .d-gap-ans { padding: 0 .15em; border-bottom: 2px solid var(--ok); color: var(--ok); }
 .d-gap-ans.fix { border-bottom-color: var(--fix); color: var(--fix); }
-.d-gap-ans sub { color: var(--muted); font-size: .62em; margin-left: .15em; }
+.d-gap-ans sub { color: var(--muted); font-size: max(.9rem, .62em); margin-left: .15em; }
 .d-skel { font-family: var(--font-en); font-size: 1.15rem; line-height: 1.9; color: var(--muted); margin: .2rem 0 .7rem; overflow-wrap: anywhere; }
 .d-mask { color: var(--fix); font-weight: 600; letter-spacing: .06em; }
 .d-input { min-height: 110px; }
@@ -371,3 +371,23 @@ html.dev-phone .q-opts.abc.four .q-opt { min-height: 60px; }
 .d-trim .btn { min-height: 44px; }
 .d-side { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .d-padnote { flex-basis: 100%; }
+
+/* 보기 지우기(2026-12-16, Part 3~7, js/elim.js) — 보기 오른쪽 끝 ⊘(44px). 지운 보기 = 줄 긋고 흐리게(채점 뒤 정답·고른 답은 그대로 보임) */
+.opt-row { display: flex; gap: .4rem; align-items: stretch; min-width: 0; }
+.opt-row > .q-opt { flex: 1; min-width: 0; }
+.opt-x { flex: none; width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 10px;
+  background: transparent; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.opt-x:hover, .opt-x:focus-visible { border-color: var(--line-strong); color: var(--text); }
+.opt-row.struck .opt-x { border-color: var(--line-strong); color: var(--text); }
+.opt-row.struck > .q-opt:not(.is-ok):not(.is-fix):not(.is-pick) { opacity: .4; }
+.opt-row.struck > .q-opt:not(.is-ok):not(.is-fix):not(.is-pick) .t { text-decoration: line-through; text-decoration-thickness: 2px; }
+.opt-row:has(> .q-opt[disabled]) > .opt-x { visibility: hidden; }
+
+/* 글자 크기 크게·아주 크게(2026-12-16) + 핸드폰: 윗줄·아래 탭·큰 단추가 화면 밖으로 나가지 않게 */
+html.dev-phone .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+html.dev-phone .brand-row { min-width: 0; }
+html.dev-phone .topbar .tabs .tab { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .2rem .1rem; }
+html.dev-phone[data-fs] .brand small { display: none; }
+html.dev-phone[data-fs] .who { max-width: 5.2em; }
+html.dev-phone[data-fs="xl"] .go-grid { grid-template-columns: 1fr; }
+html.dev-phone[data-fs="xl"] .go-btn { min-height: 72px; }

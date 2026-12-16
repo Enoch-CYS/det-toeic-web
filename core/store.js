@@ -239,4 +239,27 @@
 
   ET.createStore = createStore;
   ET.hash = hash; // 학급코드 확인에도 같은 해시를 씁니다
+
+  // ── 글자 크기(2026-12-16, 시력 보호): 기기마다 하나 — 베이스캠프에서 고르고 DET·TOEIC에 함께 적용 ──
+  //  저장 칸 ascend.fontSize = "m"(보통 17px) | "l"(크게 19px) | "xl"(아주 크게 21px). 백업·온라인 동기화에는 넣지 않음(기기 설정)
+  //  <html data-fs="l|xl"> → 각 CSS의 html { font-size } 가 바뀌고, rem으로 된 글자·여백이 함께 커짐
+  const SIZES = { m: { px: 17, name: "보통" }, l: { px: 19, name: "크게" }, xl: { px: 21, name: "아주 크게" } };
+  ET.view = {
+    SIZES,
+    fontSize() {
+      let v = null;
+      try { v = JSON.parse(localStorage.getItem("ascend.fontSize")); } catch (e) { /* 없음·깨짐 → 보통 */ }
+      return SIZES[v] ? v : "m";
+    },
+    setFontSize(k) {
+      if (!SIZES[k]) return;
+      try { localStorage.setItem("ascend.fontSize", JSON.stringify(k)); } catch (e) { /* 저장 막힘: 이번 화면에만 */ }
+      this.apply();
+    },
+    apply() {
+      const k = this.fontSize(), h = document.documentElement;
+      if (k === "m") delete h.dataset.fs; else h.dataset.fs = k;
+    }
+  };
+  ET.view.apply(); // 스크립트를 읽자마자(화면을 그리기 전에) 적용
 })();

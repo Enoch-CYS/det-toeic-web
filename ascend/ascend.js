@@ -24,6 +24,11 @@
       b.textContent = `마지막 시험 열기 · ${APPS[last].name}`;
       document.getElementById("last").hidden = false;
     }
+    // 글자 크기 3단계(2026-12-16) — core/store.js의 ET.view(기기 저장 ascend.fontSize)
+    const fsBtns = document.querySelectorAll(".fs-pick [data-fs]");
+    const fsShow = () => fsBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.fs === ET.view.fontSize())));
+    fsBtns.forEach((b) => b.addEventListener("click", () => { ET.view.setFontSize(b.dataset.fs); fsShow(); }));
+    fsShow();
     const box = document.getElementById("autoOpen");
     box.checked = get("auto") === "1";
     box.addEventListener("change", () => set("auto", box.checked ? "1" : null));
