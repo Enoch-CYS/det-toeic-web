@@ -504,7 +504,7 @@
       if (it.part === 5) {
         return `${tagLine}
           <p class="q-sent">${sentence(it.q)}</p>
-          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => optBtn(esc(o), i)).join("")}</div>`;
+          <div class="q-opts ${it.opts.some((o) => o.length > 18) ? "long" : ""}">${it.opts.map((o, i) => ex.wrap(it, i, optBtn(esc(o), i))).join("")}</div>`;
       }
       if (it.part === 1) {
         return `${tagLine}

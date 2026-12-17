@@ -1,12 +1,12 @@
 // 보기 지우기(2026-12-16 카드 결정) — Part 3~7 문제 화면, 보기 오른쪽 끝의 작은 ⊘ 단추(44px)
 //  · 누르면 그 보기에 줄을 긋고 흐리게, 다시 누르면 되살림. 지운 보기를 골라도 되고, 고르면 저절로 되살아남(실전 시험 도구와 같게)
 //  · 기억은 그 판(drill.run 한 번, 모의고사 한 회) 안에서만 — 기록·복습에는 남기지 않음
-//  · Part 1·2는 넣지 않음(보기 글이 화면에 없음), Part 5도 넣지 않음(카드 결정: Part 3~7)
+//  · Part 1·2는 넣지 않음(보기 글이 화면에 없음), Part 3~7 모두(12-17 Part 5 추가)
 //  쓰는 법: const ex = TOEIC.elim.create(root, saved?) → 보기 단추 html을 ex.wrap(it, i, html)로 감싸 그림 → 판이 끝나면 ex.off()
 (function () {
   const TOEIC = (window.TOEIC = window.TOEIC || {});
   const L = "ABCD";
-  const PARTS = new Set([3, 4, 6, 7]);
+  const PARTS = new Set([3, 4, 5, 6, 7]);
   const key = (id, i) => `${id}:${i}`;
 
   // saved: 이어 풀기 저장(모의고사 mockrun)처럼 바깥에서 쥐고 있는 배열 — 있으면 그 배열을 그대로 고쳐 씀
