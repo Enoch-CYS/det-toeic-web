@@ -18,6 +18,7 @@
     speaking: { kind: "list", cap: 200 },
     sets: { kind: "list", cap: 200 },
     mocks: { kind: "list", cap: 30 },
+    official: { kind: "list", cap: 100 }, // 공식 연습 시험 점수(2026-12-17, js/official.js)
     quick: { kind: "list", cap: 200, id: (x) => x.at || JSON.stringify(x) },
     wordbook: { kind: "obj", parts: { items: { kind: "map", counters: CNT, newer: "last" }, days: { kind: "sum" } } },
     examwords: { kind: "obj", parts: { items: { kind: "map", counters: CNT, newer: "last" }, days: { kind: "sum" }, recent: { kind: "list", cap: 30 } } }

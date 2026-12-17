@@ -614,6 +614,7 @@
     view(`${topbar("stats")}
       <main class="wrap">
         ${DET.score.panelHtml(pid)}
+        ${DET.official.html(pid)}
         ${DET.mock.statsHtml(pid)}
         <div class="score-row top">
           <div class="score"><b>${st}<small>일</small></b><span>연속 훈련</span></div>
@@ -624,6 +625,7 @@
         ${writingStats()}
         ${speakingStats()}
       </main>`, nav);
+    DET.official.bind(app, pid, stats);
     const sel = app.querySelector('[data-role="target"]');
     if (sel) sel.addEventListener("change", () => {
       S.updateProfile(pid, { target: +sel.value });

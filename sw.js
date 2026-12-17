@@ -4,7 +4,7 @@
 const V = new URL(self.location.href).searchParams.get("v") || "dev";
 const PREFIX = "ascend-entry-";
 const CACHE = PREFIX + V;
-const SHELL = ["index.html", "manifest.webmanifest", "core/store.js?v=" + V, "ascend/ascend.js?v=" + V, "ascend/ascend.css?v=" + V,
+const SHELL = ["index.html", "manifest.webmanifest", "core/store.js?v=" + V, "core/origin-badge.js?v=" + V, "ascend/ascend.js?v=" + V, "ascend/ascend.css?v=" + V,
   "ascend/icons/icon.svg", "ascend/icons/icon-192.png", "ascend/icons/favicon-32.png", "ascend/icons/apple-touch-icon.png"];
 const BASE = new URL("./", self.location.href).href;
 const OWN = new Set(SHELL.map((p) => new URL(p, BASE).href).concat([BASE]));

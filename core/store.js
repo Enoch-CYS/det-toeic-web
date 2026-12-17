@@ -33,7 +33,7 @@
       return true;
     };
     const remove = (k) => { try { localStorage.removeItem(prefix + k); } catch (e) { /* 무시 */ } };
-    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag", "mockrun", "words", "dict"];
+    const PER_PROFILE = ["items", "days", "sessions", "writing", "speaking", "wordbook", "sets", "examwords", "mocks", "quick", "fixes", "diag", "mockrun", "words", "dict", "official"];
 
     return {
       onWrite(fn) { hooks.push(fn); },
@@ -155,6 +155,11 @@
       // ── 기출 단어(2026-12-01): { items: { "w:tenant": {seen, right, wrong, last, stage, due, mastered} }, days: { 날짜: {n, ok} }, recent: [{date, n, ok}] } ──
       examWordsOf(pid) { const w = read(`examwords.${pid}`, null) || {}; return { items: w.items || {}, days: w.days || {}, recent: w.recent || [] }; },
       saveExamWords(pid, ew) { return write(`examwords.${pid}`, ew); },
+
+      // ── 공식 연습 시험 점수(2026-12-17, DET): [{ id, date, at, lo, hi, memo, app(그날 앱 추정 점수), del? }] (최근 100개)
+      //    지우기는 del: true로 표시만 합니다 — 온라인 기록을 합칠 때 다른 기기의 같은 칸이 되살아나지 않게.
+      officialOf(pid) { return read(`official.${pid}`, []); },
+      saveOfficial(pid, list) { return write(`official.${pid}`, list.slice(-100)); },
 
       // ── 실전 모의고사(2026-12-02): 회차마다 { id, date, at, mode, secs, est, flags, results(문항은 id로), … } (최근 30회) ──
       mocksOf(pid) { return read(`mocks.${pid}`, []); },

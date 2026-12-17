@@ -28,6 +28,17 @@
   // 첫·끝 문장은 그대로(공식 2026 규칙), 고유명사·숫자·한 글자 단어(a, I)는 건너뜀 → 빈칸끼리 붙지 않음.
   const MAX_GAPS = 20;
   let cache = null;
+
+  // 「새 문항」 표시(2026-12-17, 문제 늘리기 1판): data/read-complete-2.js의 fresh 제목 중, 관리자가 「검수 끝」을 누르지 않은 것.
+  // 검수 끝 목록은 기기 설정(settings.rcChecked)에 둡니다 — 사용자·기록과 상관없는 문제은행 검수 표시라서.
+  const checkedList = () => DET.store.settings().rcChecked || [];
+  const isFresh = (it) => (DET.packs.readComplete.fresh || []).includes(it.title) && !checkedList().includes(it.title);
+  const freshTag = (it) => (isFresh(it) ? `<span class="tag fresh" title="Claude가 새로 지은 지문이에요. 검수가 끝나면 표시가 사라져요.">새 문항</span>` : "");
+  const isAdmin = () => { const p = DET.store.profile(DET.store.lastProfile()); return !!p && p.role === "admin"; };
+  function markChecked(title) {
+    const list = checkedList();
+    if (!list.includes(title)) DET.store.saveSettings({ rcChecked: list.concat([title]) });
+  }
   function items() {
     if (cache) return cache;
     cache = DET.packs.readComplete.items.map(([title, lv, ko, sents]) => {
@@ -138,7 +149,7 @@
       root.innerHTML = `
         <section class="drill rc">
           <header class="drill-head">
-            <span class="eyebrow">${esc(T().name)}${item.review ? " · 복습" : ""}</span>
+            <span class="eyebrow">${esc(T().name)}${item.review ? " · 복습" : ""} ${freshTag(item)}</span>
             <span class="count">${idx + 1} / ${list.length}${phase === "input" ? ` · <span data-role="clock">${clock(LIMIT - (performance.now() - startAt))}</span>` : ""}</span>
             <button class="btn ghost small" data-act="quit">그만하기</button>
           </header>
@@ -321,7 +332,7 @@
           ${it.tr[si] ? `<p class="rc-tr">${esc(it.tr[si])}</p>` : ""}</li>`).join("");
       const wrong = it.gaps.filter((g, i) => !a.res[i]);
       return `<li class="${a.ok ? "ok" : "fix"} para">
-        <div class="phead"><b>${esc(it.title)}</b><span class="meta">${a.nOk}/${it.gaps.length}칸${a.retry && a.retry.some(Boolean) ? ` · 다시 써서 ${a.retry.filter(Boolean).length}칸 더` : ""} · ${sec(a.ms)}초${a.timeout ? "(시간 끝)" : ""} · ${DET.config.levels[it.lv]}</span></div>
+        <div class="phead"><b>${esc(it.title)}</b>${freshTag(it)}${isFresh(it) && isAdmin() ? `<button type="button" class="btn ghost small" data-rc-act="checked" data-title="${esc(it.title)}">✔ 검수 끝</button>` : ""}<span class="meta">${a.nOk}/${it.gaps.length}칸${a.retry && a.retry.some(Boolean) ? ` · 다시 써서 ${a.retry.filter(Boolean).length}칸 더` : ""} · ${sec(a.ms)}초${a.timeout ? "(시간 끝)" : ""} · ${DET.config.levels[it.lv]}</span></div>
         <ol class="rc-sents">${rows}</ol>
         <p class="ko">📖 ${esc(it.ko)}</p>
         ${wrong.length ? `<p class="words">${wrong.map((g) => `<span><b>${esc(g.word)}</b> ${esc(g.ko)}${WB && !g.func ? WB.starBtn(WB.entry.rcWord(it, g)) : ""}</span>`).join("")}</p>` : ""}
@@ -361,6 +372,13 @@
       const b = e.target.closest("[data-rc-act]");
       if (!b) return;
       if (b.dataset.rcAct === "read") { if (reading) stop(); else play(0); }
+      else if (b.dataset.rcAct === "checked") {
+        markChecked(b.dataset.title);
+        const tag = b.parentNode.querySelector(".tag.fresh");
+        if (tag) tag.remove();
+        b.outerHTML = `<span class="meta accent">✔ 검수 끝</span>`;
+        ET.ui.toast("검수 끝으로 표시했어요. 이 기기에서는 「새 문항」 표시가 사라져요.");
+      }
       else {
         const hide = !box.classList.contains("hide-tr");
         box.classList.toggle("hide-tr", hide);
@@ -372,9 +390,18 @@
     else stop();
   }
 
+  // 기록 화면(관리자만): 새 지문 검수가 얼마나 남았는지
+  function statsHtml() {
+    if (!isAdmin()) return "";
+    const all = DET.packs.readComplete.fresh || [];
+    if (!all.length) return "";
+    const left = all.filter((t) => !checkedList().includes(t)).length;
+    return `<p class="mini"><span class="tag fresh">새 문항</span> 검수: 새 지문 ${all.length}개 중 <b class="accent">${all.length - left}개</b> 끝 · 남은 ${left}개 <small>(결과 화면의 「✔ 검수 끝」)</small></p>`;
+  }
+
   function noteHtml(it) {
     return `<span class="w">${esc(it.title)}</span><span class="ex"><span class="ko">${esc(it.ko)}</span></span>`;
   }
 
-  DET.readComplete = { items, pick, run, reviewHtml, afterReview, noteHtml, KEY, FUNC, speedLabel: "칸당 걸린 시간(7일)" };
+  DET.readComplete = { items, pick, run, reviewHtml, afterReview, statsHtml, noteHtml, isFresh, KEY, FUNC, speedLabel: "칸당 걸린 시간(7일)" };
 })();

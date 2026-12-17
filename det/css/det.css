@@ -550,3 +550,32 @@ dialog.modal:has(textarea) { width: min(680px, 94vw); }
 html.dev-phone .pc-only { display: none; }
 html.dev-phone .home-link { min-width: 44px; justify-content: center; font-size: 1.05rem; padding: .3rem .45rem; }
 .camp-row { margin-top: 1rem; }
+
+/* 「새 문항」 표시(2026-12-17, RC 새 지문 검수용) */
+.tag.fresh { color: var(--accent); border-color: var(--accent); text-transform: none; letter-spacing: 0; vertical-align: middle; }
+.phead .tag.fresh { margin-left: .5rem; }
+.phead .btn.small { margin-left: .4rem; }
+
+/* 공식 연습 시험 점수(2026-12-17, js/official.js) */
+.official-head { margin-top: 0; }
+.official-head h2 { margin: 0; }
+.official-form { display: grid; grid-template-columns: 11rem 8rem 8rem 1fr auto; gap: .7rem; align-items: end; margin-top: .8rem; }
+.official-form input { min-height: 48px; padding: .5rem .7rem; border: 1px solid var(--line-strong); border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 1rem; width: 100%; }
+.official-form input:focus { outline: none; border-color: var(--accent); }
+.official-form .btn { min-height: 48px; }
+.official-list { list-style: none; padding: 0; margin: 1rem 0 .4rem; display: grid; gap: .5rem; }
+.official-list li { display: grid; grid-template-columns: 5.5rem 6.5rem 5rem 8.5rem 1fr auto; gap: .7rem; align-items: center; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: 10px; }
+.official-list .or { font-size: 1.15rem; font-family: var(--font-en); }
+.official-list .od { color: var(--muted); font-family: var(--font-en); }
+.official-list .up { color: var(--ok); }
+.official-list .down { color: var(--fix); }
+.official-list .om { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .official-form { grid-template-columns: 1fr 1fr; }
+  .official-form .field:first-child, .official-form .memo, .official-form .btn { grid-column: 1 / -1; }
+  .official-list li { grid-template-columns: auto auto 1fr auto; gap: .5rem; }
+  .official-list .od, .official-list .or, .official-list .oc, .official-list .btn { white-space: nowrap; }
+  .official-list .oa, .official-list .om { grid-column: 1 / -1; }
+  .official-list .oa { order: 5; }
+  .official-list .om { order: 6; }
+}
