@@ -3,12 +3,12 @@
 //  · 첫 화면이 그려진 뒤 쉬는 틈에 ORDER 순서로 미리 읽어 두므로, 보통은 단추를 누를 때 이미 읽혀 있습니다.
 //  · 서비스 워커(sw.js)도 이 목록을 읽어 미리 저장합니다(importScripts). 그래서 document가 없을 때는 목록만 내놓습니다.
 //  · 버전(?v=)은 이 파일 주소의 ?v=를 그대로 씁니다 → 배포하기.bat이 index.html의 ?v=만 바꾸면 모두 따라 바뀝니다.
-//  · 순서 주의: *-2.js와 mock-sets.js는 1판 배열에 push하므로 같은 묶음 안에서 1판 뒤에 둡니다.
+//  · 순서 주의: *-2.js·*-3.js와 mock-sets.js는 1판 배열에 push하므로 같은 묶음 안에서 1판 뒤에 둡니다.
 (function (g) {
   const GROUPS = {
     writing: ["data/writing.js"],
     ew: ["data/exam-words.js"],
-    sets: ["data/interactive-reading.js", "data/interactive-reading-2.js", "data/interactive-listening.js", "data/interactive-listening-2.js", "data/mock-sets.js"],
+    sets: ["data/interactive-reading.js", "data/interactive-reading-2.js", "data/interactive-listening.js", "data/interactive-listening-2.js", "data/mock-sets.js", "data/interactive-reading-3.js"], // -3 = 새 18세트(2026-12-22)
     rsNotes: ["data/read-select-notes.js"],
     rc: ["data/read-complete.js", "data/read-complete-trans.js", "data/read-complete-2.js"], // -2 = 새 36문단(2026-12-17), 번역 뒤에
     lt: ["data/listen-type.js"],

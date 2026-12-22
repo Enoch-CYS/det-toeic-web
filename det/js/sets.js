@@ -120,5 +120,36 @@
       ${ko ? `<p class="rc-tr">${esc(ko)}</p>` : ""}</li>`;
   }
 
-  DET.sets = { clock, timer, levelFor, pickSet, norm, matchWords, reviewTools, toolsHtml, hideTr, lineHtml };
+  // 「새 문항」 표시와 관리자 검수(2026-12-22, 문제 늘리기 2판) — 유형마다 목록(list)·기기 설정 이름(setting)만 다르게 씀.
+  //  검수 끝 목록은 기기 설정에 둡니다(사용자·기록과 상관없는 문제은행 표시라서, 1판 rcChecked와 같음).
+  function freshKit({ type, list, setting }) {
+    const done = () => DET.store.settings()[setting] || [];
+    const isFresh = (id) => list().includes(id) && !done().includes(id);
+    const isAdmin = () => { const p = DET.store.profile(DET.store.lastProfile()); return !!p && p.role === "admin"; };
+    const tag = (id) => (isFresh(id) ? `<span class="tag fresh" data-fresh-tag="${esc(id)}" title="Claude가 새로 지은 문제예요. 검수가 끝나면 표시가 사라져요.">새 문항</span>` : "");
+    const button = (id) => (isFresh(id) && isAdmin() ? `<button type="button" class="btn ghost small" data-fresh-ok="${esc(id)}" data-fresh-set="${esc(setting)}">✔ 검수 끝</button>` : "");
+    // 기록 화면(관리자만): 남은 수와 검수 목록. 누르면 app.js freshPage가 정답·해설이 펼쳐진 화면을 엶
+    function statsHtml(items) {
+      const all = list();
+      if (!isAdmin() || !all.length) return "";
+      const left = items.filter((it) => isFresh(it.id));
+      return `<p class="mini"><span class="tag fresh">새 문항</span> 검수: 새 세트 ${all.length}개 중 <b class="accent">${all.length - left.length}개</b> 끝 · 남은 ${left.length}개</p>
+        ${left.length ? `<details class="fresh-box"><summary>검수 목록 열기 <small>(누르면 지문·정답·해설이 바로 펼쳐져요)</small></summary>
+          <div class="fresh-list">${left.map((it) => `<button type="button" class="btn" data-act="fresh" data-type="${type}" data-id="${esc(it.id)}"><span class="en">${esc(it.title)}</span><small>${DET.config.levels[it.lv]} · ${it.mock ? "모의고사" : "훈련"}</small></button>`).join("")}</div></details>` : ""}`;
+    }
+    return { isFresh, isAdmin, tag, button, statsHtml };
+  }
+  // 「✔ 검수 끝」은 결과·모의고사 해설·검수 화면 어디서나 눌리므로 문서에서 한 번만 잡음
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-fresh-ok]");
+    if (!b) return;
+    const id = b.dataset.freshOk, set = b.dataset.freshSet;
+    const list = DET.store.settings()[set] || [];
+    if (!list.includes(id)) DET.store.saveSettings({ [set]: list.concat([id]) });
+    document.querySelectorAll("[data-fresh-tag]").forEach((t) => { if (t.dataset.freshTag === id) t.remove(); });
+    b.outerHTML = `<span class="meta accent">✔ 검수 끝</span>`;
+    ET.ui.toast("검수 끝으로 표시했어요. 이 기기에서는 「새 문항」 표시가 사라져요.");
+  });
+
+  DET.sets = { freshKit, clock, timer, levelFor, pickSet, norm, matchWords, reviewTools, toolsHtml, hideTr, lineHtml };
 })();

@@ -556,6 +556,17 @@ html.dev-phone .home-link { min-width: 44px; justify-content: center; font-size:
 .phead .tag.fresh { margin-left: .5rem; }
 .phead .btn.small { margin-left: .4rem; }
 
+/* 새 문항 검수 목록·검수 화면(2026-12-22, IR) */
+.set-review h2 .tag.fresh, .set-review h3 .tag.fresh { margin-left: .4rem; }
+.set-review h2 .btn.small, .set-review h3 .btn.small { margin-left: .4rem; vertical-align: middle; }
+.fresh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .5rem; margin: .7rem 0; }
+.fresh-list .btn { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem .6rem; text-align: left; white-space: normal; }
+.fresh-list small { color: var(--muted); }
+.fresh-box summary { min-height: 44px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; cursor: pointer; }
+.ck-opts { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.ck-opts li { padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
+.ck-opts li.ok { border-color: var(--ok); }
+
 /* 공식 연습 시험 점수(2026-12-17, js/official.js) */
 .official-head { margin-top: 0; }
 .official-head h2 { margin: 0; }

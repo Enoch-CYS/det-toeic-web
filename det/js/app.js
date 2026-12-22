@@ -624,7 +624,7 @@
         ${allTypes().map(block).join("")}
         ${writingStats()}
         ${speakingStats()}
-      </main>`, nav);
+      </main>`, Object.assign({}, nav, { fresh: (b) => freshPage(b.dataset.type, b.dataset.id) }));
     DET.official.bind(app, pid, stats);
     const sel = app.querySelector('[data-role="target"]');
     if (sel) sel.addEventListener("change", () => {
@@ -632,6 +632,22 @@
       toast(`목표를 ${sel.value}점으로 바꿨어요. 문제 난이도와 목표선이 이에 맞춰져요.`);
       stats();
     });
+  }
+  // 새 문항 검수(2026-12-22, 관리자): 기록 화면의 검수 목록에서 열어 차례로 봄
+  function freshPage(type, id) {
+    const R = runners[type], all = R.items();
+    const it = all.find((x) => x.id === id);
+    const next = () => { // 이 세트 뒤에서부터 돌아가며 아직 검수하지 않은 세트
+      const i = all.indexOf(it);
+      return all.slice(i + 1).concat(all.slice(0, i)).find((x) => R.isFresh(x.id));
+    };
+    view(`${topbar("stats")}
+      <main class="wrap">
+        <div class="row"><button class="btn ghost" data-act="stats">← 기록으로</button></div>
+        <section class="panel">${R.checkHtml(it)}</section>
+        <div class="row end"><button class="btn ghost" data-act="stats">기록으로</button><button class="btn primary" data-act="next">다음 검수할 세트 →</button></div>
+      </main>`, Object.assign({}, nav, { next: () => { const n = next(); if (n) freshPage(type, n.id); else { toast("남은 새 세트가 없어요. 검수를 모두 마쳤어요. 👏"); stats(); } } }));
+    if (R.afterReview) R.afterReview(app);
   }
   function speakingStats() {
     const list = S.speakingOf(pid);

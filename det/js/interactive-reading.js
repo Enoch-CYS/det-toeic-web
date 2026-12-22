@@ -56,6 +56,8 @@
     });
     return cache;
   }
+  // 「새 문항」 표시·검수(2026-12-22): data/interactive-reading-3.js의 fresh
+  const fresh = DET.sets.freshKit({ type: "ir", list: () => DET.packs.interactiveReading.fresh || [], setting: "irChecked" });
   const pick = (pid) => DET.sets.pickSet(pid, "ir", items().filter((x) => !x.mock), KEY); // mock = 모의고사 전용 지문(2026-12-02)
   const unitsOf = (it) => it.gaps.length + 5;
 
@@ -107,7 +109,7 @@
     let qi = 0, phase = "intro", ended = false, clockT = null, retryList = [], ri = 0, shown = false;
     let cur = null; // 지금 문항의 입력: { picks[], choice, sel }
     let this_ms = 0; // 세트에 쓴 시간
-    const fresh = () => ({ picks: it.gaps.map(() => ""), choice: -1, sel: null });
+    const blankInput = () => ({ picks: it.gaps.map(() => ""), choice: -1, sel: null });
 
     root.innerHTML = `
       <section class="panel intro">
@@ -203,7 +205,7 @@
       root.innerHTML = `
         <section class="drill setq ir">
           <header class="drill-head">
-            <span class="eyebrow">${esc(T().name)}${retry ? " · 다시 풀기" : ""}${it.review ? " · 복습" : ""}</span>
+            <span class="eyebrow">${esc(T().name)}${retry ? " · 다시 풀기" : ""}${it.review ? " · 복습" : ""} ${mock ? "" : fresh.tag(it.id)}</span>
             <span class="count">${retry ? `틀린 문항 ${ri + 1} / ${retryList.length}` : `⏱ <b data-role="clock">${DET.sets.clock(clockT ? clockT.left() : LIMIT)}</b> <small>for 6 questions</small> · ${qi + 1} / 6`}</span>
             <button class="btn ghost small" data-act="quit">그만하기</button>
           </header>
@@ -247,7 +249,7 @@
     const blank = (k) => (k === "cts" ? { gaps: it.gaps.map(() => false), nOk: 0, ok: false, picks: it.gaps.map(() => "") } : k === "hl" ? { ok: false, part: 0, sel: null } : { ok: false, pick: "" });
 
     function start() {
-      phase = "q"; qi = 0; cur = fresh();
+      phase = "q"; qi = 0; cur = blankInput();
       clockT = DET.sets.timer(root, LIMIT, timeUp);
       screen();
     }
@@ -257,7 +259,7 @@
         res[qi] = judge(false);
         qi++;
         if (qi >= QS.length) return toRetry(false);
-        cur = fresh(); screen();
+        cur = blankInput(); screen();
       } else if (phase === "retry" && !shown) {
         const r = judge(true);
         res[retryList[ri]].retry = r.ok;
@@ -282,14 +284,14 @@
       retryList = QS.map((x, i) => i).filter((i) => !res[i].ok);
       if (!retryList.length || mock) return finish(false);
       phase = "retry"; ri = 0; shown = false;
-      cur = fresh();
+      cur = blankInput();
       if (QS[retryList[0]].kind === "cts") cur.picks = it.gaps.map((g, i) => (res[0].gaps[i] ? g.word : ""));
       screen();
     }
     function nextRetry() {
       ri++; shown = false;
       if (ri >= retryList.length) return finish(false);
-      cur = fresh();
+      cur = blankInput();
       screen();
     }
     function finish(quit) {
@@ -433,7 +435,7 @@
     };
     return `<div class="set-review ${DET.sets.hideTr() ? "hide-tr" : ""}">
       <h3>${a.ok ? "모든 문항을 맞혔어요 👏" : `다시 볼 문항 ${a.res.filter((r) => !r.ok).length}개 <small>— 이 세트는 내일 다시 나와요</small>`}
-        <small>· ${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"} · ${Math.floor(a.ms / 60000)}분 ${Math.round((a.ms % 60000) / 1000)}초 / ${a.min || it.min}분${a.timeout ? " (시간 끝)" : ""}</small></h3>
+        <small>· ${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"} · ${Math.floor(a.ms / 60000)}분 ${Math.round((a.ms % 60000) / 1000)}초 / ${a.min || it.min}분${a.timeout ? " (시간 끝)" : ""}</small> ${fresh.tag(it.id)}${fresh.button(it.id)}</h3>
       <ul class="review">${qs}</ul>
       <h3>지문 전체 <small>· 제목: ${esc(it.title)}</small></h3>
       ${DET.sets.toolsHtml()}
@@ -443,9 +445,34 @@
   }
   function afterReview(root) { DET.sets.reviewTools(root); }
 
+  // 검수 화면(2026-12-22, 관리자): 풀지 않고 지문·보기 전부·정답·근거·번역을 한 번에
+  function checkHtml(it) {
+    const sentEn = (si) => it.sents[si].en;
+    const quote = (sis) => (sis || []).map((si) => `<blockquote class="evq"><span class="en">${esc(sentEn(si))}</span><small>${esc(it.sents[si].ko)}</small></blockquote>`).join("");
+    const opts = (a, wrong) => `<ul class="ck-opts en"><li class="ok">✓ ${esc(a)}</li>${wrong.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
+    const choice = (kind, no, a, x) => `<li class="para"><div class="phead"><b>${no}. ${Q_NAMES[kind]} <small>${Q_KO[kind]}</small></b></div>${opts(a, x.wrong)}<p class="why">💡 ${esc(x.why)}</p><p class="mini muted">근거 문장</p>${quote(x.ev)}</li>`;
+    const para = (pi) => `<ol class="rc-sents">${it.sents.map((s, si) => (s.para !== pi ? "" : DET.sets.lineHtml({ en: s.en, ko: s.ko, cls: si === it.ctpAt ? "ctp-line" : "",
+      html: s.parts.map((p) => (typeof p === "number" ? `<b class="good">${esc(it.gaps[p].word)}</b>` : esc(p))).join("") }))).join("")}</ol>`;
+    return `<div class="set-review ${DET.sets.hideTr() ? "hide-tr" : ""}">
+      <h2 class="en">${esc(it.title)} ${fresh.tag(it.id)}${fresh.button(it.id)}</h2>
+      <p class="mini muted">${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"} · ${it.min}분 · ${it.mock ? "모의고사 전용" : "훈련용"}</p>
+      ${DET.sets.toolsHtml()}
+      <div class="ir-paras">${para(0)}${para(1)}</div>
+      <ul class="review">
+        <li class="para"><div class="phead"><b>1. ${Q_NAMES.cts} <small>${Q_KO.cts}</small></b></div>
+          <ul class="ir-gaprev">${it.gaps.map((g, i) => `<li><span class="no">${i + 1}</span><b class="good">${esc(g.word)}</b><span class="ko">${esc(g.ko)}</span><span class="muted">${g.opts.slice(1).map(esc).join(" · ")}</span></li>`).join("")}</ul></li>
+        ${choice("ctp", 2, sentEn(it.ctpAt), it.ctp)}
+        ${it.hl.map((h, k) => `<li class="para"><div class="phead"><b>${3 + k}. ${Q_NAMES.hl} <small>${Q_KO.hl}</small></b></div>
+          <p class="en"><b>Q.</b> ${esc(h.q)} <small>${esc(h.qko || "")}</small></p><p class="en">정답: <b class="good">${esc(h.a)}</b></p>${quote([h.si])}</li>`).join("")}
+        ${choice("idea", 5, it.idea.a, it.idea)}
+        ${choice("title", 6, it.titleQ.a, it.titleQ)}
+      </ul></div>`;
+  }
+  const statsHtml = () => fresh.statsHtml(items());
+
   function noteHtml(it) {
     return `<span class="w">${esc(it.title)}</span><span class="ex"><span class="ko">${DET.config.levels[it.lv]} · ${it.genre === "story" ? "이야기" : "정보글"}</span></span>`;
   }
 
-  DET.interactiveReading = { items, pick, run, reviewHtml, afterReview, noteHtml, KEY, Q_NAMES, Q_KO, speedLabel: "문항당 걸린 시간(7일)" };
+  DET.interactiveReading = { items, pick, run, reviewHtml, afterReview, checkHtml, statsHtml, isFresh: fresh.isFresh, noteHtml, KEY, Q_NAMES, Q_KO, speedLabel: "문항당 걸린 시간(7일)" };
 })();
