@@ -37,7 +37,7 @@
     return last;
   }
   function pickFrom(list, idOf, last) {
-    const unseen = list.filter((x) => !last[idOf(x)]).sort((a, b) => (a.lv || 1) - (b.lv || 1));
+    const unseen = DET.sets.byTurns(list, (x) => !!last[idOf(x)]);
     if (unseen.length) return unseen;
     return list.slice().sort((a, b) => last[idOf(a)].localeCompare(last[idOf(b)]));
   }

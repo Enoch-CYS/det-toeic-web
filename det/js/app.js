@@ -635,7 +635,7 @@
   }
   // 새 문항 검수(2026-12-22, 관리자): 기록 화면의 검수 목록에서 열어 차례로 봄
   function freshPage(type, id) {
-    const R = runners[type] || DET.speaking, all = R.items(); // 말하기는 점수 유형이 아니라 runners에 없음
+    const R = runners[type] || { sp: DET.speaking, wr: DET.writing }[type], all = R.items(); // 말하기·쓰기는 점수 유형이 아니라 runners에 없음
     const it = all.find((x) => x.id === id);
     const next = () => { // 이 세트 뒤에서부터 돌아가며 아직 검수하지 않은 세트
       const i = all.indexOf(it);
@@ -672,7 +672,7 @@
   }
   function writingStats() {
     const list = S.writingOf(pid);
-    if (!list.length) return `<section class="panel soon"><h2>쓰기 <small>사진 묘사 · Interactive Writing</small></h2><p class="muted">아직 쓴 글이 없어요.</p></section>`;
+    if (!list.length) return `<section class="panel soon"><h2>쓰기 <small>사진 묘사 · Interactive Writing</small></h2><p class="muted">아직 쓴 글이 없어요.</p>${DET.writing.statsHtml()}</section>`;
     const recent = list.slice(-5);
     const avg = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
     const q1w = avg(recent.map((s) => (s.answers.find((a) => a.kind === "q1") || {}).words).filter((x) => x !== undefined));
@@ -690,6 +690,7 @@
       </div>
       <p class="mini">자기평가 평균(1~5): ${esc(selfAvg)}</p>
       <div class="row"><button class="btn" data-act="writings">내 글 모음 보기</button></div>
+      ${DET.writing.statsHtml()}
     </section>`;
   }
 

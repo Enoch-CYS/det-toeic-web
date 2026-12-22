@@ -20,13 +20,24 @@
   const words = (t) => (t.match(/[A-Za-z0-9]+(?:['-][A-Za-z]+)*/g) || []);
   const wpmOf = (text, ms) => (ms > 3000 && text.length >= 10 ? Math.round(text.trim().length / 5 / (ms / 60000)) : null);
 
-  // ── 문제 고르기: 안 써 본 것 먼저(쉬운 단계부터), 다 쓰면 가장 오래전에 쓴 것 ──
+  // 「새 문항」 표시·검수(2026-12-22, 5판): data/writing-2.js의 fresh. 검수 목록·화면은 app.js freshPage가 씀
+  const fresh = DET.sets.freshKit({ type: "wr", list: () => P().fresh || [], setting: "wrChecked" });
+  const items = () => P().essays.map((x) => Object.assign({ where: "Interactive Writing" }, x));
+  function checkHtml(it) {
+    const part = (q, m, name) => `<li class="para"><p class="mini muted">${name}</p><div class="phead"><b class="en">${esc(q)}</b>${ET.speech.btn(q, "🔊", "질문 읽기", "ib")}</div>
+      <p class="model">${esc(m)} ${ET.speech.btn(m, "🔊", "모범 답안 읽기", "ib")}</p><p class="mini muted">${words(m).length}단어</p></li>`;
+    return `<div class="set-review"><h2>${esc(it.topic)} ${fresh.tag(it.id)}${fresh.button(it.id)}</h2>
+      <p class="mini muted">${DET.config.levels[it.lv]} · ${it.where}</p>
+      <ul class="review">${part(it.q1, it.m1, "준비 30초 → 5분 쓰기")}${part(it.q2, it.m2, "이어지는 질문 · 3분")}</ul></div>`;
+  }
+
+  // ── 문제 고르기: 안 써 본 것 먼저(쉬움·보통·어려움 번갈아), 다 쓰면 가장 오래전에 쓴 것 ──
   function pickEssay(pid) {
     const hist = DET.store.writingOf(pid);
     const last = {};
     hist.forEach((h) => { last[h.essayId] = h.at; });
     const all = P().essays.slice();
-    const unseen = all.filter((e) => !last[e.id]).sort((a, b) => a.lv - b.lv);
+    const unseen = DET.sets.byTurns(all, (e) => !!last[e.id]);
     if (unseen.length) return unseen[0];
     return all.sort((a, b) => (last[a.id] || "").localeCompare(last[b.id] || ""))[0];
   }
@@ -158,7 +169,7 @@
         <ul class="rules">
           ${photos.length ? `<li><b>Write About the Photo</b>: 사진마다 <b>1분</b>. 장소·핵심 → 주변(위치) → 배경·분위기 순서로.</li>` : `<li class="warn-text">사진은 준비 중이라 이번에는 Interactive Writing만 해요.</li>`}
           <li><b>Interactive Writing</b>: 질문을 <b>30초</b> 읽고 계획 → <b>5분</b> 쓰기 → 같은 주제의 다른 질문에 <b>3분</b>. 두 답을 함께 채점해요.</li>
-          <li>오늘의 주제: <b>${esc(essay.topic)}</b> · ${DET.config.levels[essay.lv]}</li>
+          <li>오늘의 주제: <b>${esc(essay.topic)}</b> · ${DET.config.levels[essay.lv]} ${fresh.tag(essay.id)}</li>
           <li>실제 시험처럼 <b>붙여넣기·자동 교정은 꺼져 있어요</b>. 한글 자판이 켜져 있어도 영어로 들어가요.</li>
           <li>시간이 끝나면 쓴 데까지 저장돼요. 마지막 30초는 철자·대문자·마침표 점검에 쓰세요.</li>
         </ul>
@@ -172,7 +183,7 @@
     function screen() {
       const st = step();
       const head = `<header class="drill-head">
-          <span class="eyebrow">${st.kind === "photo" ? `${KIND.photo} · ${st.idx + 1}/${photos.length}` : st.kind === "prep" ? "Interactive Writing · 준비" : KIND[st.kind]}</span>
+          <span class="eyebrow">${st.kind === "photo" ? `${KIND.photo} · ${st.idx + 1}/${photos.length}` : st.kind === "prep" ? "Interactive Writing · 준비" : KIND[st.kind]} ${mock || st.kind === "photo" ? "" : fresh.tag(essay.id)}</span>
           <span class="count" data-role="clock"></span>
           <button class="btn ghost small" data-act="quit">그만하기</button>
         </header><div class="timebar" aria-hidden="true"><i></i></div>`;
@@ -287,7 +298,7 @@
       };
       root.innerHTML = `
         <section class="panel">
-          <p class="eyebrow">오늘의 쓰기 점검 · ${esc(essay.topic)}</p>
+          <p class="eyebrow">오늘의 쓰기 점검 · ${esc(essay.topic)} ${fresh.tag(essay.id)}${fresh.button(essay.id)}</p>
           <h1>쓴 글을 함께 살펴봐요</h1>
           <p class="muted">자동 점검 → 모범 답안과 비교 → 아래에서 공식 기준으로 스스로 평가해 보세요. 더 깊은 첨삭은 [Claude 첨삭 문구 복사] 후 claude.ai 새 대화에 붙여 넣으면 받을 수 있어요.</p>
           ${prev ? `<details><summary>같은 주제로 지난번(${esc(prev.date)})에 쓴 글 보기</summary>${prev.answers.filter((a) => a.kind !== "photo").map((a) => `<p class="mytext">${esc(a.text || "(빈칸)")}</p>`).join("")}</details>` : ""}
@@ -377,5 +388,5 @@
     </article>`;
   }
 
-  DET.writing = { run, check, setHtml, pickEssay, templateStage, CRITERIA, TARGET, reviewPrompt, copyText, KIND, words };
+  DET.writing = { items, isFresh: fresh.isFresh, checkHtml, statsHtml: () => fresh.statsHtml(items()), run, check, setHtml, pickEssay, templateStage, CRITERIA, TARGET, reviewPrompt, copyText, KIND, words };
 })();

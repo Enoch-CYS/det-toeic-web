@@ -6,7 +6,7 @@
 //  · 순서 주의: *-2.js·*-3.js와 mock-sets.js는 1판 배열에 push하므로 같은 묶음 안에서 1판 뒤에 둡니다.
 (function (g) {
   const GROUPS = {
-    writing: ["data/writing.js"],
+    writing: ["data/writing.js", "data/writing-2.js"], // -2 = 새 Interactive Writing 16주제(2026-12-22)
     ew: ["data/exam-words.js"],
     sets: ["data/interactive-reading.js", "data/interactive-reading-2.js", "data/interactive-listening.js", "data/interactive-listening-2.js", "data/mock-sets.js", "data/interactive-reading-3.js", "data/interactive-listening-3.js"], // -3 = 새 18세트씩(2026-12-22)
     rsNotes: ["data/read-select-notes.js"],

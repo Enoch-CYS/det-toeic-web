@@ -120,6 +120,20 @@
       ${ko ? `<p class="rc-tr">${esc(ko)}</p>` : ""}</li>`;
   }
 
+  // 쓰기·말하기에서 안 해 본 문제를 내는 순서(2026-12-22, 5판): 쉬움 → 보통 → 어려움 번갈아.
+  //  수준마다 해 본 수가 가장 적은 수준을 먼저 내므로, 중간부터 써도 균형이 맞춰짐. seen(x) = 해 본 문제인가
+  function byTurns(list, seen) {
+    const lv = (x) => x.lv || 1, n = {}, left = list.filter((x) => !seen(x)), out = [];
+    list.forEach((x) => { n[lv(x)] = (n[lv(x)] || 0) + (seen(x) ? 1 : 0); });
+    while (left.length) {
+      let at = 0;
+      left.forEach((x, i) => { const a = lv(x), b = lv(left[at]); if (n[a] < n[b] || (n[a] === n[b] && a < b)) at = i; });
+      n[lv(left[at])]++;
+      out.push(left.splice(at, 1)[0]);
+    }
+    return out;
+  }
+
   // 「새 문항」 표시와 관리자 검수(2026-12-22, 문제 늘리기 2판) — 유형마다 목록(list)·기기 설정 이름(setting)만 다르게 씀.
   //  검수 끝 목록은 기기 설정에 둡니다(사용자·기록과 상관없는 문제은행 표시라서, 1판 rcChecked와 같음).
   function freshKit({ type, list, setting }) {
@@ -151,5 +165,5 @@
     ET.ui.toast("검수 끝으로 표시했어요. 이 기기에서는 「새 문항」 표시가 사라져요.");
   });
 
-  DET.sets = { freshKit, clock, timer, levelFor, pickSet, norm, matchWords, reviewTools, toolsHtml, hideTr, lineHtml };
+  DET.sets = { byTurns, freshKit, clock, timer, levelFor, pickSet, norm, matchWords, reviewTools, toolsHtml, hideTr, lineHtml };
 })();
