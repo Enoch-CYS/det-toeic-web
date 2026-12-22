@@ -69,7 +69,7 @@ DET.packs.interactiveListening = {
             "Hi, Dr. Hale. I wanted to talk to you about my lab report.",
             "Hi, Dr. Hale. Thank you for giving me more time on the report.",
             "Hello. Could you tell me where the biology building is?",
-            "Hi. I finished my report early, so I don't need anything.",
+            "Hi, Dr. Hale. I finished my lab report early, so I'd like to hand it in now.",
             "Good morning. Is the biology club meeting today?"
           ],
           "oko": "안녕하세요, 헤일 교수님. 제 실험 보고서에 대해 말씀드리고 싶었어요.",
@@ -83,7 +83,7 @@ DET.packs.interactiveListening = {
             "No problem at all. I'll hand it in early.",
             "I think Friday is the best day of the week.",
             "The lab report needs at least five pages.",
-            "I was at the library all week, so it's almost finished."
+            "No, I was at the library all week, so my report is almost ready to hand in."
           ],
           "oko": "네. 사흘 동안 열이 나서 아파서 끝내지 못했어요.",
           "why": "「문제가 있나요?」에 아팠던 사정을 설명해야 다음 부탁으로 이어져요."
@@ -95,7 +95,7 @@ DET.packs.interactiveListening = {
             "Yes, much better, thank you. Could I have a few more days to finish it?",
             "No, I'm going to the library to study now.",
             "Yes, the lab was very clean yesterday.",
-            "I'm sorry, but I haven't started the report yet.",
+            "No, I'm still at home with a fever, so I can't come to your office this week.",
             "Yes, I'd like to drop the biology class."
           ],
           "oko": "네, 훨씬 나아졌어요, 감사합니다. 끝낼 수 있게 며칠 더 주실 수 있을까요?",
@@ -108,7 +108,7 @@ DET.packs.interactiveListening = {
             "Wednesday would be perfect. I'll make sure it's done by then.",
             "Actually, I don't need any more time.",
             "I'd prefer to take the test on Monday instead.",
-            "Could I have it by last Monday instead?",
+            "Could I hand it in this Friday instead? Wednesday is a little too early for me.",
             "I usually have lunch on Wednesdays."
           ],
           "oko": "수요일이면 아주 좋아요. 그때까지 꼭 끝낼게요.",
@@ -227,7 +227,7 @@ DET.packs.interactiveListening = {
           "open": true,
           "opts": [
             "Hi, Jake! Should we decide how to split up the work on our poster?",
-            "Hi, Jake. I already finished the whole poster by myself.",
+            "Hi, Jake. I already finished the whole poster, so there's nothing left to do.",
             "Jake, do you know when the library closes tonight?",
             "Hey, Jake. I think recycling is boring.",
             "Hi! Did you watch the soccer game last night?"
@@ -240,7 +240,7 @@ DET.packs.interactiveListening = {
           "ko": "그래. 나는 그림을 꽤 잘 그리니까 디자인을 맡을게.",
           "opts": [
             "Great. Then I'll find the facts and write the short paragraphs.",
-            "Sorry, I can't draw at all, so you can't either.",
+            "Great. Then I'll do all the drawings, and you can write the paragraphs for us.",
             "Let's do both parts together on Monday morning.",
             "Recycling bins are usually blue or green.",
             "I'm not sure we need a poster for science class."
@@ -255,7 +255,7 @@ DET.packs.interactiveListening = {
             "I'll check the city's recycling website and a few science magazines.",
             "I usually recycle plastic bottles at home.",
             "The library closes at six on weekdays.",
-            "I found a recycling bin near the cafeteria.",
+            "I found a new recycling bin near the cafeteria, right next to the main door.",
             "Information is very important for every project."
           ],
           "oko": "시의 재활용 누리집과 과학 잡지 몇 권을 찾아볼게.",
@@ -279,7 +279,7 @@ DET.packs.interactiveListening = {
           "ko": "금요일 괜찮아. 포스터 판이랑 마커는 내가 가져갈까?",
           "opts": [
             "Yes, please. I'll bring printed pictures and glue.",
-            "No, posters are not allowed in the classroom.",
+            "No, I'll bring them on Monday, after we hand in the poster.",
             "I think markers are more expensive than pencils.",
             "I'll bring my lunch from home.",
             "Markers don't work on poster board, so let's not use any."
@@ -391,7 +391,7 @@ DET.packs.interactiveListening = {
             "Hi, Sofia. I lost my student ID card yesterday. Can you help me?",
             "Hi, Sofia. I'd like to borrow some books from you.",
             "Hello. Is the student center open on Sundays?",
-            "Hi! I found someone's ID card in the cafeteria.",
+            "Hi, Sofia. I found someone's ID card in the cafeteria. Is it yours?",
             "Sofia, can you help me with my math homework?"
           ],
           "oko": "안녕, 소피아. 어제 학생증을 잃어버렸어. 도와줄 수 있어?",
@@ -403,7 +403,7 @@ DET.packs.interactiveListening = {
           "opts": [
             "Yes, I checked it this morning, but it wasn't there.",
             "I don't like boxes made of plastic.",
-            "No, I found it in my bag an hour ago.",
+            "Yes, I found my card in it this morning, so I don't need a new one.",
             "Lost and found boxes are usually made of cardboard.",
             "Yes, and I'd like to apply for a part-time job here."
           ],
@@ -429,7 +429,7 @@ DET.packs.interactiveListening = {
           "opts": [
             "Could you take a new one? My old photo is from middle school.",
             "I already have a new phone with a good camera.",
-            "I'll send you the photo next year.",
+            "Yes, I have one from middle school. I'll bring it to you next year.",
             "I don't like taking photos of the student center.",
             "My phone takes great pictures of food."
           ],
@@ -444,7 +444,7 @@ DET.packs.interactiveListening = {
             "Can you make it ready last week instead?",
             "I don't need a card to borrow books.",
             "Can I pick it up yesterday instead?",
-            "Then I'll borrow books without it today."
+            "Thanks, Sofia. I'll come back this afternoon, before you go home."
           ],
           "oko": "고마워, 소피아. 내일 찾으러 올게.",
           "why": "내일 정오에 준비된다니 내일 찾으러 오겠다고 답해요. 학생증이 있어야 책을 빌릴 수 있어요."
@@ -550,7 +550,7 @@ DET.packs.interactiveListening = {
             "Good afternoon, Professor Grant. Could I ask you about my history quiz?",
             "Good afternoon. I'd like to change my major to history.",
             "Hi, Professor. Could you give me the answers to next week's quiz?",
-            "Hello. I think the quiz was far too easy for everyone.",
+            "Good afternoon, Professor Grant. I'm sorry that I missed the history quiz today.",
             "Good afternoon. Where is the history department office?"
           ],
           "oko": "안녕하세요, 그랜트 교수님. 역사 퀴즈에 대해 여쭤봐도 될까요?",
@@ -563,7 +563,7 @@ DET.packs.interactiveListening = {
             "Question seven, on the second page. I don't think it was graded.",
             "I studied for about three hours last night.",
             "The quiz was printed on very thin paper.",
-            "My friend got a higher score than me.",
+            "My friend's quiz. Her score on the first page was higher than she expected.",
             "The whole quiz was about ancient Rome."
           ],
           "oko": "둘째 쪽의 7번이요. 채점이 안 된 것 같아요.",
@@ -574,7 +574,7 @@ DET.packs.interactiveListening = {
           "ko": "한번 봅시다. 아, 맞네요. 두 장을 한꺼번에 넘겼나 봐요.",
           "opts": [
             "That's okay. It can happen when there are so many quizzes to grade.",
-            "Then you should give me a perfect score.",
+            "Then you should give me a perfect score, because this was entirely your mistake.",
             "I knew you would make many mistakes.",
             "Then I'm sure you graded everyone wrong.",
             "Turning pages is good exercise for your hands."
@@ -590,7 +590,7 @@ DET.packs.interactiveListening = {
             "Eighty-five is lower than my last score.",
             "Could you add five more points for my handwriting?",
             "Could you also check my friend's quiz?",
-            "I'm sorry, but I don't want the extra points."
+            "I'm sorry, but I think my first score was already correct."
           ],
           "oko": "정말 감사합니다. 여쭤보길 잘했어요.",
           "why": "점수를 고쳐 주신 데 감사로 답해요."
@@ -707,7 +707,7 @@ DET.packs.interactiveListening = {
             "Hello, Professor. I've decided not to look for an internship.",
             "Hi. Could you write my internship application for me?",
             "Hello. Is the city water agency open on weekends?",
-            "Hi, Professor Rivera. Thank you for the internship you gave me."
+            "Hello, Professor Rivera. Thank you for the internship at the city water agency."
           ],
           "oko": "안녕하세요, 리베라 교수님. 여름 인턴십에 대해 조언을 구해도 될까요?",
           "why": "조언을 구하러 온 목적을 밝히며 대화를 열어요. 인턴십을 찾지 않겠다면 조언이 필요 없어요."
@@ -717,7 +717,7 @@ DET.packs.interactiveListening = {
           "ko": "그럼요. 어떤 곳들을 생각하고 있나요?",
           "opts": [
             "One is at the city water agency, and the other is at a small research lab.",
-            "Both of them are on the second floor of the library.",
+            "One is a summer class on campus, and the other is a long vacation with my family.",
             "I don't remember what they are.",
             "I'm considering taking a long vacation instead.",
             "The options are written in my notebook at home."
@@ -732,7 +732,7 @@ DET.packs.interactiveListening = {
             "I'd like to do research on water pollution, maybe in graduate school.",
             "I hope to graduate as soon as possible.",
             "My career counselor's office is next to the cafeteria.",
-            "My favorite subject in high school was art.",
+            "My favorite subject in high school was art, but I also enjoyed studying history.",
             "Graduation is usually held in the spring."
           ],
           "oko": "수질 오염을 연구하고 싶어요. 대학원에서 할 수도 있고요.",
@@ -757,7 +757,7 @@ DET.packs.interactiveListening = {
           "opts": [
             "Then I'll apply to the lab first. Would you be willing to look over my application?",
             "I already have a recommendation from my high school coach.",
-            "In that case, I'll stop looking for internships.",
+            "Then I'll apply to the agency first. Could you write to the lab director and say no?",
             "In that case, I'll quit environmental science.",
             "Recommendations are usually written in English."
           ],
@@ -857,7 +857,7 @@ DET.packs.interactiveListening = {
           "opts": [
             "Hey, Ethan! Do you have time to plan the bake sale for the animal shelter?",
             "Hey, Ethan. I bought cupcakes for my family yesterday.",
-            "Hi, Ethan. Did the animal shelter close last year?",
+            "Hey, Ethan! Did you hear how much money we raised at the bake sale last weekend?",
             "Ethan, could you lend me five dollars for lunch?",
             "Hi! I don't think our club should help animals."
           ],
@@ -871,7 +871,7 @@ DET.packs.interactiveListening = {
             "How about next Friday? Lots of parents come to school for sports day.",
             "I baked chocolate cookies last weekend.",
             "We held a bake sale at my old school five years ago.",
-            "I held a party at my house last month.",
+            "How about the evening after sports day? All of the parents will have gone home by then.",
             "Bake sales usually sell cookies and cakes."
           ],
           "oko": "다음 주 금요일 어때? 운동회 날이라 부모님들이 학교에 많이 오셔.",
@@ -882,7 +882,7 @@ DET.packs.interactiveListening = {
           "ko": "좋은 생각이야. 탁자는 어디에 놓을까?",
           "opts": [
             "Near the main gate, so people see us when they arrive.",
-            "On the table in my kitchen at home.",
+            "Inside the animal shelter, so that nobody at school can see us.",
             "I think the tables are too heavy for the shelter.",
             "Tables are cheaper than chairs.",
             "We should set them up after the sale ends."
@@ -897,7 +897,7 @@ DET.packs.interactiveListening = {
             "Cupcakes are great, but let's add some cookies and healthy snacks too.",
             "I don't think we should sell anything at all.",
             "Cupcakes were invented a long time ago.",
-            "I can't bake, so let's sell nothing.",
+            "Only cupcakes, then. We can add the cookies and healthy snacks after the sale is over.",
             "Cupcakes are my sister's favorite food."
           ],
           "oko": "컵케이크 좋지. 그런데 쿠키랑 건강한 간식도 더하자.",
@@ -1012,7 +1012,7 @@ DET.packs.interactiveListening = {
             "Hi, Grace. Could you play your music a little louder tonight?",
             "Grace, I'm moving out of the dormitory tomorrow.",
             "Hey, have you seen my history textbook anywhere?",
-            "Hi, Grace. I just finished all my exams for this year."
+            "Hi, Grace. I just finished my finals. Could we play some loud music to celebrate?"
           ],
           "oko": "안녕, 그레이스. 다음 주에 기말시험이 시작돼. 우리 방 소음에 대해 얘기할 수 있을까?",
           "why": "사정(다음 주 시험)과 이야기할 주제(소음)를 부드럽게 꺼내요. 시험이 이미 끝났다면 이야기할 까닭이 없어요."
@@ -1024,7 +1024,7 @@ DET.packs.interactiveListening = {
             "A little, especially after eleven. Could we agree on some quiet hours?",
             "No, I love listening to your music while I sleep.",
             "My music teacher is very strict.",
-            "Yes, and I want you to move to another room.",
+            "Yes, it is, especially in the afternoon. I want you to move to another room this week.",
             "I don't really listen to music."
           ],
           "oko": "조금, 특히 11시 넘어서. 조용한 시간을 같이 정할 수 있을까?",
@@ -1037,7 +1037,7 @@ DET.packs.interactiveListening = {
             "Could we keep it quiet from eleven at night until seven in the morning?",
             "I'd like you to stop playing music forever.",
             "I usually eat breakfast at eight.",
-            "Any time after lunch would be fine for loud music.",
+            "Could we keep it quiet all day long, from seven in the morning until eleven at night?",
             "My first exam starts at nine in the morning."
           ],
           "oko": "밤 11시부터 아침 7시까지 조용히 하면 어떨까?",
@@ -1061,7 +1061,7 @@ DET.packs.interactiveListening = {
           "ko": "좋아. 내가 깜빡하면 말해 줘. 기분 나빠하지 않을게.",
           "opts": [
             "Thanks, Grace. And please tell me if I ever bother you too.",
-            "I'll report you to the dormitory manager right away.",
+            "Thanks, but I'd rather report you to the dormitory manager right away.",
             "I always forget my keys in the morning.",
             "I'll remind you every five minutes.",
             "I'm always upset in the morning."
@@ -1165,7 +1165,7 @@ DET.packs.interactiveListening = {
             "Hello, Professor Bennett. My essay topic is too big for five pages. Could I change it?",
             "Hello, Professor. I finished my essay a week early.",
             "Hi. Could you tell me what sociology means?",
-            "Hello. I'd like more time because my laptop is new.",
+            "Hello, Professor Bennett. I can't find enough information on my topic. May I have more time?",
             "Good morning. Social media is the best invention in history."
           ],
           "oko": "안녕하세요, 베넷 교수님. 에세이 주제가 다섯 쪽에 담기엔 너무 넓어요. 바꿔도 될까요?",
@@ -1179,7 +1179,7 @@ DET.packs.interactiveListening = {
             "I've never thought about anything before.",
             "I'd prefer a wider desk in the library.",
             "I narrowed my eyes because the light was bright.",
-            "Yes, I've already changed it three times."
+            "Yes, I've already narrowed it three times, and now it's too short."
           ],
           "oko": "아니요. 좁힌다는 게 무슨 뜻이에요?",
           "why": "처음 듣는 방법이니 뜻을 되묻는 것이 자연스러워요."
@@ -1191,7 +1191,7 @@ DET.packs.interactiveListening = {
             "Oh, that's interesting. I already found a few studies about sleep.",
             "Sleep is not related to sociology at all.",
             "Teenagers should never use social media.",
-            "I don't sleep much, so that won't work.",
+            "I don't think that will work, because I couldn't find any information about sleep.",
             "Social media apps are free to download."
           ],
           "oko": "아, 흥미롭네요. 잠에 관한 연구를 이미 몇 개 찾았어요.",
@@ -1204,7 +1204,7 @@ DET.packs.interactiveListening = {
             "That will make it much easier to organize. Should I change my title too?",
             "I'll include every part anyway to make it longer.",
             "I left my studies on the bus this morning.",
-            "Should I add more parts to make it longer?",
+            "So I should add several more parts to the essay in order to make it longer, right?",
             "I'd rather write about a different class."
           ],
           "oko": "그러면 정리하기가 훨씬 쉽겠어요. 제목도 바꿔야 할까요?",
@@ -1325,7 +1325,7 @@ DET.packs.interactiveListening = {
           "opts": [
             "Hello, Professor Okafor. I'm interested in the research assistant position. Could you tell me more about it?",
             "Hello. I'd like to return a book to the public library.",
-            "Hi, Professor. I've already quit my job at the café.",
+            "Hello, Professor Okafor. I've quit my job at the café, so I can start as your research assistant this afternoon.",
             "Hello. Could you hire my friend instead of me?",
             "Good morning. Are surveys usually printed on paper?"
           ],
@@ -1340,7 +1340,7 @@ DET.packs.interactiveListening = {
             "Surveys are usually printed on recycled paper.",
             "I've never been inside a library in my life.",
             "Libraries are quiet places to study.",
-            "I've never filled out a survey, so I can't help."
+            "I see. Would I be able to do all of it without ever leaving your office?"
           ],
           "oko": "알겠습니다. 도서관에는 정해진 시간에 가야 하나요?",
           "why": "내 걱정(일정 겹침)과 이어지는 질문이에요."
@@ -1353,7 +1353,7 @@ DET.packs.interactiveListening = {
             "I prefer to enter data with a pencil.",
             "Weekday afternoons are always sunny in this city.",
             "Data entry is easier on a large screen.",
-            "I'm free every afternoon because I don't have a job."
+            "That's perfect, because I'm free every afternoon now that I don't have a job anywhere."
           ],
           "oko": "다행이에요. 저는 화요일과 목요일 오후에 카페에서 일하거든요.",
           "why": "평일 오후 방문이라는 말에 내 일정을 알려 조율할 수 있게 해요."
@@ -1366,7 +1366,7 @@ DET.packs.interactiveListening = {
             "Then I'll quit my job at the café tomorrow.",
             "Most libraries in the world are closed on Mondays.",
             "Mondays are usually the busiest days at libraries.",
-            "Could we meet at the café instead?"
+            "I'm afraid I can't, because I work at the café on Mondays and Wednesdays."
           ],
           "oko": "그러면 딱 좋아요. 맞춰 주셔서 감사합니다.",
           "why": "일정 문제가 풀렸으니 받아들이고 다음 궁금한 점(교육)을 물어요. 일정을 맞춰 주셨는데 일을 그만둘 이유가 없어요."
@@ -1480,7 +1480,7 @@ DET.packs.interactiveListening = {
           "open": true,
           "opts": [
             "Hey, Lucas. You said you needed help deciding about next semester. What's going on?",
-            "Hey, Lucas. Congratulations on your new job in Germany!",
+            "Hey, Lucas. Congratulations on finishing your exchange program! How was your time in Germany?",
             "Hi, Lucas. Do you want to learn how to make coffee?",
             "Lucas, could you help me with my engineering homework?",
             "Hey! I've decided to study abroad next semester too."
@@ -1494,7 +1494,7 @@ DET.packs.interactiveListening = {
           "opts": [
             "Could you ask the company whether you could start the internship after you come back?",
             "Money is the only thing that matters in life.",
-            "You should choose whatever your parents tell you.",
+            "Then you should turn down both offers and stay here at the university for one more semester.",
             "Coffee is my favorite drink in the morning.",
             "I've never heard of Germany before."
           ],
@@ -1508,7 +1508,7 @@ DET.packs.interactiveListening = {
             "It's possible. Companies sometimes value students with international experience.",
             "No company has ever changed its plans for anyone.",
             "I agreed to help my sister move this weekend.",
-            "They always agree to everything students ask.",
+            "They already agreed yesterday. I called the company myself and changed your start date.",
             "Companies usually open at nine o'clock."
           ],
           "oko": "그럴 수 있어. 회사들은 해외 경험이 있는 학생을 높이 사기도 하거든.",
@@ -1522,7 +1522,7 @@ DET.packs.interactiveListening = {
             "Then you should never study a foreign language.",
             "German classes are usually held in the morning.",
             "German is spoken only in Germany.",
-            "Then you should skip all your classes."
+            "Then you should skip your classes there and wait until your German gets better on its own."
           ],
           "oko": "많은 교환학생 프로그램이 수업 시작 전에 어학 강좌를 열어. 확인해 봤어?",
           "why": "새 걱정(언어)에 대한 해결책을 찾아보자고 해요."
@@ -1643,7 +1643,7 @@ DET.packs.interactiveListening = {
           "open": true,
           "opts": [
             "Good afternoon, Professor Shaw. Could you explain your comments about my sources?",
-            "Good afternoon. I think my grade should be an A.",
+            "Good afternoon, Professor Shaw. I got an A on my presentation, so I wanted to thank you.",
             "Hi, Professor. Could you give my presentation for me next month?",
             "Hello. Where can I buy a new laptop on campus?",
             "Good afternoon. I really enjoyed the field trip last week."
@@ -1659,7 +1659,7 @@ DET.packs.interactiveListening = {
             "Blogs are much easier to read than research papers.",
             "Headlines are usually printed in large letters.",
             "Headlines are the most important part of a newspaper.",
-            "Then I'll use only blogs next time."
+            "I see. So I should use more blogs and news headlines in my final presentation next month?"
           ],
           "oko": "그렇군요. 그 기사들이 바탕으로 한 원래 연구를 찾아야 한다는 말씀이죠?",
           "why": "지적을 이해하고 고칠 방법을 확인해요."
@@ -1669,7 +1669,7 @@ DET.packs.interactiveListening = {
           "ko": "바로 그거예요. 정부 보고서와 동료 심사를 거친 학술지가 훨씬 믿을 만해요.",
           "opts": [
             "Could you recommend a database where I can find those kinds of sources?",
-            "I don't think anyone reads government reports.",
+            "I'd rather keep my old sources, since nobody in the seminar will ever check them.",
             "My journal is full of drawings and poems.",
             "Journals are usually kept in a drawer.",
             "Reports are too long, so I'll skip them."
@@ -1684,7 +1684,7 @@ DET.packs.interactiveListening = {
             "That's great. I'll make an appointment with a librarian this week.",
             "I'd rather search on social media.",
             "The library is closed on national holidays.",
-            "I'd prefer to ask my roommate instead.",
+            "That's great. I'll ask the librarian to choose a topic and write my slides.",
             "Librarians usually work on weekends too."
           ],
           "oko": "좋네요. 이번 주에 사서와 약속을 잡을게요.",
@@ -1810,7 +1810,7 @@ DET.packs.interactiveListening = {
           "ko": "이해는 해. 그런데 심사위원들은 환경 주장을 늘 들어. 경제 주장이 더 눈에 띌 수 있어.",
           "opts": [
             "That's a fair point. What kind of economic arguments did you have in mind?",
-            "Judges never pay attention to anything we say.",
+            "You're right. The judges have never heard an environmental argument before, so let's use only that.",
             "The economy is a very boring subject.",
             "Judges usually wear black suits.",
             "Economics is my least favorite subject, so let's not talk."
@@ -1825,7 +1825,7 @@ DET.packs.interactiveListening = {
             "That's convincing. Maybe we could combine both ideas into one argument.",
             "Low-income workers never take buses.",
             "I save money by bringing lunch from home.",
-            "Workers should always drive their own cars.",
+            "That's exactly why cities should charge workers more for buses and trains.",
             "Free things are never valuable."
           ],
           "oko": "설득력 있네. 두 생각을 하나의 주장으로 합칠 수도 있겠다.",
@@ -1838,7 +1838,7 @@ DET.packs.interactiveListening = {
             "We could argue that fewer cars mean cleaner air and lower costs for families at the same time.",
             "We could talk about something completely different, like sports.",
             "Our speech should be at least an hour long.",
-            "Let's just list every idea we can think of.",
+            "Let's just list every idea that we can think of and hope that the judges find a connection themselves.",
             "We should speak as fast as possible."
           ],
           "oko": "차가 줄면 공기가 깨끗해지고 동시에 가족들의 비용도 준다고 주장하면 돼.",
@@ -1852,7 +1852,7 @@ DET.packs.interactiveListening = {
             "I can't write anything until next month.",
             "Thursday is a public holiday in some countries.",
             "Thursday comes after Wednesday.",
-            "I'd prefer to practice after the tournament."
+            "Sounds good. Let's write our parts on Saturday morning and practice together after the tournament is over."
           ],
           "oko": "좋아. 서로 잘 맞는지 확인하게 목요일 전에 내 메모를 보낼게.",
           "why": "계획에 동의하고 한 걸음 더 협력하는 대답이에요. 대회가 토요일인데 다음 달은 너무 늦어요."

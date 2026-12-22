@@ -8,7 +8,7 @@
   const GROUPS = {
     writing: ["data/writing.js"],
     ew: ["data/exam-words.js"],
-    sets: ["data/interactive-reading.js", "data/interactive-reading-2.js", "data/interactive-listening.js", "data/interactive-listening-2.js", "data/mock-sets.js", "data/interactive-reading-3.js"], // -3 = 새 18세트(2026-12-22)
+    sets: ["data/interactive-reading.js", "data/interactive-reading-2.js", "data/interactive-listening.js", "data/interactive-listening-2.js", "data/mock-sets.js", "data/interactive-reading-3.js", "data/interactive-listening-3.js"], // -3 = 새 18세트씩(2026-12-22)
     rsNotes: ["data/read-select-notes.js"],
     rc: ["data/read-complete.js", "data/read-complete-trans.js", "data/read-complete-2.js"], // -2 = 새 36문단(2026-12-17), 번역 뒤에
     lt: ["data/listen-type.js"],

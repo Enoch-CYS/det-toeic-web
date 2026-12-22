@@ -19,6 +19,9 @@
   ];
   const OPINION = /\b(i think|i believe|in my opinion|i feel|personally|i guess|i agree|i disagree|should have|it would be better)\b/gi;
 
+  // 「새 문항」 표시·검수(2026-12-22, 3판): data/interactive-listening-3.js의 fresh
+  const fresh = DET.sets.freshKit({ type: "il", list: () => DET.packs.interactiveListening.fresh || [], setting: "ilChecked" });
+
   // ── 문제은행 ──
   let cache = null;
   function items() {
@@ -117,7 +120,7 @@
     // ── 화면 ──
     function head(label, clockHtml) {
       return `<header class="drill-head">
-          <span class="eyebrow">${esc(T().name)}${it.review ? " · 복습" : ""} · ${label}</span>
+          <span class="eyebrow">${esc(T().name)}${it.review ? " · 복습" : ""} · ${label} ${mock ? "" : fresh.tag(it.id)}</span>
           <span class="count">${clockHtml}</span>
           <button class="btn ghost small" data-act="quit">그만하기</button>
         </header>`;
@@ -418,7 +421,7 @@
     const self = rec.self || {};
     return `<div class="set-review ${DET.sets.hideTr() ? "hide-tr" : ""}">
       <h3>${a.ok ? "모든 문항을 맞혔어요 👏" : `다시 볼 문항 ${a.n - a.nOk}개 <small>— 이 세트는 내일 다시 나와요</small>`}
-        <small>· ${DET.config.levels[it.lv]} · ${it.kind === "prof" ? "학생–교수" : "학생–학생"} · ${esc(it.topic || "")}${a.timeout ? " · 시간 끝" : ""}</small></h3>
+        <small>· ${DET.config.levels[it.lv]} · ${it.kind === "prof" ? "학생–교수" : "학생–학생"} · ${esc(it.topic || "")}${a.timeout ? " · 시간 끝" : ""}</small> ${fresh.tag(it.id)}${fresh.button(it.id)}</h3>
 
       <h3>④ 대화 요약 <small>— 점수에는 넣지 않고 따로 점검해요</small></h3>
       <div class="sum-grid">
@@ -447,6 +450,32 @@
       <ol class="rc-sents il-script">${lines}</ol>
     </div>`;
   }
+
+  // 검수 화면(2026-12-22): 풀지 않고 상황·대화·보기·정답·해설·모범 요약을 한 번에. app.js freshPage가 그림
+  function checkHtml(it) {
+    const themLabel = `${it.kind === "prof" ? "👩‍🏫" : "🧑‍🎓"} ${esc(it.them.name)}`;
+    const line = (en, ko, who, label, cls) => DET.sets.lineHtml({ en, ko, who, label, cls });
+    const lines = (list) => `<ol class="rc-sents il-script">${list.join("")}</ol>`;
+    return `<div class="set-review il-check ${DET.sets.hideTr() ? "hide-tr" : ""}">
+      <h2>${esc(it.topic)} ${fresh.tag(it.id)}${fresh.button(it.id)}</h2>
+      <p class="mini muted">${DET.config.levels[it.lv]} · ${it.kind === "prof" ? "학생–교수" : "학생–학생"} · 상대 ${esc(it.them.name)} · ${it.mock ? "모의고사 전용" : "훈련용"}</p>
+      ${DET.sets.toolsHtml()}
+      <h3>① 상황</h3>
+      ${lines(it.scen.map((s, i) => line(s, it.scenKo[i], it.meWho, "📢 상황", "il-scen")))}
+      <h3>② 듣고 빈칸 채우기</h3>
+      <ul class="review">${it.lc.map((q) => `<li class="para"><div class="phead"><b class="en">${esc(q.q)}</b></div>
+        <p class="en">${esc(q.pre)} <b class="good">${esc(q.a)}</b>${esc(q.post || ".")}${q.alt ? ` <small>(${q.alt.map(esc).join(" · ")}도 정답)</small>` : ""}</p><p class="rc-tr">${esc(q.ko)}</p></li>`).join("")}</ul>
+      <h3>③ 듣고 대답하기</h3>
+      <ul class="review">${it.talk.map((t, i) => `<li class="para"><div class="phead"><b>${i + 1}. ${t.open ? "🙋 내가 대화를 여는 말" : "상대의 말에 이어질 대답"}</b></div>
+        ${t.open ? "" : lines([line(t.t, t.ko, it.themWho, themLabel, "il-them")])}
+        <ul class="ck-opts en">${t.opts.map((o, k) => `<li class="${k ? "" : "ok"}">${k ? "" : "✓ "}${esc(o)}</li>`).join("")}</ul>
+        <p class="rc-tr">${esc(t.oko)}</p><p class="why">💡 ${esc(t.why)}</p></li>`).join("")}</ul>
+      ${lines([line(it.end.t, it.end.ko, it.themWho, `${themLabel} (마지막 말)`, "il-them")])}
+      <h3>④ 모범 요약 ${ET.speech.btn(it.sum.model, "🔊", "모범 요약 읽기", "ib", it.meWho)}</h3>
+      <p class="model">${esc(it.sum.model)}</p><p class="rc-tr">${esc(it.sum.ko)}</p>
+      <p class="mini">핵심 내용: ${it.sum.keys.map((k) => `${esc(k.ko)} <small class="en">(${k.k.map(esc).join(", ")})</small>`).join(" · ")}</p>
+    </div>`;
+  }
   function afterReview(root) {
     DET.sets.reviewTools(root);
     const box = root.querySelector(".selfeval");
@@ -465,17 +494,18 @@
 
   // 기록 화면: 최근 5세트 요약 통계
   function statsHtml(pid) {
+    const check = fresh.statsHtml(items());
     const list = DET.store.setsOf(pid).filter((x) => x.type === "il").slice(-5);
-    if (!list.length) return "";
+    if (!list.length) return check;
     const avg = (f) => Math.round(list.reduce((a, x) => a + f(x), 0) / list.length);
     const selfs = list.map((x) => x.self).filter(Boolean);
     const sv = selfs.length ? (selfs.reduce((a, o) => a + Object.values(o).reduce((p, q) => p + q, 0) / Object.values(o).length, 0) / selfs.length).toFixed(1) : "-";
-    return `<p class="mini">요약(최근 ${list.length}세트): 평균 <b>${avg((x) => x.words)}</b>단어 · ${avg((x) => x.sents)}문장 · 핵심 내용 ${avg((x) => (x.keysN ? (x.keys / x.keysN) * 100 : 0))}% · 베낀 곳 있음 ${list.filter((x) => x.copied).length}회 · 자기평가 ${sv}</p>`;
+    return `<p class="mini">요약(최근 ${list.length}세트): 평균 <b>${avg((x) => x.words)}</b>단어 · ${avg((x) => x.sents)}문장 · 핵심 내용 ${avg((x) => (x.keysN ? (x.keys / x.keysN) * 100 : 0))}% · 베낀 곳 있음 ${list.filter((x) => x.copied).length}회 · 자기평가 ${sv}</p>${check}`;
   }
 
   function noteHtml(it) {
     return `<span class="w">${esc(it.topic || it.id)}</span><span class="ex"><span class="ko">${DET.config.levels[it.lv]} · ${it.kind === "prof" ? "학생–교수" : "학생–학생"} · ${esc(it.them.name)}</span></span>`;
   }
 
-  DET.interactiveListening = { items, pick, run, reviewHtml, afterReview, statsHtml, noteHtml, KEY, CRITERIA, checkSummary, speedLabel: "문항당 걸린 시간(7일)" };
+  DET.interactiveListening = { items, pick, run, reviewHtml, afterReview, checkHtml, statsHtml, isFresh: fresh.isFresh, noteHtml, KEY, CRITERIA, checkSummary, speedLabel: "문항당 걸린 시간(7일)" };
 })();

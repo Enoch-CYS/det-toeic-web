@@ -566,6 +566,10 @@ html.dev-phone .home-link { min-width: 44px; justify-content: center; font-size:
 .ck-opts { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
 .ck-opts li { padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
 .ck-opts li.ok { border-color: var(--ok); }
+/* 듣기 검수 화면: 번역은 왼쪽에 맞추고, 좁은 화면에서는 말을 이름표 아래 줄로 */
+.il-check .rc-tr { margin-left: 0; }
+.il-check .rc-sents li { padding-left: 0; padding-right: 0; }
+@media (max-width: 639px) { .il-check .rc-en { flex-wrap: wrap; align-items: center; } .il-check .rc-en .en { flex: 1 0 100%; padding-top: 0; } }
 
 /* 공식 연습 시험 점수(2026-12-17, js/official.js) */
 .official-head { margin-top: 0; }
