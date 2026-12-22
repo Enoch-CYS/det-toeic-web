@@ -19,6 +19,17 @@
   const sec1 = (ms) => (ms / 1000).toFixed(1);
   const words = (t) => (t || "").match(/[A-Za-z0-9]+(?:['-][A-Za-z]+)*/g) || [];
 
+  // 「새 문항」 표시·검수(2026-12-22, 4판): data/speaking-2.js의 fresh. 검수 목록·화면은 app.js freshPage가 씀
+  const fresh = DET.sets.freshKit({ type: "sp", list: () => P().fresh || [], setting: "spChecked" });
+  const items = () => P().rts.map((x) => Object.assign({ where: "Read, Then Speak" }, x)).concat(P().interactive.map((x) => Object.assign({ where: "Interactive Speaking" }, x)));
+  function checkHtml(it) {
+    const model = (t) => `<p class="model">${esc(t)} ${ET.speech.btn(t, "🔊", "모범 답안 읽기", "ib")}</p><p class="mini muted">${words(t).length}단어</p>`;
+    return `<div class="set-review"><h2>${esc(it.topic)} ${fresh.tag(it.id)}${fresh.button(it.id)}</h2>
+      <p class="mini muted">${DET.config.levels[it.lv]} · ${it.where} · ${it.models ? "질문마다 35초" : "준비 20초 → 90초"}</p>
+      ${it.models ? `<ul class="review">${it.questions.map((q, i) => `<li class="para"><div class="phead"><b class="en">${i + 1}. ${esc(q)}</b>${ET.speech.btn(q, "🔊", "질문 읽기", "ib")}</div>${model(it.models[i])}</li>`).join("")}</ul>`
+        : `<div class="question-box"><p class="q">${esc(it.prompt)}</p><ul class="bullets">${it.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div><h3>모범 답안</h3>${model(it.model)}`}</div>`;
+  }
+
   // ── 문제 고르기: 안 해 본 것 먼저(쉬운 것부터), 다 하면 가장 오래전 것 ──
   function lastUsed(pid, key) {
     const last = {};
@@ -115,7 +126,7 @@
     const steps = [];
     if (photo) steps.push({ kind: "photo", label: "Speak About the Photo", prep: 20000, limit: 90000, photo, question: "Speak about the image below.", model: photo.model, key: "photo:" + photo.file, meta: { file: photo.file } });
     steps.push({ kind: "rts", label: "Read, Then Speak", prep: 20000, limit: 90000, rts, question: `${rts.prompt} (${rts.bullets.join(" / ")})`, model: rts.model, key: "rts:" + rts.id, meta: { rts: rts.id } });
-    topics.forEach((t, ti) => t.questions.forEach((q, qi) => steps.push({ kind: "is", label: `Interactive Speaking · ${ti * 3 + qi + 1}/6`, prep: 0, limit: 35000, question: q, model: t.models[qi], key: `is:${t.id}:${qi}`, topicName: t.topic, meta: qi === 0 ? { topic: t.id } : {} })));
+    topics.forEach((t, ti) => t.questions.forEach((q, qi) => steps.push({ kind: "is", label: `Interactive Speaking · ${ti * 3 + qi + 1}/6`, prep: 0, limit: 35000, question: q, model: t.models[qi], key: `is:${t.id}:${qi}`, topicName: t.topic, topicId: t.id, meta: qi === 0 ? { topic: t.id } : {} })));
     const items = [];
     let si = -1, phase = "intro", timer = null, raf = null, phaseAt = 0, session = null, ended = false, peek = false, noMic = false, nudgeTimer = null;
 
@@ -164,7 +175,7 @@
         <div class="row between"><p class="hint left" data-role="tip">🔴 녹음 중 — 끝까지 이어 말하세요</p><button class="btn" data-act="recstop">다 말했어요</button></div>`;
       if (onQ) onQ("s" + si, st.label);
       root.innerHTML = `<section class="drill sp">
-        <header class="drill-head"><span class="eyebrow">${esc(st.label)}</span><span class="count" data-role="clock"></span><button class="btn ghost small" data-act="quit">그만하기</button></header>
+        <header class="drill-head"><span class="eyebrow">${esc(st.label)} ${mock ? "" : fresh.tag(st.rts ? st.rts.id : st.topicId)}</span><span class="count" data-role="clock"></span><button class="btn ghost small" data-act="quit">그만하기</button></header>
         <div class="timebar ${phase === "prep" || phase === "rec" ? "" : "off"}" aria-hidden="true"><i></i></div>
         <div class="write-grid"><div class="write-main">${main}${ctrl}</div>${tplHtml(st.kind === "is" ? "interactive" : st.kind, peek)}</div>
       </section>`;
@@ -267,7 +278,7 @@
         } catch (e) { /* 무시 */ }
       }
       const block = (a, i) => `<article class="panel wreview" data-i="${i}">
-          <div class="phead"><h3>${esc(a.label)}</h3><span class="meta">${a.rec ? `녹음 ${sec1(a.rec.ms)}초` : "녹음 없음"}</span></div>
+          <div class="phead"><h3>${esc(a.label)} ${fresh.tag(a.rts || a.topic)}${fresh.button(a.rts || a.topic)}</h3><span class="meta">${a.rec ? `녹음 ${sec1(a.rec.ms)}초` : "녹음 없음"}</span></div>
           ${a.kind === "photo" ? `<img class="wphoto small" src="photos/${esc(a.file)}" alt="">` : `<p class="q small">${esc(a.question)}</p>`}
           ${blobs[a.key] ? `<p class="audio-row"><span>이번 녹음</span><audio controls src="${blobs[a.key]}"></audio></p>` : ""}
           ${blobs["prev:" + a.key] ? `<p class="audio-row"><span>지난번(${esc(blobs["prev:" + a.key].at)})</span><audio controls src="${blobs["prev:" + a.key].url}"></audio></p>` : ""}
@@ -375,5 +386,5 @@
       <p class="mini">말한 시간: ${esc(spoke || "녹음 없음")}</p></article>`;
   }
 
-  DET.speaking = { run, setHtml, CRITERIA, photoPool, metrics, reviewPrompt, copyText };
+  DET.speaking = { items, isFresh: fresh.isFresh, checkHtml, statsHtml: () => fresh.statsHtml(items()), run, setHtml, CRITERIA, photoPool, metrics, reviewPrompt, copyText };
 })();

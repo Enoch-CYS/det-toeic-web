@@ -135,7 +135,7 @@
       const left = items.filter((it) => isFresh(it.id));
       return `<p class="mini"><span class="tag fresh">새 문항</span> 검수: 새 세트 ${all.length}개 중 <b class="accent">${all.length - left.length}개</b> 끝 · 남은 ${left.length}개</p>
         ${left.length ? `<details class="fresh-box"><summary>검수 목록 열기 <small>(누르면 문제·정답·해설이 바로 펼쳐져요)</small></summary>
-          <div class="fresh-list">${left.map((it) => `<button type="button" class="btn" data-act="fresh" data-type="${type}" data-id="${esc(it.id)}">${it.title ? `<span class="en">${esc(it.title)}</span>` : `<span>${esc(it.topic)}</span>`}<small>${DET.config.levels[it.lv]} · ${it.mock ? "모의고사" : "훈련"}</small></button>`).join("")}</div></details>` : ""}`;
+          <div class="fresh-list">${left.map((it) => `<button type="button" class="btn" data-act="fresh" data-type="${type}" data-id="${esc(it.id)}">${it.title ? `<span class="en">${esc(it.title)}</span>` : `<span>${esc(it.topic)}</span>`}<small>${DET.config.levels[it.lv]} · ${it.where || (it.mock ? "모의고사" : "훈련")}</small></button>`).join("")}</div></details>` : ""}`;
     }
     return { isFresh, isAdmin, tag, button, statsHtml };
   }

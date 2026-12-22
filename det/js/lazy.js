@@ -12,7 +12,7 @@
     rsNotes: ["data/read-select-notes.js"],
     rc: ["data/read-complete.js", "data/read-complete-trans.js", "data/read-complete-2.js"], // -2 = 새 36문단(2026-12-17), 번역 뒤에
     lt: ["data/listen-type.js"],
-    speaking: ["data/speaking.js"],
+    speaking: ["data/speaking.js", "data/speaking-2.js"], // -2 = 새 RTS 16·IS 26주제(2026-12-22)
     mock: ["data/mock.js"],
     spell: ["data/spelling.js"] // 단어장 「철자 연습」(2026-12-02)
   };
